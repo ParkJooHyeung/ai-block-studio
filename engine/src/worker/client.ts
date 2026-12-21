@@ -1,0 +1,114 @@
+import { EngineError, type EngineErrorCode } from '../core/errors';
+import type { Dataset, FitOptions, MLEngine, ModelConfig, ModelHandle, ModelType, StepInfo } from '../types';
+import type { Req, Res } from './protocol';
+
+interface WorkerLike {
+  postMessage(m: unknown): void;
+  addEventListener(t: 'message', l: (e: MessageEvent) => void): void;
+  terminate?(): void;
+}
+
+/**
+ * Web Worker 에서 도는 엔진을 메인 스레드에서 MLEngine 그대로 쓰게 하는 클라이언트 (N1).
+ *   const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
+ *   registerEngine(createWorkerEngine(worker));
+ * 같은 데이터셋 객체는 Worker 로 한 번만 보낸다 (사진 특징 캐시가 유지되고 복사 비용이 없다).
+ * 데이터셋을 직접 고친 경우(사진 추가 등) 행/사진 수가 바뀌면 자동으로 다시 보낸다.
+ */
+export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate(): void } {
+  let nextId = 1;
+  let nextData = 1;
+  const pending = new Map<number, { resolve: (v: any) => void; reject: (e: any) => void; onStep?: (s: StepInfo) => void }>();
+  const sent = new WeakMap<object, { id: number; sig: string }>();
+
+  worker.addEventListener('message', (e: MessageEvent) => {
+    const r = e.data as Res;
+    const p = pending.get(r.id);
+    if (!p) return;
+    if ('event' in r) {
+      p.onStep?.(r.value as StepInfo);
+      return;
+    }
+    pending.delete(r.id);
+    if (r.ok) p.resolve(r.value);
+    else p.reject(new EngineError((r.error.code ?? 'BAD_INPUT') as EngineErrorCode, r.error.message, r.error.detail));
+  });
+
+  const call = <T>(req: Omit<Req, 'id'>, onStep?: (s: StepInfo) => void, id = nextId++): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      pending.set(id, { resolve, reject, onStep });
+      worker.postMessage({ ...req, id });
+    });
+
+  const sig = (d: any) =>
+    d.kind === 'image' ? 'i' + d.classes.map((c: any) => c.name + ':' + c.samples.length).join('|') : 't' + d.rows.length + ':' + d.features.length;
+
+  /** 데이터셋이면 참조로 바꾼다 (처음이면 먼저 보낸다) */
+  async function ref(v: unknown): Promise<unknown> {
+    if (!v || typeof v !== 'object' || !('kind' in v) || ((v as any).kind !== 'table' && (v as any).kind !== 'image')) return v;
+    const s = sig(v);
+    let e = sent.get(v as object);
+    if (!e || e.sig !== s) {
+      e = { id: nextData++, sig: s };
+      await call({ op: 'putData', dataId: e.id, data: v } as Omit<Req, 'id'>);
+      sent.set(v as object, e);
+    }
+    return { __dataRef: e.id };
+  }
+
+  const engineCall = async (method: string, ...args: unknown[]) =>
+    call<any>({ op: 'engine', method, args: await Promise.all(args.map(ref)) } as Omit<Req, 'id'>);
+
+  function proxy(handle: number, type: ModelType, config: ModelConfig): ModelHandle {
+    let cfg = { ...config };
+    const mcall = async (method: string, args: unknown[], onStep?: (s: StepInfo) => void, id?: number) =>
+      call<any>({ op: 'model', handle, method, args: await Promise.all(args.map(ref)) } as Omit<Req, 'id'>, onStep, id);
+    return {
+      type,
+      get config() {
+        return cfg;
+      },
+      configure(patch) {
+        cfg = { ...cfg, ...patch };
+        // 계약상 동기 함수라 결과를 기다리지 않는다. 잘못된 값이면 다음 호출에서 오류가 난다
+        mcall('configure', [patch]).then((c) => (cfg = c), () => {});
+      },
+      async fit(data: Dataset, opts: FitOptions = {}) {
+        const id = nextId++;
+        const onAbort = () => worker.postMessage({ op: 'abort', target: id, id: nextId++ });
+        opts.signal?.addEventListener('abort', onAbort, { once: true });
+        try {
+          const validation = opts.validation ? await ref(opts.validation) : undefined;
+          return await mcall('fit', [data, { epochs: opts.epochs, validation }], opts.onStep, id);
+        } finally {
+          opts.signal?.removeEventListener('abort', onAbort);
+        }
+      },
+      async step(data, opts = {}) {
+        return mcall('step', [data, opts.validation ? { validation: await ref(opts.validation) } : {}]);
+      },
+      predict: (x) => mcall('predict', [x]),
+      evaluate: (d) => mcall('evaluate', [d]),
+      inspect: async (req = {}) => mcall('inspect', [req.lossSurface ? { ...req, lossSurface: { ...req.lossSurface, data: await ref(req.lossSurface.data) } } : req]),
+      reset: () => void mcall('reset', []),
+      dispose: () => void mcall('dispose', []),
+    };
+  }
+
+  return {
+    name: 'ml-engine 0.1 (worker)',
+    loadSample: (n) => engineCall('loadSample', n),
+    generate: (k, o) => engineCall('generate', k, o),
+    parseCSV: (t, o) => engineCall('parseCSV', t, o),
+    selectFeatures: (d, f, l) => engineCall('selectFeatures', d, f, l),
+    split: (d, r, s) => engineCall('split', d, r, s),
+    subsample: (d, r, s) => engineCall('subsample', d, r, s),
+    normalize: (d, s) => engineCall('normalize', d, s),
+    take: (d, n, s) => engineCall('take', d, n, s),
+    async createModel(type, config) {
+      const r = await engineCall('createModel', type, config);
+      return proxy(r.handle, r.type, r.config);
+    },
+    terminate: () => worker.terminate?.(),
+  };
+}

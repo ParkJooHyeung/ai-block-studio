@@ -1,0 +1,49 @@
+import { BLOCK_MAP } from '../blocks/catalog';
+import { BUILTIN_ACTIVITIES } from './builtin';
+import type { ActivityDef, BlockNode } from './schema';
+
+/** 콘텐츠 담당 JSON: src/activities/content/H1.json … (있으면 같은 id 의 임시 정의를 덮어쓴다) */
+const contentFiles = import.meta.glob('./content/*.json', { eager: true, import: 'default' }) as Record<string, Partial<ActivityDef>>;
+
+function validNodes(nodes: unknown): nodes is BlockNode[] {
+  if (!Array.isArray(nodes) || !nodes.length) return false;
+  const ok = (n: BlockNode): boolean => !!BLOCK_MAP[n.type] && Object.values(n.inputs ?? {}).every((c) => c.every(ok));
+  return (nodes as BlockNode[]).every(ok);
+}
+
+function merge(base: ActivityDef | undefined, c: Partial<ActivityDef>): ActivityDef {
+  const toolbox = (c.toolbox ?? []).filter((t) => BLOCK_MAP[t]);
+  const unknown = (c.toolbox ?? []).filter((t) => !BLOCK_MAP[t]);
+  if (unknown.length) console.warn(`[활동 ${c.id}] 블록 사전에 없는 type:`, unknown);
+  return {
+    ...(base as ActivityDef),
+    ...c,
+    toolbox: toolbox.length ? toolbox : base?.toolbox ?? [],
+    startBlocks: validNodes(c.startBlocks) ? c.startBlocks : base?.startBlocks ?? [{ type: 'flow_start' }],
+    solution: validNodes(c.solution) ? c.solution : base?.solution,
+    steps: c.steps?.length ? c.steps : base?.steps ?? [],
+  } as ActivityDef;
+}
+
+const byId = new Map(BUILTIN_ACTIVITIES.map((a) => [a.id, a]));
+for (const c of Object.values(contentFiles)) {
+  if (c?.id) byId.set(c.id, merge(byId.get(c.id), c));
+}
+
+export const ACTIVITIES: ActivityDef[] = [...byId.values()].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+export const MVP_IDS = ['H1', 'H2', 'H4', 'H6', 'H7', 'H9'];
+
+/** 기획서의 전체 12개 활동 (MVP 밖은 '준비 중'으로 표시) */
+export const ALL_TITLES: { id: string; unit: number; title: string }[] = [
+  { id: 'H1', unit: 1, title: '블록 작업대와 데이터' }, { id: 'H2', unit: 1, title: '가까운 이웃과 결정 경계' },
+  { id: 'H3', unit: 1, title: '결정트리와 모델 채점' }, { id: 'H10', unit: 1, title: '비슷한 것끼리' },
+  { id: 'H4', unit: 2, title: '손실의 산 내려가기' }, { id: 'H5', unit: 2, title: '퍼셉트론 스위치' },
+  { id: 'H6', unit: 3, title: '신경망 놀이터' }, { id: 'H7', unit: 3, title: '외우기 vs 이해하기' },
+  { id: 'H8', unit: 3, title: 'CNN 들여다보기' }, { id: 'H9', unit: 3, title: '전이학습 이미지 분류' },
+  { id: 'H11', unit: 4, title: '편향을 숫자로' }, { id: 'H12', unit: 4, title: '데이터 과학 프로젝트' },
+];
+export const UNIT_NAMES = ['', '데이터와 머신러닝', '학습의 원리', '딥러닝', '책임 있는 AI와 프로젝트'];
+
+export function getActivity(id: string) {
+  return ACTIVITIES.find((a) => a.id === id);
+}

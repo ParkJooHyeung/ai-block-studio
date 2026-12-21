@@ -1,0 +1,2 @@
+{ "name": "ML 블록 실험실", "short_name": "ML 블록", "start_url": "./", "display": "standalone", "background_color": "#f4f6fa", "theme_color": "#3a6fd8", "lang": "ko",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

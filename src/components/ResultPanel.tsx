@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import type { ResultState } from '../runner/runner';
+import type { UploadedFile } from '../storage/store';
+import { Boundary, Confusion, Contour, KHistory, LossCurve, Network, Scatter } from './charts';
+import { WebcamPanel } from './WebcamPanel';
+
+export type Tab = 'data' | 'chart' | 'webcam' | 'code';
+
+interface Props {
+  result: ResultState;
+  tab: Tab;
+  onTab(t: Tab): void;
+  tabs: Tab[];
+  webcamClasses: string[];
+  code?: string;
+  files: UploadedFile[];
+  onUpload(f: File): void;
+  onRemoveFile(name: string): void;
+}
+
+const TAB_NAMES: Record<Tab, string> = { data: '데이터', chart: '그래프', webcam: '웹캠', code: '코드' };
+
+export function ResultPanel(p: Props) {
+  const r = p.result;
+  return (
+    <aside className="results" aria-label="결과 패널">
+      <div className="tabs" role="tablist">
+        {p.tabs.map((t) => (
+          <button key={t} role="tab" aria-selected={p.tab === t} className={p.tab === t ? 'on' : ''} onClick={() => p.onTab(t)}>{TAB_NAMES[t]}</button>
+        ))}
+      </div>
+      {r.messages.length > 0 && <div className="say">{r.messages.map((m, i) => <div className="bubble" key={i}>{m}</div>)}</div>}
+      <div className="tab-body">
+        {p.tab === 'data' && <DataTab {...p} />}
+        {p.tab === 'chart' && <ChartTab r={r} />}
+        {p.tab === 'webcam' && <WebcamPanel classes={p.webcamClasses} live={r.live} />}
+        {p.tab === 'code' && <pre className="code">{p.code ?? ''}</pre>}
+      </div>
+    </aside>
+  );
+}
+
+function ChartTab({ r }: { r: ResultState }) {
+  const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length;
+  if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
+  return (
+    <div className="charts">
+      {r.accuracy && (
+        <div className="tile">
+          <span className="muted">{r.accuracy.on} 데이터{r.accuracy.count ? ` ${r.accuracy.count}개` : ''}</span>
+          {r.accuracy.value !== undefined ? <b>정확도 {(r.accuracy.value * 100).toFixed(1)}%</b> : r.accuracy.mse !== undefined ? <b>평균제곱오차 {r.accuracy.mse.toFixed(2)}</b> : <b>-</b>}
+        </div>
+      )}
+      {r.contour && <Contour c={r.contour} />}
+      {r.boundary && <Boundary s={r.boundary} />}
+      {!r.boundary && r.scatter && <Scatter s={r.scatter} />}
+      {(r.showLoss || (r.history.length > 1 && !r.contour)) && <LossCurve history={r.history} />}
+      {r.network && <Network n={r.network} />}
+      {r.confusion && <Confusion c={r.confusion} />}
+      <KHistory rows={r.kHistory} />
+    </div>
+  );
+}
+
+function DataTab(p: Props) {
+  const d = p.result.dataset;
+  const [drag, setDrag] = useState(false);
+  return (
+    <div>
+      <div className={`drop ${drag ? 'over' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) p.onUpload(f); }}>
+        <label className="btn">
+          CSV 올리기
+          <input type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) p.onUpload(f); e.target.value = ''; }} />
+        </label>
+        <span className="muted small">또는 파일을 여기로 끌어다 놓기. 파일은 이 기기에만 저장돼요.</span>
+      </div>
+      {p.files.length > 0 && (
+        <ul className="files">{p.files.map((f) => <li key={f.name}><code>{f.name}</code> <button className="link" onClick={() => p.onRemoveFile(f.name)}>지우기</button></li>)}</ul>
+      )}
+      {d ? <DataTable d={d} /> : <p className="muted">데이터 블록을 실행하면 표가 보여요.</p>}
+    </div>
+  );
+}
+
+function DataTable({ d }: { d: NonNullable<ResultState['dataset']> }) {
+  const [limit, setLimit] = useState(30);
+  useEffect(() => setLimit(30), [d]);
+  const label = (y: number) => (d.task === 'classification' ? d.classNames?.[y] ?? y : +y.toFixed(2));
+  return (
+    <div>
+      <p className="small"><b>{d.name}</b> · {d.rows.length}줄 · 특징 {d.features.length}개({d.features.join(', ')}) · 정답 <b>{d.label}</b>{d.classNames ? ` (${d.classNames.join(', ')})` : ''}</p>
+      <div className="table-wrap">
+        <table className="data">
+          <thead><tr><th>#</th>{d.features.map((f) => <th key={f} className="feat">{f}</th>)}<th className="lab">{d.label}</th></tr></thead>
+          <tbody>{d.rows.slice(0, limit).map((row, i) => (
+            <tr key={i}><td className="muted">{i + 1}</td>{row.x.map((v, j) => <td key={j}>{+v.toFixed(3)}</td>)}<td>{label(row.y)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {d.rows.length > limit && <button className="link" onClick={() => setLimit(limit + 50)}>더 보기</button>}
+    </div>
+  );
+}

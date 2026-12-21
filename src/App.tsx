@@ -1,0 +1,21 @@
+import { useEffect, useState } from 'react';
+import { getActivity } from './activities';
+import { ActivityPage } from './components/ActivityPage';
+import { Home } from './components/Home';
+
+function useHash() {
+  const [h, setH] = useState(window.location.hash);
+  useEffect(() => { const f = () => setH(window.location.hash); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  return h;
+}
+
+export function App() {
+  const hash = useHash();
+  // 주소: #H2 (활동), #H2-solution (모범 답안). 예전 형식 #/a/H2 도 받는다
+  const m = hash.match(/^#(?:\/a\/)?(H\d+)(\?solution|-solution)?$/i);
+  if (m) {
+    const a = getActivity(m[1].toUpperCase());
+    if (a) return <ActivityPage key={hash} activity={a} useSolution={!!m[2]} />;
+  }
+  return <Home />;
+}

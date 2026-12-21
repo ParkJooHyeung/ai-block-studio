@@ -1,0 +1,272 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Blockly from 'blockly/core';
+import type { ActivityDef, StepCheck } from '../activities/schema';
+import { toWorkspaceJson } from '../activities/schema';
+import { BLOCK_MAP, CATEGORY_MAP } from '../blocks/catalog';
+import { setOpenBlockHandler } from '../blocks/register';
+import { getEngine, preloadImageModel } from '../engine';
+import { planToCode } from '../runner/codegen';
+import { workspaceToPlan } from '../runner/plan';
+import { emptyResult, Runner, type ResultState, type RunStatus } from '../runner/runner';
+import { downloadProject, getStore, parseProjectFile, type SavedProject, type UploadedFile } from '../storage/store';
+import { BlockEditor } from './BlockEditor';
+import { GuidePanel } from './GuidePanel';
+import { photoStore } from './photos';
+import { ResultPanel, type Tab } from './ResultPanel';
+
+type Progress = SavedProject['progress'];
+
+export function ActivityPage({ activity, useSolution }: { activity: ActivityDef; useSolution: boolean }) {
+  const store = getStore();
+  const ws = useRef<Blockly.WorkspaceSvg | null>(null);
+  const runner = useRef<Runner | null>(null);
+  const [initial, setInitial] = useState<unknown>(null);
+  const [result, setResult] = useState<ResultState>(emptyResult);
+  const [status, setStatus] = useState<RunStatus>('idle');
+  const [tab, setTab] = useState<Tab>('chart');
+  const [progress, setProgress] = useState<Progress>({ step: 0, completed: [], quiz: {} });
+  const [runs, setRuns] = useState(0);
+  const [runsAtStep, setRunsAtStep] = useState(0);
+  const [files, setFiles] = useState<UploadedFile[]>([]);
+  const [toast, setToast] = useState('');
+  const [savedAt, setSavedAt] = useState('');
+  const [blockInfo, setBlockInfo] = useState<string | null>(null);
+  const [wsVersion, setWsVersion] = useState(0);
+  const [showCode, setShowCode] = useState(false);
+
+  const usesWebcam = activity.toolbox.includes('data_webcam');
+  const tabs: Tab[] = useMemo(() => {
+    const t: Tab[] = ['chart', 'data'];
+    if (usesWebcam) t.splice(0, 2, 'webcam', 'chart');
+    if (activity.showCode || activity.unit >= 4) t.push('code');
+    else t.push('code'); // 읽기 전용 코드 보기는 모든 단원에서 열어 둔다 (교사 판단으로 숨길 수 있게 showCode 예약)
+    return t;
+  }, [activity, usesWebcam]);
+
+  // ---------- 불러오기 ----------
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const saved = useSolution ? null : await store.load(activity.id);
+      if (!alive) return;
+      const start = useSolution && activity.solution ? activity.solution : activity.startBlocks;
+      setInitial(saved?.workspace ?? toWorkspaceJson(start));
+      if (saved) { setProgress(saved.progress); setSavedAt(saved.updatedAt); }
+      setFiles(await store.listFiles());
+      setTab(usesWebcam ? 'webcam' : 'chart');
+      if (usesWebcam) preloadImageModel();
+    })();
+    return () => { alive = false; runner.current?.stop(); };
+  }, [activity.id, useSolution]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showToast = useCallback((t: string) => { setToast(t); window.setTimeout(() => setToast((x) => (x === t ? '' : x)), 3500); }, []);
+
+  useEffect(() => { setOpenBlockHandler((type) => setBlockInfo(type)); }, []);
+
+  // ---------- 저장 ----------
+  const save = useCallback(async (p: Progress) => {
+    if (!ws.current || useSolution) return;
+    const project: SavedProject = {
+      format: 'mlblocks-project', version: 1, activityId: activity.id,
+      workspace: Blockly.serialization.workspaces.save(ws.current), progress: p, updatedAt: new Date().toISOString(),
+    };
+    try { await store.save(project); setSavedAt(project.updatedAt); } catch { showToast('기기 저장 공간이 부족해 저장하지 못했어요.'); }
+  }, [activity.id, store, useSolution, showToast]);
+
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
+
+  // ---------- 실행 ----------
+  const clearMarks = () => {
+    for (const b of ws.current?.getAllBlocks(false) ?? []) {
+      if (b.getField('PREVIEW')) b.setFieldValue('', 'PREVIEW');
+      b.setWarningText(null);
+    }
+  };
+
+  const makeRunner = () => new Runner(getEngine(), {
+    highlight: (id) => ws.current?.highlightBlock(id),
+    preview: (id, text) => { const b = ws.current?.getBlockById(id); if (b?.getField('PREVIEW')) b.setFieldValue(text, 'PREVIEW'); },
+    error: (id, msg) => {
+      const b = id ? ws.current?.getBlockById(id) : null;
+      if (b) {
+        b.setWarningText(msg);
+        const icon = b.getIcon(Blockly.icons.IconType.WARNING);
+        if (icon && 'setBubbleVisible' in icon) (icon as unknown as { setBubbleVisible(v: boolean): void }).setBubbleVisible(true);
+        b.select();
+      }
+      showToast(msg);
+    },
+    panel: (u) => setResult((prev) => {
+      const next = u(prev);
+      if (next.focus && next.focus !== prev.focus) setTab(next.focus);
+      return { ...next, focus: undefined };
+    }),
+    status: setStatus,
+  }, {
+    getPhotos: (n) => photoStore.get(n),
+    getCsv: (name) => (name ? files.find((f) => f.name === name || f.name === `${name}.csv`) : files[files.length - 1]),
+  });
+
+  async function run(stepMode = false) {
+    if (!ws.current) return;
+    const r = runner.current;
+    if (r?.running) { if (stepMode) r.stepOnce(); else r.resume(); return; }
+    let plan;
+    try { plan = workspaceToPlan(ws.current); } catch (e) { showToast((e as Error).message); return; }
+    clearMarks();
+    const nr = makeRunner();
+    runner.current = nr;
+    const res = await nr.run(plan, { stepMode });
+    if (res.ok) setRuns((n) => n + 1);
+  }
+  const pause = () => runner.current?.pause();
+  const reset = () => { runner.current?.stop(); clearMarks(); setResult((p) => ({ ...emptyResult(), dataset: p.dataset, kHistory: p.kHistory })); setStatus('idle'); };
+
+  // 자동 테스트(Q2)용 훅: window.__mlblocks.run() 은 실행이 끝나면 결과를 돌려준다
+  const resultRef = useRef(result);
+  resultRef.current = result;
+  useEffect(() => {
+    (window as unknown as Record<string, unknown>).__mlblocks = {
+      activity: activity.id,
+      run: async () => { await run(false); await new Promise((r) => setTimeout(r, 50)); return resultRef.current; },
+      result: () => resultRef.current,
+      workspace: () => ws.current && Blockly.serialization.workspaces.save(ws.current),
+      ws: () => ws.current,
+    };
+  });
+
+  // ---------- 단계 확인 ----------
+  const checkOk = useCallback((c: StepCheck | null | undefined): boolean => {
+    if (!c) return true;
+    const blocks = ws.current?.getAllBlocks(false) ?? [];
+    void wsVersion;
+    switch (c.type) {
+      case 'hasBlock': return blocks.some((b) => b.type === c.block && b.isEnabled() && b.getRootBlock().type === 'flow_start');
+      case 'ran': return runs > runsAtStep;
+      case 'runs': return runs - runsAtStep >= c.count;
+      case 'accuracyAtLeast': return (result.accuracy?.value ?? 0) >= c.value;
+      default: return true;
+    }
+  }, [runs, runsAtStep, result.accuracy, wsVersion]);
+
+  const goStep = (i: number) => {
+    const p = { ...progress, step: i, completed: [...new Set([...progress.completed, progress.step])] };
+    setProgress(p); setRunsAtStep(runs); save(p);
+    const w = activity.steps[i]?.widget;
+    if (w === 'data' || w === 'chart' || w === 'webcam' || w === 'code') setTab(w);
+  };
+  const answerQuiz = (i: number, choice: number) => {
+    const p = { ...progress, quiz: { ...progress.quiz, [i]: choice } };
+    setProgress(p); save(p);
+  };
+
+  // ---------- 파일 ----------
+  async function upload(f: File) {
+    if (f.size > 2_000_000) { showToast('2MB보다 작은 CSV만 올릴 수 있어요.'); return; }
+    const text = await f.text();
+    try {
+      await getEngine().parseCSV(text, { name: f.name });
+    } catch (e) { showToast(`CSV를 읽지 못했어요: ${(e as Error).message}`); return; }
+    await store.saveFile({ name: f.name, text, uploadedAt: new Date().toISOString() });
+    setFiles(await store.listFiles());
+    showToast(`'${f.name}'을 올렸어요. CSV 불러오기 블록의 파일 칸에 이름을 적으세요.`);
+  }
+
+  function exportProject() {
+    if (!ws.current) return;
+    downloadProject({ format: 'mlblocks-project', version: 1, activityId: activity.id, workspace: Blockly.serialization.workspaces.save(ws.current), progress, updatedAt: new Date().toISOString() });
+  }
+  async function importProject(f: File) {
+    try {
+      const p = parseProjectFile(await f.text());
+      if (p.activityId !== activity.id) { showToast(`이 파일은 ${p.activityId} 활동의 작품이에요.`); return; }
+      ws.current?.clear();
+      Blockly.serialization.workspaces.load(p.workspace as Record<string, unknown>, ws.current!);
+      setProgress(p.progress); save(p.progress);
+      showToast('작품을 불러왔어요.');
+    } catch (e) { showToast((e as Error).message); }
+  }
+  function restoreStart() {
+    if (!ws.current || !confirmReset()) return;
+    ws.current.clear();
+    Blockly.serialization.workspaces.load(toWorkspaceJson(activity.startBlocks), ws.current);
+  }
+  const [confirming, setConfirming] = useState(false);
+  function confirmReset() { if (!confirming) { setConfirming(true); showToast('한 번 더 누르면 시작 블록으로 되돌려요.'); setTimeout(() => setConfirming(false), 3000); return false; } setConfirming(false); return true; }
+
+  const webcamClasses = useMemo(() => {
+    void wsVersion;
+    return [...new Set((ws.current?.getAllBlocks(false) ?? []).filter((b) => b.type === 'data_webcam').map((b) => String(b.getFieldValue('CLASS')).trim()).filter(Boolean))];
+  }, [wsVersion]);
+
+  const code = useMemo(() => {
+    void wsVersion;
+    if (!ws.current) return '';
+    try { return planToCode(workspaceToPlan(ws.current)); } catch (e) { return `# ${(e as Error).message}`; }
+  }, [wsVersion]);
+
+  const running = status === 'running' || status === 'stepping' || status === 'paused';
+  const info = blockInfo ? BLOCK_MAP[blockInfo] : null;
+
+  return (
+    <div className="activity">
+      <header className="toolbar">
+        <a href="#" className="back" aria-label="활동 목록으로">←</a>
+        <div className="title"><span className="aid">{activity.id}</span> {activity.title}</div>
+        <div className="run-controls" role="group" aria-label="실행">
+          <button className="btn run" onClick={() => run(false)} disabled={status === 'running'} title="실행 (Ctrl+Enter)">▶ {status === 'paused' || status === 'stepping' ? '이어서' : '실행'}</button>
+          <button className="btn" onClick={() => run(true)} title="한 블록씩 실행">⏭ 한 칸</button>
+          <button className="btn" onClick={pause} disabled={status !== 'running'}>⏸ 멈춤</button>
+          <button className="btn" onClick={reset} disabled={!running && status === 'idle'}>⟲ 처음부터</button>
+          <span className={`status s-${status}`}>{STATUS_TEXT[status]}</span>
+        </div>
+        <div className="file-controls">
+          <button className={`btn ghost ${showCode ? 'on' : ''}`} onClick={() => { setShowCode(!showCode); setTab(showCode ? 'chart' : 'code'); }}>{'</>'} 코드</button>
+          <button className="btn ghost" onClick={exportProject}>내보내기</button>
+          <label className="btn ghost">가져오기<input type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} /></label>
+          <button className="btn ghost" onClick={restoreStart}>시작 블록으로</button>
+          <span className="muted small">{useSolution ? '모범 답안 (저장 안 함)' : savedAt ? `기기에 저장됨 ${new Date(savedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+        </div>
+      </header>
+      <div className="workspace-row">
+        <GuidePanel activity={activity} progress={progress} canNext={checkOk(activity.steps[progress.step]?.check)} onStep={goStep} onQuiz={answerQuiz} />
+        <main className="editor" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false); }}>
+          {initial !== null && (
+            <BlockEditor
+              key={activity.id + (useSolution ? ':s' : '')}
+              toolbox={activity.toolbox}
+              initial={initial}
+              onReady={(w) => { ws.current = w; setWsVersion((v) => v + 1); }}
+              onChange={() => { setWsVersion((v) => v + 1); save(progressRef.current); }}
+              onToast={showToast}
+            />
+          )}
+        </main>
+        <ResultPanel result={result} tab={tab} onTab={setTab} tabs={tabs} webcamClasses={webcamClasses} code={code}
+          files={files} onUpload={upload} onRemoveFile={async (n) => { await store.removeFile(n); setFiles(await store.listFiles()); }} />
+      </div>
+      {toast && <div className="toast" role="status">{toast}</div>}
+      {info && (
+        <div className="modal-back" onClick={() => setBlockInfo(null)}>
+          <div className="modal" role="dialog" aria-label="블록 열어보기" onClick={(e) => e.stopPropagation()}>
+            <div className="chip" style={{ background: CATEGORY_MAP[info.category].colour }}>{CATEGORY_MAP[info.category].name}</div>
+            <h3>{info.message.replace(/%\d/g, '[ ]')}</h3>
+            <p>{info.help}</p>
+            {info.inside && (
+              <>
+                <h4>블록 안을 열어 보면</h4>
+                <ol className="inside">{info.inside.map((t) => <li key={t}>{t}</li>)}</ol>
+              </>
+            )}
+            <button className="btn" onClick={() => setBlockInfo(null)}>닫기</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const STATUS_TEXT: Record<RunStatus, string> = {
+  idle: '', running: '실행 중…', paused: '멈춤', stepping: '한 칸씩 실행 중', done: '✔ 실행 끝', error: '⚠ 오류', stopped: '중단됨',
+};

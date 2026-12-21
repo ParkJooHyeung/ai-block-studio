@@ -1,0 +1,82 @@
+/**
+ * 활동 정의 JSON 스키마 (콘텐츠 ↔ 프론트엔드 계약) v0.1
+ * 활동 하나 = 파일 하나. 콘텐츠 담당은 이 모양의 JSON 을 만들면 된다.
+ */
+
+/** 시작 블록을 쉽게 쓰기 위한 간단한 모양. 배열 순서대로 아래로 이어 붙는다 */
+export interface BlockNode {
+  type: string;
+  fields?: Record<string, string | number>;
+  /** 문 입력(예: 반복 블록의 DO, 신경망의 LAYERS) 안에 넣을 블록들 */
+  inputs?: Record<string, BlockNode[]>;
+}
+
+export type StepCheck =
+  | { type: 'hasBlock'; block: string }
+  | { type: 'ran' }
+  | { type: 'accuracyAtLeast'; value: number }
+  | { type: 'runs'; count: number };
+
+export interface ActivityStep {
+  kind: 'intro' | 'task' | 'observe' | 'quiz';
+  text: string;
+  minutes?: number;
+  hint?: string;
+  /** 이 단계에서 열어 둘 결과 패널 탭: 'data' | 'chart' | 'webcam' | 'code' (그 밖의 값은 무시) */
+  widget?: string | null;
+  /** 다음 단계로 넘어가는 조건 (없거나 null 이면 학생이 '다음'을 누른다) */
+  check?: StepCheck | null;
+  /** quiz */
+  choices?: string[];
+  answer?: number;
+  explain?: string;
+}
+
+export interface ActivityDef {
+  id: string; // 'H1'
+  level: 'high';
+  unit: 1 | 2 | 3 | 4;
+  title: string;
+  minutes: number;
+  summary: string;
+  goals?: string[];
+  concepts?: string[];
+  /** 정보용. 실제 데이터·모델은 블록이 정한다 */
+  dataset?: string;
+  engine?: { type: string; config?: Record<string, unknown> };
+  explanation?: { title: string; body: string[]; formula?: string | null };
+  /** 툴박스에 보일 블록 type (flow_start 는 항상 포함) */
+  toolbox: string[];
+  /** 처음에 놓아 둘 블록 (flow_start 로 시작하는 한 줄) */
+  startBlocks: BlockNode[];
+  /** 모범 답안 (Q2 자동 테스트용) */
+  solution?: BlockNode[];
+  steps: ActivityStep[];
+  /** AI 윤리 토의 질문 */
+  ethics?: string;
+  /** 텍스트 코드 보기 허용 */
+  showCode?: boolean;
+}
+
+/** BlockNode[] → Blockly 직렬화 JSON */
+export function toWorkspaceJson(stack: BlockNode[], x = 30, y = 30) {
+  const build = (nodes: BlockNode[]): Record<string, unknown> | undefined => {
+    if (!nodes.length) return undefined;
+    const [head, ...rest] = nodes;
+    const out: Record<string, unknown> = { type: head.type };
+    if (head.fields) out.fields = head.fields;
+    if (head.inputs) {
+      const inputs: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(head.inputs)) {
+        const b = build(v);
+        if (b) inputs[k] = { block: b };
+      }
+      out.inputs = inputs;
+    }
+    const next = build(rest);
+    if (next) out.next = { block: next };
+    return out;
+  };
+  const top = build(stack);
+  return { blocks: { languageVersion: 0, blocks: top ? [{ ...top, x, y }] : [] } };
+}
