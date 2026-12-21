@@ -47,3 +47,7 @@ cp /mnt/project-files/content/high/datasets/*.json public/content/high/datasets/
 
 MobileNet 모델 파일은 공유 폴더 복사본에서 뺐다(14MB). 받는 법:
 `cd public/models/mobilenet_v2_1.0_224 && curl -O https://storage.googleapis.com/tfjs-models/savedmodel/mobilenet_v2_1.0_224/model.json` 후 model.json 의 weightsManifest 에 있는 group1-shard1of4 ~ 4of4 도 같은 주소에서 받는다.
+
+## 라이선스
+
+Copyright (c) 2026 JhPark. All rights reserved. 자세한 내용은 [LICENSE](LICENSE), 포함된 오픈소스 구성 요소는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 보세요.
