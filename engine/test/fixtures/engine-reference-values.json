@@ -1,0 +1,216 @@
+{
+ "note": "Q1 엔진 단위 테스트 기준값. 이 파일은 datasets/ 의 데이터와 함께 생성됨.",
+ "study_score_least_squares": {
+  "w": 12.8617,
+  "b": 35.9731,
+  "mse": 33.9083,
+  "tolerance": {
+   "w": 0.05,
+   "b": 0.5
+  }
+ },
+ "study_score_gd": {
+  "loss": "mse (평균제곱오차, 1/n 합)",
+  "init": {
+   "w": 0,
+   "b": 0
+  },
+  "hessian_max_eigenvalue": 12.2516,
+  "max_stable_learning_rate": 0.1632,
+  "runs_from_zero": {
+   "lr=0.01,steps=30": {
+    "diverged": false,
+    "w": 21.533,
+    "b": 12.298,
+    "loss_after": 178.7,
+    "loss_first_step": 3173.1
+   },
+   "lr=0.01,steps=50": {
+    "diverged": false,
+    "w": 21.172,
+    "b": 14.495,
+    "loss_after": 153.5,
+    "loss_first_step": 3173.1
+   },
+   "lr=0.01,steps=200": {
+    "diverged": false,
+    "w": 17.098,
+    "b": 25.076,
+    "loss_after": 64.73,
+    "loss_first_step": 3173.1
+   },
+   "lr=0.05,steps=30": {
+    "diverged": false,
+    "w": 18.139,
+    "b": 22.398,
+    "loss_after": 81.74,
+    "loss_first_step": 789.08
+   },
+   "lr=0.05,steps=50": {
+    "diverged": false,
+    "w": 16.206,
+    "b": 27.37,
+    "loss_after": 53.12,
+    "loss_first_step": 789.08
+   },
+   "lr=0.05,steps=200": {
+    "diverged": false,
+    "w": 12.971,
+    "b": 35.692,
+    "loss_after": 33.93,
+    "loss_first_step": 789.08
+   },
+   "lr=0.1,steps=30": {
+    "diverged": false,
+    "w": 15.482,
+    "b": 29.233,
+    "loss_after": 45.7,
+    "loss_first_step": 399.68
+   },
+   "lr=0.1,steps=50": {
+    "diverged": false,
+    "w": 13.903,
+    "b": 33.295,
+    "loss_after": 35.77,
+    "loss_first_step": 399.68
+   },
+   "lr=0.1,steps=200": {
+    "diverged": false,
+    "w": 12.863,
+    "b": 35.97,
+    "loss_after": 33.91,
+    "loss_first_step": 399.68
+   },
+   "lr=0.15,steps=30": {
+    "diverged": false,
+    "w": 14.026,
+    "b": 32.637,
+    "loss_after": 36.81,
+    "loss_first_step": 2888.74
+   },
+   "lr=0.15,steps=50": {
+    "diverged": false,
+    "w": 13.174,
+    "b": 35.161,
+    "loss_after": 34.08,
+    "loss_first_step": 2888.74
+   },
+   "lr=0.15,steps=200": {
+    "diverged": false,
+    "w": 12.862,
+    "b": 35.973,
+    "loss_after": 33.91,
+    "loss_first_step": 2888.74
+   },
+   "lr=0.2,steps=30": {
+    "diverged": true,
+    "w": null,
+    "b": null,
+    "loss_after": "발산(1e6 초과)",
+    "loss_first_step": 8256.27
+   },
+   "lr=0.2,steps=50": {
+    "diverged": true,
+    "w": null,
+    "b": null,
+    "loss_after": "발산(1e6 초과)",
+    "loss_first_step": 8256.27
+   },
+   "lr=0.2,steps=200": {
+    "diverged": true,
+    "w": null,
+    "b": null,
+    "loss_after": "발산(1e6 초과)",
+    "loss_first_step": 8256.27
+   },
+   "lr=0.5,steps=30": {
+    "diverged": true,
+    "w": null,
+    "b": null,
+    "loss_after": "발산(1e6 초과)",
+    "loss_first_step": 100909.25
+   },
+   "lr=0.5,steps=50": {
+    "diverged": true,
+    "w": null,
+    "b": null,
+    "loss_after": "발산(1e6 초과)",
+    "loss_first_step": 100909.25
+   },
+   "lr=0.5,steps=200": {
+    "diverged": true,
+    "w": null,
+    "b": null,
+    "loss_after": "발산(1e6 초과)",
+    "loss_first_step": 100909.25
+   }
+  },
+  "expect": "학습률이 max_stable_learning_rate 보다 작으면 손실이 줄고, 크면 손실이 커지며 발산해야 한다 (특징 정규화 없이 원래 값 기준)"
+ },
+ "fruit_knn_accuracy_on_2_features": {
+  "features": [
+   "무게(g)",
+   "당도(Brix)"
+  ],
+  "split": "훈련 80% / 테스트 20%, 30개 무작위 분할",
+  "results": {
+   "k=1,norm=False": {
+    "min": 0.667,
+    "mean": 0.804,
+    "max": 0.933
+   },
+   "k=3,norm=False": {
+    "min": 0.667,
+    "mean": 0.811,
+    "max": 0.933
+   },
+   "k=5,norm=False": {
+    "min": 0.733,
+    "mean": 0.81,
+    "max": 0.933
+   },
+   "k=15,norm=False": {
+    "min": 0.733,
+    "mean": 0.828,
+    "max": 0.933
+   },
+   "k=50,norm=False": {
+    "min": 0.7,
+    "mean": 0.822,
+    "max": 0.933
+   },
+   "k=1,norm=True": {
+    "min": 0.767,
+    "mean": 0.896,
+    "max": 0.967
+   },
+   "k=3,norm=True": {
+    "min": 0.833,
+    "mean": 0.918,
+    "max": 1.0
+   },
+   "k=5,norm=True": {
+    "min": 0.867,
+    "mean": 0.931,
+    "max": 1.0
+   },
+   "k=15,norm=True": {
+    "min": 0.867,
+    "mean": 0.928,
+    "max": 1.0
+   },
+   "k=50,norm=True": {
+    "min": 0.833,
+    "mean": 0.896,
+    "max": 1.0
+   }
+  }
+ },
+ "dataset_counts": {
+  "fruit": 150,
+  "study_score": 40,
+  "spiral_300": 300,
+  "circles_300": 300,
+  "moons_noisy_400": 400
+ }
+}

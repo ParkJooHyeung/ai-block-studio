@@ -1,0 +1,398 @@
+{
+ "note": "1순위 활동 Q1 기준값. tools/gen_priority1.py 로 생성.",
+ "H3_tree_fruit": {
+  "features": [
+   "무게(g)",
+   "당도(Brix)"
+  ],
+  "criterion": "gini",
+  "split": "80/20, 30회",
+  "results": {
+   "depth=1": {
+    "train_mean": 0.67,
+    "test_mean": 0.617,
+    "test_min": 0.5,
+    "test_max": 0.767
+   },
+   "depth=2": {
+    "train_mean": 0.943,
+    "test_mean": 0.913,
+    "test_min": 0.833,
+    "test_max": 0.967
+   },
+   "depth=3": {
+    "train_mean": 0.952,
+    "test_mean": 0.908,
+    "test_min": 0.833,
+    "test_max": 0.967
+   },
+   "depth=4": {
+    "train_mean": 0.965,
+    "test_mean": 0.888,
+    "test_min": 0.767,
+    "test_max": 0.967
+   },
+   "depth=6": {
+    "train_mean": 0.992,
+    "test_mean": 0.887,
+    "test_min": 0.8,
+    "test_max": 0.967
+   },
+   "depth=10": {
+    "train_mean": 1.0,
+    "test_mean": 0.879,
+    "test_min": 0.8,
+    "test_max": 0.967
+   }
+  },
+  "depth2_on_all_rows": {
+   "root": {
+    "feature": "무게(g)",
+    "threshold": 165.5
+   }
+  }
+ },
+ "H3_confusion_example": {
+  "depth": 3,
+  "seed": 0,
+  "classNames": [
+   "사과",
+   "귤",
+   "배"
+  ],
+  "confusion[actual][pred]": [
+   [
+    8,
+    0,
+    0
+   ],
+   [
+    0,
+    13,
+    1
+   ],
+   [
+    0,
+    0,
+    8
+   ]
+  ]
+ },
+ "H5_perceptron": {
+  "rule": "출력 = 1 if w1*A + w2*B + b >= 0 else 0, 틀리면 w += lr*(정답-출력)*x, b += lr*(정답-출력). 초기값 0, lr 0.1, 진리표 순서대로",
+  "results": {
+   "and": {
+    "w": [
+     0.2,
+     0.1
+    ],
+    "b": -0.2,
+    "epochs_until_no_error": 4,
+    "accuracy": 1.0,
+    "errors_per_epoch": [
+     2,
+     3,
+     3,
+     0
+    ]
+   },
+   "or": {
+    "w": [
+     0.1,
+     0.1
+    ],
+    "b": -0.1,
+    "epochs_until_no_error": 4,
+    "accuracy": 1.0,
+    "errors_per_epoch": [
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "nand": {
+    "w": [
+     -0.2,
+     -0.1
+    ],
+    "b": 0.2,
+    "epochs_until_no_error": 6,
+    "accuracy": 1.0,
+    "errors_per_epoch": [
+     1,
+     3,
+     3,
+     2,
+     1,
+     0
+    ]
+   },
+   "xor": {
+    "w": [
+     -0.1,
+     0.0
+    ],
+    "b": 0.0,
+    "epochs_until_no_error": null,
+    "accuracy": 0.5,
+    "errors_per_epoch": [
+     3,
+     3,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ]
+   }
+  },
+  "manual_examples": {
+   "and": {
+    "w": [
+     1,
+     1
+    ],
+    "b": -1.5
+   },
+   "or": {
+    "w": [
+     1,
+     1
+    ],
+    "b": -0.5
+   },
+   "nand": {
+    "w": [
+     -1,
+     -1
+    ],
+    "b": 1.5
+   }
+  }
+ },
+ "H10_kmeans_fruit": {
+  "features": [
+   "무게(g)",
+   "당도(Brix)"
+  ],
+  "purity": "군집마다 가장 많은 실제 과일 수의 합 / 전체 (정답 레이블은 학습에 쓰지 않고 채점에만 씀)",
+  "runs": "초기 중심 무작위 20회",
+  "results": {
+   "k=2,norm=False": {
+    "purity_mean": 0.66,
+    "purity_min": 0.66,
+    "inertia_mean": 276796.99,
+    "iterations_mean": 4.0
+   },
+   "k=3,norm=False": {
+    "purity_mean": 0.786,
+    "purity_min": 0.66,
+    "inertia_mean": 144877.71,
+    "iterations_mean": 6.0
+   },
+   "k=4,norm=False": {
+    "purity_mean": 0.82,
+    "purity_min": 0.787,
+    "inertia_mean": 89935.12,
+    "iterations_mean": 5.9
+   },
+   "k=5,norm=False": {
+    "purity_mean": 0.816,
+    "purity_min": 0.787,
+    "inertia_mean": 66624.86,
+    "iterations_mean": 9.3
+   },
+   "k=2,norm=True": {
+    "purity_mean": 0.634,
+    "purity_min": 0.58,
+    "inertia_mean": 179.41,
+    "iterations_mean": 8.6
+   },
+   "k=3,norm=True": {
+    "purity_mean": 0.887,
+    "purity_min": 0.887,
+    "inertia_mean": 89.51,
+    "iterations_mean": 7.8
+   },
+   "k=4,norm=True": {
+    "purity_mean": 0.903,
+    "purity_min": 0.86,
+    "inertia_mean": 70.9,
+    "iterations_mean": 7.7
+   },
+   "k=5,norm=True": {
+    "purity_mean": 0.901,
+    "purity_min": 0.86,
+    "inertia_mean": 57.97,
+    "iterations_mean": 11.9
+   }
+  }
+ },
+ "H13_scaling": {
+  "model": "KNN K=5, 결정트리 깊이 3",
+  "features": [
+   "무게(g)",
+   "당도(Brix)"
+  ],
+  "split": "80/20, 30회, 정규화 통계는 훈련 데이터로만",
+  "results": {
+   "fruit,none": {
+    "knn5_test_mean": 0.813,
+    "tree3_test_mean": 0.908
+   },
+   "fruit,standard": {
+    "knn5_test_mean": 0.931,
+    "tree3_test_mean": 0.908
+   },
+   "fruit,minmax": {
+    "knn5_test_mean": 0.928,
+    "tree3_test_mean": 0.908
+   },
+   "fruit_outlier,none": {
+    "knn5_test_mean": 0.805,
+    "tree3_test_mean": 0.908
+   },
+   "fruit_outlier,standard": {
+    "knn5_test_mean": 0.882,
+    "tree3_test_mean": 0.911
+   },
+   "fruit_outlier,minmax": {
+    "knn5_test_mean": 0.865,
+    "tree3_test_mean": 0.908
+   }
+  }
+ },
+ "H13_feature_product_xor": {
+  "data": "XOR 300점(균등 [-1,1]², 잡음 0.05, 정답 = x1·x2 > 0)",
+  "results": {
+   "x1,x2": {
+    "tree_depth1_test_mean": 0.489
+   },
+   "x1*x2": {
+    "tree_depth1_test_mean": 0.982
+   },
+   "x1,x2,x1*x2": {
+    "tree_depth1_test_mean": 0.982
+   }
+  }
+ },
+ "H15_logistic_study_pass": {
+  "loss": "이진 교차엔트로피 평균, 기울기 = mean((p - y)·x), 초기값 w = b = 0, 전체 배치",
+  "optimum": {
+   "w": 2.156,
+   "b": -4.265,
+   "loss": 0.3582,
+   "decision_hours": 1.98,
+   "note": "확률 0.5가 되는 공부 시간 = -b/w"
+  },
+  "runs_from_zero": {
+   "lr=0.1,steps=50": {
+    "w": 0.527,
+    "b": -0.46,
+    "loss": 0.5392
+   },
+   "lr=0.1,steps=200": {
+    "w": 1.004,
+    "b": -1.616,
+    "loss": 0.4323
+   },
+   "lr=0.1,steps=1000": {
+    "w": 1.838,
+    "b": -3.549,
+    "loss": 0.3622
+   },
+   "lr=0.5,steps=50": {
+    "w": 1.12,
+    "b": -1.89,
+    "loss": 0.4152
+   },
+   "lr=0.5,steps=200": {
+    "w": 1.84,
+    "b": -3.554,
+    "loss": 0.3622
+   },
+   "lr=0.5,steps=1000": {
+    "w": 2.153,
+    "b": -4.259,
+    "loss": 0.3582
+   },
+   "lr=1.0,steps=50": {
+    "w": 1.499,
+    "b": -2.774,
+    "loss": 0.3778
+   },
+   "lr=1.0,steps=200": {
+    "w": 2.069,
+    "b": -4.07,
+    "loss": 0.3585
+   },
+   "lr=1.0,steps=1000": {
+    "w": 2.156,
+    "b": -4.265,
+    "loss": 0.3582
+   },
+   "lr=3.0,steps=50": {
+    "w": 2.111,
+    "b": -4.111,
+    "loss": 0.3585
+   },
+   "lr=3.0,steps=200": {
+    "w": 2.156,
+    "b": -4.264,
+    "loss": 0.3582
+   },
+   "lr=3.0,steps=1000": {
+    "w": 2.156,
+    "b": -4.265,
+    "loss": 0.3582
+   }
+  },
+  "threshold_on_all_rows_at_optimum": {
+   "0.3": {
+    "tp": 41,
+    "fp": 12,
+    "fn": 3,
+    "tn": 24,
+    "accuracy": 0.812,
+    "precision": 0.774,
+    "recall": 0.932
+   },
+   "0.5": {
+    "tp": 40,
+    "fp": 7,
+    "fn": 4,
+    "tn": 29,
+    "accuracy": 0.863,
+    "precision": 0.851,
+    "recall": 0.909
+   },
+   "0.7": {
+    "tp": 35,
+    "fp": 2,
+    "fn": 9,
+    "tn": 34,
+    "accuracy": 0.863,
+    "precision": 0.946,
+    "recall": 0.795
+   }
+  },
+  "class_counts": {
+   "불합격": 36,
+   "합격": 44
+  }
+ }
+}

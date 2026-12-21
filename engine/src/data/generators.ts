@@ -88,7 +88,32 @@ export function moons({ n, noise, seed = 5 }: GenOptions): TabularDataset {
   return table(rng.shuffle(rows), '반달 데이터');
 }
 
-export const generators: Record<GeneratorKind, (o: GenOptions) => TabularDataset> = { spiral, circles, xor, blobs, moons };
+/** 논리 게이트 진리표 (H5 퍼셉트론). 4점, 잡음 없음. 클래스 0 = 거짓, 1 = 참 */
+export function logicGate(op: 'and' | 'or' | 'xor' | 'nand'): TabularDataset {
+  const f = { and: (a: number, b: number) => a & b, or: (a: number, b: number) => a | b, xor: (a: number, b: number) => a ^ b, nand: (a: number, b: number) => 1 - (a & b) }[op];
+  const rows: Row[] = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => ({ x: [a, b], y: f(a, b) }));
+  return {
+    kind: 'table',
+    name: `${op.toUpperCase()} 진리표`,
+    features: ['입력1', '입력2'],
+    label: '출력',
+    task: 'classification',
+    classNames: ['0', '1'],
+    rows,
+  };
+}
+
+export const generators: Record<GeneratorKind, (o: GenOptions) => TabularDataset> = {
+  spiral,
+  circles,
+  xor,
+  blobs,
+  moons,
+  gate_and: () => logicGate('and'),
+  gate_or: () => logicGate('or'),
+  gate_xor: () => logicGate('xor'),
+  gate_nand: () => logicGate('nand'),
+};
 
 /** 직선 관계 회귀 데이터: y = slope*x + intercept + 잡음 */
 export function linearData({

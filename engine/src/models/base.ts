@@ -46,7 +46,7 @@ export abstract class BaseModel implements ModelHandle {
       if (opts.signal?.aborted) break;
       last = await this.step(data, { validation: opts.validation });
       opts.onStep?.(last);
-      if (last.diverged) break;
+      if (last.diverged || last.converged) break;
       // 메인 스레드에서 돌아도 화면이 멈추지 않게 약 30ms마다 양보
       if (Date.now() - t > 30) {
         await sleep0();
