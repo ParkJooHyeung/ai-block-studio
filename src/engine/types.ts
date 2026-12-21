@@ -1,5 +1,5 @@
 /**
- * ML 엔진 인터페이스 (프론트엔드 ↔ ML 엔진 계약) v0.2 (엔진 담당 제안 반영: moons, path, neighbors, EvalResult 확장, normalize, take)
+ * ML 엔진 인터페이스 (프론트엔드 ↔ ML 엔진 계약) v0.3 (v0.2 + 1순위 확장: tree, perceptron, kmeans, logistic, minmax, addProductFeature, 논리 게이트 데이터)
  *
  * 프론트엔드는 이 파일의 타입만 보고 엔진을 호출한다.
  * 실제 엔진은 `registerEngine(engine)`(src/engine/index.ts)로 끼워 넣으면 되고,
@@ -49,12 +49,14 @@ export interface ImageDataset {
 
 export type Dataset = TabularDataset | ImageDataset;
 
-export type SampleName = 'fruit' | 'study';
-export type GeneratorKind = 'spiral' | 'circles' | 'xor' | 'blobs' | 'moons';
+export interface FeatureStat { name: string; mean: number; std: number; min: number; max: number }
+
+export type SampleName = 'fruit' | 'study' | 'fruit_outlier' | 'study_pass';
+export type GeneratorKind = 'spiral' | 'circles' | 'xor' | 'blobs' | 'moons' | 'gate_and' | 'gate_or' | 'gate_nand' | 'gate_xor';
 
 // ---------- 모델 ----------
 
-export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer';
+export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic';
 
 export type Activation = 'relu' | 'tanh' | 'sigmoid';
 
@@ -64,6 +66,15 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
+  /** tree */
+  tree?: TreeNode;
+  /** perceptron, logistic: z = weights·x + bias */
+  linearModel?: { weights: number[]; bias: number };
+  /** kmeans */
+  centroids?: number[][];
+  assignments?: number[];
+  /** kmeans: 반복마다의 중심 위치 [반복][군집][좌표] */
+  centroidPath?: number[][][];
   /** knn */
   k?: number;
   /** mlp: 은닉층 목록 (출력층은 데이터의 클래스 수로 엔진이 정한다) */
@@ -73,6 +84,13 @@ export interface ModelConfig {
   /** 모든 경사하강 모델 */
   learningRate?: number;
   loss?: 'mse' | 'crossentropy';
+  /** tree: 최대 깊이 */
+  maxDepth?: number;
+  /** perceptron: 손으로 정한 가중치·편향 (configure 로도 바꿈) */
+  weights?: number[];
+  bias?: number;
+  /** kmeans: 군집 개수 */
+  clusters?: number;
   /** 재현용 시드 */
   seed?: number;
 }
@@ -88,6 +106,8 @@ export interface StepInfo {
   params?: { w: number; b: number };
   /** 손실이 발산하면 true (학습률이 너무 큼) */
   diverged?: boolean;
+  /** kmeans: 더 이상 바뀌지 않음 */
+  converged?: boolean;
 }
 
 export interface FitOptions {
@@ -116,6 +136,19 @@ export interface EvalResult {
   mistakes?: { x: number[]; y: number; predicted: number }[];
   /** H11 집단별 정확도 */
   groups?: { name: string; accuracy: number; count: number }[];
+}
+
+/** 결정트리 노드. 잎이면 feature 가 없다. 왼쪽 = x[feature] <= threshold */
+export interface TreeNode {
+  feature?: number;
+  threshold?: number;
+  gini: number;
+  samples: number;
+  /** 클래스별 개수 */
+  counts: number[];
+  prediction: number;
+  left?: TreeNode;
+  right?: TreeNode;
 }
 
 /** inspect() 요청: 필요한 것만 계산하게 한다 */
@@ -149,6 +182,20 @@ export interface Inspection {
   epoch?: number;
   /** linear: 지금까지 지나온 경로 */
   path?: { w: number; b: number; loss: number }[];
+  /** tree */
+  tree?: TreeNode;
+  /** perceptron, logistic: z = weights·x + bias */
+  linearModel?: { weights: number[]; bias: number };
+  /** kmeans */
+  centroids?: number[][];
+  assignments?: number[];
+  /** kmeans: 반복마다의 중심 위치 [반복][군집][좌표] */
+  centroidPath?: number[][][];
+  /** perceptron: 진리표 (z = 가중합, out = 출력) */
+  truthTable?: { x: number[]; y: number; z: number; out: number }[];
+  /** logistic: 특징 1개일 때 확률 곡선 */
+  sigmoidCurve?: { x: number; p: number }[];
+  featureImportance?: number[];
   /** knn */
   k?: number;
   neighbors?: { x: number[]; y: number; distance: number }[];
@@ -182,6 +229,12 @@ export interface MLEngine {
   split(ds: TabularDataset, trainRatio: number, seed?: number): Promise<{ train: TabularDataset; test: TabularDataset }>;
   /** 특징 크기 맞추기(표준화: 평균 0, 표준편차 1). stats 를 주면 그 값으로 변환(테스트 데이터용) */
   normalize(ds: TabularDataset, stats?: { mean: number[]; std: number[] }): Promise<{ data: TabularDataset; stats: { mean: number[]; std: number[] } }>;
+  /** 최소-최대 정규화 (0~1). 테스트 데이터는 훈련의 stats 로 */
+  minmax(ds: TabularDataset, stats?: { min: number[]; max: number[] }): Promise<{ data: TabularDataset; stats: { min: number[]; max: number[] } }>;
+  /** 두 특징의 곱을 새 특징 'a×b' 로 더하기 */
+  addProductFeature(ds: TabularDataset, a: string, b: string): Promise<TabularDataset>;
+  /** 특징별 통계 (선택: 없으면 화면이 직접 계산) */
+  featureStats?(ds: TabularDataset): Promise<FeatureStat[]> | FeatureStat[];
   /** 훈련 데이터 앞에서 n개만 남기기 (과적합 실험) */
   take(ds: TabularDataset, n: number, seed?: number): Promise<TabularDataset>;
   /** 훈련 데이터 일부만 남기기 (과적합 실험) */

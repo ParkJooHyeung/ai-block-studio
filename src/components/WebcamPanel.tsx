@@ -32,6 +32,7 @@ export function WebcamPanel({ classes, live }: { classes: string[]; live?: { mod
   const [on, setOn] = useState(false);
   const [err, setErr] = useState('');
   const [probs, setProbs] = useState<number[]>([]);
+  const [shot, setShot] = useState('');
   const holding = useRef<string | null>(null);
   useSyncExternalStore(photoStore.subscribe, () => classes.map((c) => photoStore.get(c).length).join(','));
 
@@ -48,7 +49,6 @@ export function WebcamPanel({ classes, live }: { classes: string[]; live?: { mod
     const s = video.current?.srcObject as MediaStream | null;
     s?.getTracks().forEach((t) => t.stop());
   }, []);
-  useEffect(() => { if (live && !on) start(); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 버튼을 누르고 있는 동안 0.15초마다 찍기
   useEffect(() => {
@@ -87,6 +87,15 @@ export function WebcamPanel({ classes, live }: { classes: string[]; live?: { mod
       {live && (
         <div className="live">
           <h4>실시간 예측</h4>
+          {!on && <p className="muted small">위의 [웹캠 켜기]를 누르면 화면을 계속 예측해요. 웹캠이 없으면 사진 한 장으로 예측해 볼 수 있어요.</p>}
+          <label className="btn ghost">사진으로 예측해 보기
+            <input type="file" accept="image/*" hidden onChange={async (e) => {
+              const f = e.target.files?.[0]; e.target.value = '';
+              if (!f) return;
+              try { const g = await fromFile(f, canvas.current); setShot(g.thumb); const p = await live.model.predict(g.img); setProbs(p.probs ?? []); } catch { setErr('이 파일로는 예측할 수 없어요. 사진 파일을 골라 주세요.'); }
+            }} />
+          </label>
+          {shot && !on && <img className="shot" src={shot} alt="예측한 사진" />}
           <ProbBars names={live.classNames} probs={probs} />
         </div>
       )}

@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -109,10 +109,22 @@ export const BLOCKS: BlockSpec[] = [
     help: '모델이 볼 특징(열)을 골라요. 두 번째 칸은 비워 둘 수 있어요.',
   },
   {
-    type: 'data_normalize', category: 'data', message: '특징 크기 맞추기 (정규화)',
+    type: 'data_normalize', category: 'data', message: '특징 크기 맞추기 (표준화)',
     requires: ['data'],
     help: '특징마다 평균 0, 표준편차 1이 되게 바꿔요. 단위가 다른 특징(g와 브릭스)을 공평하게 비교할 수 있어요.',
     inside: ['특징마다 평균 구하기', '특징마다 표준편차 구하기', '(값 − 평균) ÷ 표준편차'],
+  },
+  {
+    type: 'data_minmax', category: 'data', message: '특징 크기 맞추기 (최소-최대)',
+    requires: ['data'],
+    help: '특징마다 가장 작은 값은 0, 가장 큰 값은 1이 되게 바꿔요.',
+    inside: ['특징마다 최솟값·최댓값 구하기', '(값 − 최솟값) ÷ (최댓값 − 최솟값)'],
+  },
+  {
+    type: 'data_product', category: 'data', message: '특징 만들기 %1 × %2',
+    args: [{ type: 'field_input', name: 'F1', text: 'x1' }, { type: 'field_input', name: 'F2', text: 'x2' }],
+    requires: ['data'],
+    help: '두 특징을 곱한 새 특징을 더해요. 직선 모델도 곡선 모양의 경계를 배울 수 있게 돼요.',
   },
   {
     type: 'data_split', category: 'data', message: '훈련용 %1 % , 나머지는 %2 으로 나누기',
@@ -175,6 +187,37 @@ export const BLOCKS: BlockSpec[] = [
     help: '가중치가 너무 커지지 않게 벌점을 줘요. 훈련 데이터를 외우는 것(과적합)을 줄여요.',
   },
   {
+    type: 'model_tree', category: 'model', message: '결정트리 모델 깊이 %1',
+    args: [{ type: 'field_number', name: 'DEPTH', value: 3, min: 1, max: 10, precision: 1 }],
+    requires: ['data'], provides: ['model'],
+    help: '"무게가 200g 이하인가?" 같은 예/아니오 질문을 깊이만큼 이어서 분류해요.',
+    inside: ['모든 특징·기준값으로 나눠 보기', '지니 불순도가 가장 많이 줄어드는 질문 고르기', '양쪽에서 깊이만큼 되풀이'],
+  },
+  {
+    type: 'model_perceptron', category: 'model', message: '퍼셉트론 w1 %1 w2 %2 편향 %3',
+    args: [
+      { type: 'field_number', name: 'W1', value: 1, min: -10, max: 10 },
+      { type: 'field_number', name: 'W2', value: 1, min: -10, max: 10 },
+      { type: 'field_number', name: 'B', value: -1.5, min: -10, max: 10 },
+    ],
+    requires: ['data'], provides: ['model', 'trained'],
+    help: '입력 × 가중치의 합에 편향을 더해 0보다 크면 1, 아니면 0을 내는 뉴런 하나예요. 값을 직접 정하거나 학습시킬 수 있어요.',
+    inside: ['z = w1 × 입력1 + w2 × 입력2 + 편향', 'z > 0 이면 1, 아니면 0'],
+  },
+  {
+    type: 'model_logistic', category: 'model', message: '확률 예측 모델 (로지스틱 회귀)',
+    requires: ['data'], provides: ['model'],
+    help: '직선의 값 z를 시그모이드 함수에 넣어 0~1 사이의 확률로 바꿔요. 0.5보다 크면 1로 예측해요.',
+    inside: ['z = w · x + b', '확률 = 1 ÷ (1 + e^(−z))', '손실: 교차엔트로피'],
+  },
+  {
+    type: 'model_kmeans', category: 'model', message: 'k-평균 군집 K = %1',
+    args: [{ type: 'field_number', name: 'K', value: 3, min: 1, max: 10, precision: 1 }],
+    requires: ['data'], provides: ['model'],
+    help: '정답 없이 비슷한 점끼리 K개의 무리로 묶어요. 중심점을 정하고, 가까운 중심으로 나누고, 중심을 옮기기를 되풀이해요.',
+    inside: ['중심점 K개를 아무 점에나 놓기', '각 점을 가장 가까운 중심의 무리로', '무리마다 평균 위치로 중심 옮기기'],
+  },
+  {
     type: 'model_transfer', category: 'model', message: '사전학습 특징 추출 + 분류 머리 만들기',
     requires: ['images'], provides: ['model'],
     help: '수많은 사진으로 미리 학습된 신경망(MobileNet)으로 특징을 뽑고, 그 위에 작은 분류기만 새로 학습해요.',
@@ -210,6 +253,13 @@ export const BLOCKS: BlockSpec[] = [
     inside: ['손실의 기울기 구하기', '새 값 = 지금 값 − 학습률 × 기울기'],
   },
 
+  {
+    type: 'train_cluster_step', category: 'train', message: '한 단계 군집 (나누고 중심 옮기기) %1', args: [PREVIEW()],
+    requires: ['model'], provides: ['trained'], preview: 'PREVIEW',
+    help: 'k-평균을 한 단계만 진행해요: 점을 가까운 중심으로 나누고, 중심을 무리의 평균으로 옮겨요.',
+    inside: ['각 점 → 가장 가까운 중심', '중심 ← 무리 점들의 평균'],
+  },
+
   // ---------- 평가 ----------
   {
     type: 'eval_accuracy', category: 'eval', message: '정확도 보기 %1', args: [PREVIEW()],
@@ -223,6 +273,11 @@ export const BLOCKS: BlockSpec[] = [
   },
 
   // ---------- 결과 보기 ----------
+  { type: 'eval_tree', category: 'vis', message: '트리 그림 보기', requires: ['trained'], help: '결정트리가 어떤 질문을 어떤 순서로 하는지 나무 그림으로 보여 줘요.' },
+  { type: 'vis_truth', category: 'vis', message: '진리표 보기', requires: ['trained'], help: '입력 조합마다 가중합 z와 출력을 표로 보여 줘요.' },
+  { type: 'vis_clusters', category: 'vis', message: '군집 그리기', requires: ['model'], help: '점을 무리별 색으로 칠하고, 중심점과 중심이 움직인 길을 그려요.' },
+  { type: 'vis_sigmoid', category: 'vis', message: '시그모이드 곡선 그리기', requires: ['trained'], help: '가중합 z와 확률의 관계(S자 곡선)를 그리고, 데이터 점을 그 위에 찍어요.' },
+  { type: 'vis_stats', category: 'vis', message: '특징 범위 보기', requires: ['data'], help: '특징마다 최솟값·평균·최댓값을 막대로 보여 줘요. 정규화 전후에 하나씩 놓아 비교해요.' },
   { type: 'vis_table', category: 'vis', message: '데이터 표 보기', requires: ['data'], help: '지금 데이터를 표로 보여 줘요.' },
   { type: 'vis_scatter', category: 'vis', message: '산점도 그리기', requires: ['data'], help: '특징 두 개를 가로·세로 축으로 점을 찍어요.' },
   { type: 'vis_fit_line', category: 'vis', message: '예측 직선 그리기', requires: ['model'], help: '데이터 점 위에 지금 모델의 예측 직선(예측 = w × x + b)을 겹쳐 그려요.' },

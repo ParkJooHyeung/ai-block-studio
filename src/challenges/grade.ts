@@ -1,0 +1,46 @@
+/** 도전 카드 채점기 (F11). 엔진 담당의 gradeChallenge 와 같은 카드 모양을 쓴다 */
+import type { StepInfo } from '../engine/types';
+import type { ChallengeCard, ChallengeGoal } from '../activities/schema';
+
+export interface GoalResult { goal: ChallengeGoal; actual?: number; passed: boolean; message: string }
+export interface GradeResult { passed: boolean; results: GoalResult[] }
+
+export const METRIC_NAMES: Record<string, string> = {
+  testAccuracy: '테스트 정확도', trainAccuracy: '훈련 정확도', valAccuracy: '검증 정확도', testMse: '테스트 평균제곱오차',
+  loss: '마지막 손실', valLoss: '마지막 검증 손실', minValLoss: '가장 낮은 검증 손실', valLossRise: '검증 손실이 다시 오른 정도',
+  steps: '학습 걸음 수', stepsToLoss: '목표 손실까지 걸음 수', blocks: '블록 수', diverged: '발산 여부', inertia: '군집 거리합',
+};
+const isRate = (m: string) => /Accuracy$/.test(m);
+const fmt = (m: string, v: number) => (isRate(m) ? `${(v * 100).toFixed(1)}%` : m === 'diverged' ? (v ? '발산함' : '발산 안 함') : Number.isInteger(v) ? String(v) : v.toFixed(3));
+
+export function goalText(g: ChallengeGoal) {
+  const name = g.metric === 'stepsToLoss' ? `손실 ${g.threshold}까지 걸음 수` : METRIC_NAMES[g.metric] ?? g.metric;
+  const op = { '<': '보다 작게', '<=': ' 이하', '>': '보다 크게', '>=': ' 이상' }[g.op];
+  return `${name} ${fmt(g.metric, g.value)}${op}`;
+}
+
+export function grade(card: ChallengeCard, metrics: Record<string, number>, history: StepInfo[], usedBlocks: string[]): GradeResult {
+  const results: GoalResult[] = card.goals.map((g) => {
+    let actual = metrics[g.metric];
+    if (g.metric === 'stepsToLoss') {
+      const i = history.findIndex((h) => h.loss !== undefined && h.loss <= (g.threshold ?? 0));
+      actual = i < 0 ? Infinity : history[i].epoch ?? i + 1;
+    }
+    if (actual === undefined || Number.isNaN(actual)) {
+      const hint = /Accuracy$/.test(g.metric) ? (g.metric === 'testAccuracy' ? " (데이터를 '테스트용'으로 나누고 모델을 학습해야 잴 수 있어요)" : g.metric === 'valAccuracy' ? " (데이터를 '검증용'으로 나눠야 잴 수 있어요)" : '') : '';
+      return { goal: g, passed: false, message: `${METRIC_NAMES[g.metric] ?? g.metric}을(를) 아직 잴 수 없어요${hint}` };
+    }
+    const passed = g.op === '<' ? actual < g.value : g.op === '<=' ? actual <= g.value : g.op === '>' ? actual > g.value : actual >= g.value;
+    return { goal: g, actual, passed, message: `${goalText(g)} → 지금 ${actual === Infinity ? '도달 못 함' : fmt(g.metric, actual)}` };
+  });
+  const c = card.constraints;
+  for (const b of c?.requireBlocks ?? []) {
+    const ok = usedBlocks.includes(b);
+    results.push({ goal: { metric: 'require', op: '>=', value: 1 }, passed: ok, message: ok ? `필수 블록 사용함` : `꼭 써야 하는 블록이 빠졌어요 (${b})` });
+  }
+  for (const b of c?.forbidBlocks ?? []) {
+    const bad = usedBlocks.includes(b);
+    results.push({ goal: { metric: 'forbid', op: '<=', value: 0 }, passed: !bad, message: bad ? `이 도전에서는 쓰면 안 되는 블록이 있어요 (${b})` : '금지 블록 안 씀' });
+  }
+  return { passed: results.every((r) => r.passed), results };
+}

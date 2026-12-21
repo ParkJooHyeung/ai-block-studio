@@ -84,7 +84,7 @@ export function Scatter({ s }: { s: NonNullable<ResultState['scatter']> }) {
   return (
     <figure>
       <figcaption>산점도{s.line ? ` · 예측 = ${s.line.w.toFixed(2)} × x + ${s.line.b.toFixed(2)}` : ''}</figcaption>
-      <canvas ref={ref} style={{ width: W, height: H }} role="img" aria-label="산점도" />
+      <canvas ref={ref} style={{ width: W, maxWidth: '100%', aspectRatio: `${W} / ${H}`, height: 'auto' }} role="img" aria-label="산점도" />
       <Legend names={regression ? [] : s.train.classNames ?? []} extra={s.test ? `● 훈련  ○ ${s.testLabel ?? '테스트'}` : undefined} />
     </figure>
   );
@@ -111,13 +111,13 @@ export function Boundary({ s }: { s: NonNullable<ResultState['boundary']> }) {
   return (
     <figure>
       <figcaption>결정 경계{s.epoch ? ` · ${s.epoch}번째 학습` : ''}</figcaption>
-      <canvas ref={ref} style={{ width: W, height: H }} role="img" aria-label="결정 경계" />
+      <canvas ref={ref} style={{ width: W, maxWidth: '100%', aspectRatio: `${W} / ${H}`, height: 'auto' }} role="img" aria-label="결정 경계" />
       <Legend names={s.classNames} extra={s.test ? '● 훈련  ○ 평가용' : undefined} />
     </figure>
   );
 }
 
-export function LossCurve({ history }: { history: StepInfo[] }) {
+export function LossCurve({ history, title }: { history: StepInfo[]; title?: string }) {
   const pts = history.filter((h) => h.loss !== undefined);
   if (!pts.length) return null;
   const hasVal = pts.some((p) => p.valLoss !== undefined);
@@ -132,8 +132,8 @@ export function LossCurve({ history }: { history: StepInfo[] }) {
   if (hasVal) { let m = Infinity; pts.forEach((p, i) => { if (p.valLoss! < m) { m = p.valLoss!; best = i; } }); }
   return (
     <figure>
-      <figcaption>손실 곡선 · {pts[n - 1].epoch}번 학습</figcaption>
-      <svg width={W} height={H} role="img" aria-label="손실 곡선">
+      <figcaption>{title ?? '손실 곡선'} · {pts[n - 1].epoch}번 학습</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="fit" role="img" aria-label="손실 곡선">
         <rect x={PAD} y={8} width={W - PAD - 8} height={H - PAD - 8} fill="none" stroke="#9aa3b2" />
         <text x={PAD - 4} y={18} fontSize={11} textAnchor="end" fill="#4a5363">{fmt(maxL)}</text>
         <text x={PAD - 4} y={H - PAD} fontSize={11} textAnchor="end" fill="#4a5363">0</text>
@@ -184,7 +184,7 @@ export function Contour({ c }: { c: NonNullable<ResultState['contour']> }) {
   return (
     <figure>
       <figcaption>손실 등고선 · {Math.max(0, c.path.length - 1)}걸음</figcaption>
-      <canvas ref={ref} style={{ width: W, height: H }} role="img" aria-label="손실 등고선과 이동 경로" />
+      <canvas ref={ref} style={{ width: W, maxWidth: '100%', aspectRatio: `${W} / ${H}`, height: 'auto' }} role="img" aria-label="손실 등고선과 이동 경로" />
       <div className="legend"><span className="muted">밝을수록 손실이 작아요. 빨간 점이 지금 위치예요.</span></div>
     </figure>
   );
@@ -207,7 +207,7 @@ export function Network({ n }: { n: Inspection }) {
   return (
     <figure>
       <figcaption>신경망 그림 · {arch.join(' → ')}</figcaption>
-      <svg width={W} height={H} role="img" aria-label="신경망 구조">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="fit" role="img" aria-label="신경망 구조">
         {lines}
         {arch.map((k, l) => Array.from({ length: Math.min(k, 12) }, (_, j) => {
           const a = n.activations?.[l]?.[j];

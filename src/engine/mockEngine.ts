@@ -8,6 +8,8 @@ import type {
   StepInfo, TabularDataset,
 } from './types';
 
+import { addProduct, featureStats, gate, makeKMeans, makeLinearClassifier, makeTree, minmax } from './mockExtra';
+
 // ---------- 유틸 ----------
 function rng(seed = 42) {
   let s = seed >>> 0 || 1;
@@ -89,7 +91,7 @@ function generate(kind: GeneratorKind, n: number, noise: number, seed = 1): Tabu
     }
     rows.push({ x: [x + gauss(r) * noise * 0.3, y + gauss(r) * noise * 0.3], y: c });
   }
-  const names: Record<GeneratorKind, string> = { spiral: '나선', circles: '동심원', xor: 'XOR', blobs: '두 덩어리', moons: '반달' };
+  const names: Record<string, string> = { spiral: '나선', circles: '동심원', xor: 'XOR', blobs: '두 덩어리', moons: '반달' };
   return { kind: 'table', name: names[kind], features: ['x1', 'x2'], label: '색', task: 'classification', classNames: ['파랑', '주황'], rows };
 }
 function parseCSV(text: string, name = 'CSV', label?: string): TabularDataset {
@@ -445,8 +447,22 @@ function makeTransfer(config: ModelConfig): ModelHandle {
 
 export const mockEngine: MLEngine = {
   name: 'mock',
-  async loadSample(name: SampleName) { return name === 'fruit' ? sampleFruit() : sampleStudy(); },
-  async generate(kind, o) { return generate(kind, o.n, o.noise, o.seed); },
+  async loadSample(name: SampleName) {
+    if (name === 'fruit') return sampleFruit();
+    if (name === 'study') return sampleStudy();
+    // 그 밖의 예제는 콘텐츠 파일을 그대로 읽는다
+    const j = await (await fetch(`${import.meta.env.BASE_URL}content/high/datasets/${name}.json`)).json();
+    const classes: string[] | undefined = j.classes;
+    return { kind: 'table', name: j.title ?? name, features: j.features, label: j.label, task: classes ? 'classification' : 'regression', classNames: classes,
+      rows: j.rows.map((r: { x: number[]; y: number | string }) => ({ x: r.x, y: typeof r.y === 'string' ? classes!.indexOf(r.y) : r.y })) } as TabularDataset;
+  },
+  async generate(kind, o) {
+    if (kind.startsWith('gate_')) return gate(kind as 'gate_and');
+    return generate(kind, o.n, o.noise, o.seed);
+  },
+  async minmax(ds, st) { return minmax(ds, st); },
+  async addProductFeature(ds, a, b) { return addProduct(ds, a, b); },
+  featureStats,
   async parseCSV(text, o) { return parseCSV(text, o?.name, o?.label); },
   async selectFeatures(ds, feats, label) {
     if (!ds.raw) {
@@ -476,6 +492,9 @@ export const mockEngine: MLEngine = {
     if (type === 'knn') return makeKNN(config);
     if (type === 'linear') return makeLinear(config);
     if (type === 'mlp') return makeMLP(config);
+    if (type === 'tree') return makeTree(config);
+    if (type === 'perceptron' || type === 'logistic') return makeLinearClassifier(type, config);
+    if (type === 'kmeans') return makeKMeans(config);
     return makeTransfer(config);
   },
 };

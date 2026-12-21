@@ -3,7 +3,7 @@
  * 실행 중 블록 강조, 한 칸 실행, 멈춤, 처음부터, 오류를 블록 옆 말풍선으로.
  */
 import type {
-  EvalResult, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset,
+  EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
 } from '../engine/types';
 import type { PlanStep, Plan } from './plan';
 
@@ -22,6 +22,11 @@ export interface ResultState {
   confusion?: { matrix: number[][]; classNames: string[] };
   kHistory: { k: number; accuracy: number; normalized: boolean }[];
   live?: { model: ModelHandle; classNames: string[] };
+  tree?: { root: TreeNode; features: string[]; classNames: string[] };
+  truth?: { rows: { x: number[]; y: number; z: number; out: number }[]; weights: number[]; bias: number; features: string[] };
+  clusters?: { data: TabularDataset; assignments: number[]; centroids: number[][]; path: number[][][]; inertia?: number; step: number };
+  sigmoid?: { points: { z: number; y: number }[]; weights: number[]; bias: number };
+  stats?: { label: string; features: FeatureStat[] }[];
   messages: string[];
   /** 다음에 열 탭 */
   focus?: 'data' | 'chart' | 'webcam' | 'code';
@@ -29,7 +34,12 @@ export interface ResultState {
 
 export const emptyResult = (): ResultState => ({ history: [], showLoss: false, kHistory: [], messages: [] });
 
+/** 채점(도전 카드)에 쓰는 실행 결과 지표 */
+export type Metrics = Record<string, number>;
+
 export interface RunnerHooks {
+  /** 실행을 멈추지 않는 안내 (블록 옆 말풍선) */
+  warn(blockId: string, message: string): void;
   highlight(blockId: string | null): void;
   preview(blockId: string, text: string): void;
   error(blockId: string | null, message: string): void;
@@ -63,6 +73,10 @@ interface Ctx {
   loops: number[];
   lastFit?: StepInfo;
   warned?: boolean;
+  statsCount?: number;
+  evalTest?: EvalResult;
+  evalVal?: EvalResult;
+  diverged?: boolean;
   contourBox?: { w: [number, number]; b: [number, number]; surface: number[][] };
 }
 
@@ -75,24 +89,28 @@ export class Runner {
   private release: (() => void) | null = null;
   private abort = new AbortController();
   private stepCount = 0;
+  private seed = 42;
   running = false;
 
   constructor(private engine: MLEngine, private hooks: RunnerHooks, private provider: DataProvider) {}
 
   /** 전체 실행 (stepMode=true 면 한 칸씩) */
-  async run(plan: Plan, opts: { stepMode?: boolean } = {}) {
+  async run(plan: Plan, opts: { stepMode?: boolean; seed?: number } = {}) {
+    // 나누기는 실행마다 다르게 섞는다 (모범 답안·자동 테스트는 seed 를 고정)
+    this.seed = opts.seed ?? 1 + Math.floor(Math.random() * 100000);
     this.stopped = false; this.paused = false; this.stepMode = !!opts.stepMode;
     this.abort = new AbortController();
     this.running = true;
     this.stepCount = 0;
     this.hooks.status(this.stepMode ? 'stepping' : 'running');
-    this.hooks.panel((p) => ({ ...p, history: [], showLoss: false, boundary: undefined, contour: undefined, network: undefined, accuracy: undefined, confusion: undefined, live: undefined, messages: [], scatter: undefined }));
+    this.hooks.panel((p) => ({ ...p, history: [], showLoss: false, boundary: undefined, contour: undefined, network: undefined, accuracy: undefined, confusion: undefined, live: undefined, messages: [], scatter: undefined, tree: undefined, truth: undefined, clusters: undefined, sigmoid: undefined, stats: undefined }));
     const ctx: Ctx = { history: [], loops: [], normalized: false };
     try {
       await this.runSteps(plan.steps, ctx);
       this.hooks.highlight(null);
+      const metrics = await this.collectMetrics(ctx);
       this.hooks.status('done');
-      return { ok: true as const, ctx };
+      return { ok: true as const, ctx, metrics };
     } catch (e) {
       this.hooks.highlight(null);
       if (e instanceof Stopped) { this.hooks.status('stopped'); return { ok: false as const }; }
@@ -103,6 +121,33 @@ export class Runner {
     } finally {
       this.running = false;
     }
+  }
+
+  /** 도전 카드 채점용 지표. 평가 블록이 없어도 모델이 있으면 조용히 잰다 */
+  private async collectMetrics(ctx: Ctx): Promise<Metrics> {
+    const m: Metrics = {};
+    const h = ctx.history;
+    m.steps = h.length;
+    const last = h[h.length - 1];
+    if (last?.loss !== undefined) m.loss = last.loss;
+    if (last?.valLoss !== undefined) m.valLoss = last.valLoss;
+    const vals = h.map((x) => x.valLoss).filter((v): v is number => v !== undefined);
+    if (vals.length) { m.minValLoss = Math.min(...vals); m.valLossRise = vals[vals.length - 1] - m.minValLoss; }
+    m.diverged = h.some((x) => x.diverged) || ctx.diverged ? 1 : 0;
+    const model = ctx.model;
+    if (model && model.type !== 'transfer') {
+      try {
+        const tr = this.trainSet(ctx);
+        if (tr && model.type !== 'kmeans') { const r = await model.evaluate(tr); if (r.accuracy !== undefined) m.trainAccuracy = r.accuracy; if (r.mse !== undefined) m.trainMse = r.mse; }
+        const te = ctx.evalTest ?? (ctx.test ? await model.evaluate(ctx.test) : undefined);
+        if (te?.accuracy !== undefined) m.testAccuracy = te.accuracy;
+        if (te?.mse !== undefined) m.testMse = te.mse;
+        const va = ctx.evalVal ?? (ctx.val ? await model.evaluate(ctx.val) : undefined);
+        if (va?.accuracy !== undefined) m.valAccuracy = va.accuracy;
+        if (model.type === 'kmeans' && last?.loss !== undefined) m.inertia = last.loss;
+      } catch { /* 학습 전이면 건너뜀 */ }
+    } else if (ctx.lastFit?.accuracy !== undefined) m.trainAccuracy = ctx.lastFit.accuracy;
+    return m;
   }
 
   /** 한 칸 실행: 멈춘 자리에서 한 블록만 */
@@ -150,7 +195,7 @@ export class Runner {
     if (ctx.warned) return;
     ctx.warned = true;
     this.hooks.panel((p) => ({ ...p, messages: [...p.messages, `⚠ ${msg}`].slice(-5) }));
-    void s;
+    this.hooks.warn(s.id, msg);
   }
 
   private fail(s: PlanStep, msg: string): never { throw new StepFailure(s.id, msg); }
@@ -161,6 +206,12 @@ export class Runner {
   }
 
   private trainSet(ctx: Ctx) { return ctx.train ?? ctx.data; }
+
+  private needClassification(s: PlanStep, ctx: Ctx) {
+    const d = this.needTable(s, ctx);
+    if (d.task !== 'classification') this.fail(s, '이 모델은 종류를 나누는(분류) 데이터에 써요.');
+    return d;
+  }
 
   private async mapAll(ctx: Ctx, fn: (d: TabularDataset) => Promise<TabularDataset>) {
     if (ctx.data) ctx.data = await fn(ctx.data);
@@ -254,7 +305,7 @@ export class Runner {
       }
       case 'data_split': {
         const d = this.needTable(s, ctx);
-        const { train, test } = await e.split(d, Number(a.RATIO) / 100);
+        const { train, test } = await e.split(d, Number(a.RATIO) / 100, this.seed);
         ctx.train = train;
         if (a.AS === 'validation') { ctx.val = test; ctx.test = undefined; } else { ctx.test = test; ctx.val = undefined; }
         this.hooks.preview(s.id, `훈련 ${train.rows.length} / ${a.AS === 'validation' ? '검증' : '테스트'} ${test.rows.length}`);
@@ -263,7 +314,11 @@ export class Runner {
       case 'data_take': {
         this.needTable(s, ctx);
         const n = Number(a.N);
-        if (ctx.train) ctx.train = await e.take(ctx.train, n); else ctx.data = await e.take(ctx.data!, n);
+        if (ctx.train) ctx.train = await e.take(ctx.train, n, this.seed);
+        else {
+          ctx.data = await e.take(ctx.data!, n, this.seed);
+          this.hooks.warn(s.id, `나누기 전에 줄여서 훈련·검증 데이터가 모두 ${n}개 안에서 나뉘어요. '나누기' 블록 뒤로 옮기면 훈련 데이터만 줄어요.`);
+        }
         this.hooks.preview(s.id, `${(ctx.train ?? ctx.data)!.rows.length}개`);
         break;
       }
@@ -326,7 +381,7 @@ export class Runner {
         });
         if (this.stopped) throw new Stopped();
         ctx.lastFit = st;
-        if (st.diverged) this.warnOnce(ctx, s, '손실이 폭발했어요(발산). 학습률을 줄여 보세요.');
+        if (st.diverged) { ctx.diverged = true; this.warnOnce(ctx, s, '손실이 폭발했어요(발산). 학습률을 줄여 보세요.'); }
         this.hooks.panel((p) => ({ ...p, history: ctx.history.slice() }));
         this.hooks.preview(s.id, `✔ ${this.lossText(st) || '완료'}`);
         break;
@@ -337,7 +392,7 @@ export class Runner {
         ctx.lastFit = st;
         this.pushHistory(ctx, st, this.stepMode);
         this.hooks.preview(s.id, `${st.epoch}걸음 · ${this.lossText(st)}`);
-        if (st.diverged) this.warnOnce(ctx, s, '손실이 폭발했어요(발산). 학습률이 너무 커서 골짜기를 넘어 튕겨 나가요.');
+        if (st.diverged) { ctx.diverged = true; this.warnOnce(ctx, s, '손실이 폭발했어요(발산). 학습률이 너무 커서 골짜기를 넘어 튕겨 나가요.'); }
         break;
       }
 
@@ -354,6 +409,7 @@ export class Runner {
         const on = ctx.test ? '테스트' : ctx.val ? '검증' : '훈련';
         const set = ctx.test ?? ctx.val ?? this.trainSet(ctx)!;
         const r: EvalResult = await m.evaluate(set);
+        if (ctx.test) ctx.evalTest = r; else if (ctx.val) ctx.evalVal = r;
         if (s.op === 'eval_accuracy') {
           this.hooks.preview(s.id, r.accuracy !== undefined ? `${on} ${pct(r.accuracy)}` : `MSE ${r.mse?.toFixed(2)}`);
           this.hooks.panel((p) => ({
@@ -369,6 +425,104 @@ export class Runner {
       }
 
       // ----- 결과 보기 -----
+      case 'data_minmax': {
+        this.needTable(s, ctx);
+        const base = ctx.train ?? ctx.data!;
+        const { data, stats } = await e.minmax(base);
+        if (ctx.train) {
+          ctx.train = data;
+          if (ctx.test) ctx.test = (await e.minmax(ctx.test, stats)).data;
+          if (ctx.val) ctx.val = (await e.minmax(ctx.val, stats)).data;
+          ctx.data = (await e.minmax(ctx.data!, stats)).data;
+        } else ctx.data = data;
+        ctx.normalized = true;
+        this.hooks.panel((p) => ({ ...p, dataset: ctx.data }));
+        break;
+      }
+      case 'data_product': {
+        const d = this.needTable(s, ctx);
+        const find = (w: string) => d.features.find((c) => c === w) ?? d.features.find((c) => c.startsWith(w)) ?? this.fail(s, `'${w}' 특징이 없어요. 있는 특징: ${d.features.join(', ')}`);
+        const f1 = find(String(a.F1 ?? '').trim()), f2 = find(String(a.F2 ?? '').trim());
+        await this.mapAll(ctx, (t) => e.addProductFeature(t, f1, f2));
+        this.hooks.panel((p) => ({ ...p, dataset: ctx.data }));
+        break;
+      }
+      case 'model_tree':
+        this.needClassification(s, ctx);
+        ctx.model = await e.createModel('tree', { maxDepth: Number(a.DEPTH) });
+        break;
+      case 'model_perceptron': {
+        const d = this.needClassification(s, ctx);
+        if (d.features.length !== 2) this.fail(s, `퍼셉트론 블록은 입력이 2개인 데이터에 써요 (지금 ${d.features.length}개).`);
+        ctx.model = await e.createModel('perceptron', { weights: [Number(a.W1), Number(a.W2)], bias: Number(a.B) });
+        ctx.history = [];
+        break;
+      }
+      case 'model_logistic':
+        this.needClassification(s, ctx);
+        ctx.model = await e.createModel('logistic', {});
+        ctx.history = [];
+        break;
+      case 'model_kmeans':
+        this.needTable(s, ctx);
+        ctx.model = await e.createModel('kmeans', { clusters: Number(a.K), seed: this.seed });
+        ctx.history = [];
+        break;
+      case 'train_cluster_step': {
+        const m = ctx.model ?? this.fail(s, '먼저 k-평균 모델 블록이 있어야 해요.');
+        if (m.type !== 'kmeans') this.fail(s, '한 단계 군집은 k-평균 모델에서 써요. 다른 모델은 한 걸음 학습을 써 보세요.');
+        const st = await m.step(this.trainSet(ctx)!);
+        ctx.lastFit = st;
+        this.pushHistory(ctx, st, true);
+        this.hooks.preview(s.id, `${st.epoch}단계 · 거리합 ${st.loss?.toFixed(2)}${st.converged ? ' · 멈춤' : ''}`);
+        break;
+      }
+      case 'eval_tree': {
+        const m = ctx.model ?? this.fail(s, '먼저 결정트리를 학습해야 해요.');
+        if (m.type !== 'tree') this.fail(s, '트리 그림은 결정트리 모델에서 볼 수 있어요.');
+        const ins = await m.inspect();
+        if (!ins.tree) this.fail(s, '먼저 학습해야 트리가 생겨요.');
+        const tr = this.trainSet(ctx)!;
+        this.hooks.panel((p) => ({ ...p, tree: { root: ins.tree!, features: tr.features, classNames: tr.classNames ?? [] }, focus: 'chart' }));
+        break;
+      }
+      case 'vis_truth': {
+        const m = ctx.model ?? this.fail(s, '먼저 퍼셉트론 블록이 있어야 해요.');
+        const tr = this.trainSet(ctx)!;
+        const ins = await m.inspect();
+        const lm = ins.linearModel ?? this.fail(s, '진리표는 퍼셉트론이나 확률 예측 모델에서 볼 수 있어요.');
+        const rows = ins.truthTable ?? await Promise.all(tr.rows.map(async (r) => ({ x: r.x, y: r.y, z: r.x.reduce((sum, v, i) => sum + v * lm.weights[i], lm.bias), out: (await m.predict(r.x)).value })));
+        this.hooks.panel((p) => ({ ...p, truth: { rows, weights: lm.weights, bias: lm.bias, features: tr.features }, focus: 'chart' }));
+        break;
+      }
+      case 'vis_clusters': {
+        const m = ctx.model ?? this.fail(s, '먼저 k-평균 모델 블록이 있어야 해요.');
+        if (m.type !== 'kmeans') this.fail(s, '군집 그리기는 k-평균 모델에서 써요.');
+        const tr = this.trainSet(ctx)!;
+        if (tr.features.length !== 2) this.fail(s, `군집 그림은 특징 2개일 때 그릴 수 있어요 (지금 ${tr.features.length}개). '특징 고르기'로 2개를 골라 주세요.`);
+        const ins = await m.inspect();
+        if (!ins.centroids?.length) this.fail(s, "먼저 '한 단계 군집'을 실행해야 중심점이 생겨요.");
+        const st = ctx.lastFit;
+        this.hooks.panel((p) => ({ ...p, clusters: { data: tr, assignments: ins.assignments ?? [], centroids: ins.centroids!, path: ins.centroidPath ?? [ins.centroids!], inertia: st?.loss, step: st?.epoch ?? 0 }, focus: 'chart' }));
+        break;
+      }
+      case 'vis_sigmoid': {
+        const m = ctx.model ?? this.fail(s, '먼저 확률 예측 모델을 학습해야 해요.');
+        const ins = await m.inspect();
+        const lm = ins.linearModel ?? this.fail(s, '시그모이드 곡선은 확률 예측 모델(로지스틱 회귀)에서 그려요.');
+        const tr = this.trainSet(ctx)!;
+        const points = tr.rows.map((r) => ({ z: r.x.reduce((sum, v, i) => sum + v * lm.weights[i], lm.bias), y: r.y }));
+        this.hooks.panel((p) => ({ ...p, sigmoid: { points, weights: lm.weights, bias: lm.bias }, focus: 'chart' }));
+        break;
+      }
+      case 'vis_stats': {
+        const d = this.needTable(s, ctx);
+        const st = typeof e.featureStats === 'function' ? await e.featureStats(d) : [];
+        ctx.statsCount = (ctx.statsCount ?? 0) + 1;
+        const label = ctx.statsCount === 1 ? '처음' : ctx.normalized ? `${ctx.statsCount}번째 (크기 맞춘 뒤)` : `${ctx.statsCount}번째`;
+        this.hooks.panel((p) => ({ ...p, stats: [...(p.stats ?? []), { label, features: st }], focus: 'chart' }));
+        break;
+      }
       case 'vis_table':
         this.needTable(s, ctx);
         this.hooks.panel((p) => ({ ...p, dataset: ctx.data, focus: 'data' }));
@@ -411,7 +565,8 @@ export class Runner {
         if (m.type !== 'linear') this.fail(s, '손실 등고선은 직선 예측 모델에서만 그릴 수 있어요.');
         const ins0 = await m.inspect();
         const path = ins0.path?.length ? ins0.path : ins0.params ? [{ ...ins0.params, loss: 0 }] : [];
-        const ls = ins0.leastSquares ? [ins0.leastSquares] : [];
+        const ls = ins0.leastSquares ? [ins0.leastSquares] : [leastSquares(this.trainSet(ctx)!)];
+        if (path.length < 2) this.hooks.warn(s.id, "아직 지나온 길이 없어요. '한 걸음 학습'을 반복 블록 안에 넣고 이 블록을 그 아래에 두면 한 걸음씩 길이 그려져요.");
         const ws = [...path, ...ls].map((p) => p.w), bs = [...path, ...ls].map((p) => p.b);
         let box = ctx.contourBox;
         const need = (lo: number, hi: number, r?: [number, number]) => !r || lo < r[0] || hi > r[1];
@@ -452,4 +607,13 @@ export class Runner {
         this.fail(s, `아직 실행할 수 없는 블록이에요 (${s.op}).`);
     }
   }
+}
+
+/** 특징 1개 데이터의 최소제곱 직선 (등고선 범위 잡기용) */
+function leastSquares(d: TabularDataset) {
+  const n = d.rows.length || 1;
+  const mx = d.rows.reduce((s, r) => s + r.x[0], 0) / n, my = d.rows.reduce((s, r) => s + r.y, 0) / n;
+  const sxy = d.rows.reduce((s, r) => s + (r.x[0] - mx) * (r.y - my), 0), sxx = d.rows.reduce((s, r) => s + (r.x[0] - mx) ** 2, 0) || 1;
+  const w = sxy / sxx;
+  return { w, b: my - w * mx, loss: 0 };
 }

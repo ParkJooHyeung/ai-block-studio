@@ -1,5 +1,5 @@
 /**
- * 활동 정의 JSON 스키마 (콘텐츠 ↔ 프론트엔드 계약) v0.1
+ * 활동 정의 JSON 스키마 (콘텐츠 ↔ 프론트엔드 계약) v0.2 (tier, challenges 추가)
  * 활동 하나 = 파일 하나. 콘텐츠 담당은 이 모양의 JSON 을 만들면 된다.
  */
 
@@ -32,10 +32,31 @@ export interface ActivityStep {
   explain?: string;
 }
 
+export interface ChallengeGoal {
+  /** testAccuracy, trainAccuracy, valAccuracy, testMse, loss, valLoss, minValLoss, valLossRise, steps, stepsToLoss, blocks, diverged, inertia */
+  metric: string;
+  op: '<' | '<=' | '>' | '>=';
+  value: number;
+  /** stepsToLoss: 목표 손실 */
+  threshold?: number;
+}
+
+/** 도전 카드 (F11): 실행이 끝난 결과로 자동 채점. 목표는 모두 통과해야 한다 */
+export interface ChallengeCard {
+  id: string;
+  title: string;
+  text: string;
+  goals: ChallengeGoal[];
+  constraints?: { requireBlocks?: string[]; forbidBlocks?: string[] };
+}
+
 export interface ActivityDef {
   id: string; // 'H1'
   level: 'high';
   unit: 1 | 2 | 3 | 4;
+  /** 단계 지도(F10): 기초 → 심화 → 도전 */
+  tier?: 'basic' | 'advanced' | 'challenge';
+  challenges?: ChallengeCard[];
   title: string;
   minutes: number;
   summary: string;

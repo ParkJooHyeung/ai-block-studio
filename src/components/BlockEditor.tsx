@@ -37,6 +37,16 @@ export function BlockEditor({ toolbox, initial, onReady, onChange, onToast }: Pr
     }
     onReady(ws);
 
+    // ▶ 실행하면 블록에 붙지 않은 블록은 흐리게(비활성) 표시해 실행되지 않는다는 것을 보여 준다
+    const ORPHAN = 'ml_orphan';
+    const updateOrphans = () => {
+      for (const b of ws.getAllBlocks(false)) {
+        const orphan = !b.getParent() && b.type !== 'flow_start';
+        if (b.hasDisabledReason(ORPHAN) !== orphan) b.setDisabledReason(orphan, ORPHAN);
+      }
+    };
+    updateOrphans();
+
     let timer = 0;
     const listener = (e: Blockly.Events.Abstract) => {
       if (e.isUiEvent) {
@@ -48,6 +58,9 @@ export function BlockEditor({ toolbox, initial, onReady, onChange, onToast }: Pr
         return;
       }
       if (e.type === Blockly.Events.BLOCK_CHANGE && (e as Blockly.Events.BlockChange).name === 'PREVIEW') return;
+      if (e.type === Blockly.Events.BLOCK_MOVE || e.type === Blockly.Events.BLOCK_CREATE) {
+        if (!ws.isDragging()) updateOrphans();
+      }
       clearTimeout(timer);
       timer = window.setTimeout(() => cb.current.onChange(ws), 300);
     };

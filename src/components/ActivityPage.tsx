@@ -8,7 +8,9 @@ import { getEngine, preloadImageModel } from '../engine';
 import { planToCode } from '../runner/codegen';
 import { workspaceToPlan } from '../runner/plan';
 import { emptyResult, Runner, type ResultState, type RunStatus } from '../runner/runner';
-import { downloadProject, getStore, parseProjectFile, type SavedProject, type UploadedFile } from '../storage/store';
+import { downloadProject, getStore, parseProjectFile, type ProgressRecord, type SavedProject, type UploadedFile } from '../storage/store';
+import { grade, type GradeResult } from '../challenges/grade';
+import type { StepInfo } from '../engine/types';
 import { BlockEditor } from './BlockEditor';
 import { GuidePanel } from './GuidePanel';
 import { photoStore } from './photos';
@@ -33,6 +35,8 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   const [blockInfo, setBlockInfo] = useState<string | null>(null);
   const [wsVersion, setWsVersion] = useState(0);
   const [showCode, setShowCode] = useState(false);
+  const [record, setRecord] = useState<ProgressRecord | null>(null);
+  const [grades, setGrades] = useState<Record<string, GradeResult>>({});
 
   const usesWebcam = activity.toolbox.includes('data_webcam');
   const tabs: Tab[] = useMemo(() => {
@@ -53,6 +57,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
       setInitial(saved?.workspace ?? toWorkspaceJson(start));
       if (saved) { setProgress(saved.progress); setSavedAt(saved.updatedAt); }
       setFiles(await store.listFiles());
+      setRecord(await store.getRecord());
       setTab(usesWebcam ? 'webcam' : 'chart');
       if (usesWebcam) preloadImageModel();
     })();
@@ -86,6 +91,13 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
 
   const makeRunner = () => new Runner(getEngine(), {
     highlight: (id) => ws.current?.highlightBlock(id),
+    warn: (id, msg) => {
+      const b = ws.current?.getBlockById(id);
+      if (!b) return;
+      b.setWarningText(msg);
+      const icon = b.getIcon(Blockly.icons.IconType.WARNING);
+      if (icon && 'setBubbleVisible' in icon) (icon as unknown as { setBubbleVisible(v: boolean): void }).setBubbleVisible(true);
+    },
     preview: (id, text) => { const b = ws.current?.getBlockById(id); if (b?.getField('PREVIEW')) b.setFieldValue(text, 'PREVIEW'); },
     error: (id, msg) => {
       const b = id ? ws.current?.getBlockById(id) : null;
@@ -108,7 +120,33 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     getCsv: (name) => (name ? files.find((f) => f.name === name || f.name === `${name}.csv`) : files[files.length - 1]),
   });
 
-  async function run(stepMode = false) {
+  const usedBlocks = () => (ws.current?.getAllBlocks(false) ?? []).filter((b) => b.isEnabled() && b.getRootBlock().type === 'flow_start' && b.type !== 'flow_start');
+
+  async function gradeRun(metrics: Record<string, number>, history: StepInfo[]) {
+    if (!activity.challenges?.length) return;
+    const blocks = usedBlocks();
+    const m = { ...metrics, blocks: blocks.length };
+    const out: Record<string, GradeResult> = {};
+    const rec = record ? { ...record, challenges: { ...record.challenges } } : null;
+    for (const card of activity.challenges) {
+      const g = grade(card, m, history, blocks.map((b) => b.type));
+      out[card.id] = g;
+      if (g.passed && rec && !useSolution) rec.challenges[`${activity.id}/${card.id}`] = { passedAt: new Date().toISOString(), values: m };
+    }
+    setGrades(out);
+    if (rec && !useSolution) { setRecord(rec); await store.saveRecord(rec); }
+    const passedNow = activity.challenges.filter((c) => out[c.id].passed);
+    if (passedNow.length && !useSolution) showToast(`🏅 도전 통과: ${passedNow.map((c) => c.title).join(', ')}`);
+  }
+
+  async function completeActivity() {
+    if (!record || useSolution) return;
+    const rec = { ...record, activities: { ...record.activities, [activity.id]: { completedAt: new Date().toISOString() } } };
+    setRecord(rec); await store.saveRecord(rec);
+    showToast('활동을 마쳤어요! 단계 지도에서 다음 활동이 열렸는지 확인해 보세요.');
+  }
+
+  async function run(stepMode = false, seed?: number) {
     if (!ws.current) return;
     const r = runner.current;
     if (r?.running) { if (stepMode) r.stepOnce(); else r.resume(); return; }
@@ -117,19 +155,28 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     clearMarks();
     const nr = makeRunner();
     runner.current = nr;
-    const res = await nr.run(plan, { stepMode });
-    if (res.ok) setRuns((n) => n + 1);
+    const res = await nr.run(plan, { stepMode, seed: seed ?? (useSolution ? 42 : undefined) });
+    if (res.ok) {
+      setRuns((n) => n + 1);
+      lastMetrics.current = res.metrics;
+      await gradeRun(res.metrics, res.ctx.history);
+    }
   }
+  const lastMetrics = useRef<Record<string, number>>({});
   const pause = () => runner.current?.pause();
   const reset = () => { runner.current?.stop(); clearMarks(); setResult((p) => ({ ...emptyResult(), dataset: p.dataset, kHistory: p.kHistory })); setStatus('idle'); };
 
   // 자동 테스트(Q2)용 훅: window.__mlblocks.run() 은 실행이 끝나면 결과를 돌려준다
   const resultRef = useRef(result);
   resultRef.current = result;
+  const gradesRef = useRef(grades);
+  gradesRef.current = grades;
   useEffect(() => {
     (window as unknown as Record<string, unknown>).__mlblocks = {
       activity: activity.id,
-      run: async () => { await run(false); await new Promise((r) => setTimeout(r, 50)); return resultRef.current; },
+      run: async (seed = 42) => { await run(false, seed); await new Promise((r) => setTimeout(r, 50)); return resultRef.current; },
+      metrics: () => lastMetrics.current,
+      grades: () => gradesRef.current,
       result: () => resultRef.current,
       workspace: () => ws.current && Blockly.serialization.workspaces.save(ws.current),
       ws: () => ws.current,
@@ -230,7 +277,8 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
         </div>
       </header>
       <div className="workspace-row">
-        <GuidePanel activity={activity} progress={progress} canNext={checkOk(activity.steps[progress.step]?.check)} onStep={goStep} onQuiz={answerQuiz} />
+        <GuidePanel activity={activity} progress={progress} canNext={checkOk(activity.steps[progress.step]?.check)} onStep={goStep} onQuiz={answerQuiz}
+          grades={grades} record={record} onComplete={completeActivity} />
         <main className="editor" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false); }}>
           {initial !== null && (
             <BlockEditor

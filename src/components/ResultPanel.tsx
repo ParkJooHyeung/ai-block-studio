@@ -3,6 +3,7 @@ import type { ResultState } from '../runner/runner';
 import type { UploadedFile } from '../storage/store';
 import { Boundary, Confusion, Contour, KHistory, LossCurve, Network, Scatter } from './charts';
 import { WebcamPanel } from './WebcamPanel';
+import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
 
 export type Tab = 'data' | 'chart' | 'webcam' | 'code';
 
@@ -41,7 +42,8 @@ export function ResultPanel(p: Props) {
 }
 
 function ChartTab({ r }: { r: ResultState }) {
-  const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length;
+  const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length
+    && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -51,10 +53,15 @@ function ChartTab({ r }: { r: ResultState }) {
           {r.accuracy.value !== undefined ? <b>정확도 {(r.accuracy.value * 100).toFixed(1)}%</b> : r.accuracy.mse !== undefined ? <b>평균제곱오차 {r.accuracy.mse.toFixed(2)}</b> : <b>-</b>}
         </div>
       )}
+      {r.stats && <StatsView list={r.stats} />}
+      {r.truth && <TruthView t={r.truth} />}
+      {r.clusters && <ClusterView c={r.clusters} />}
       {r.contour && <Contour c={r.contour} />}
       {r.boundary && <Boundary s={r.boundary} />}
       {!r.boundary && r.scatter && <Scatter s={r.scatter} />}
-      {(r.showLoss || (r.history.length > 1 && !r.contour)) && <LossCurve history={r.history} />}
+      {r.sigmoid && <SigmoidView s={r.sigmoid} />}
+      {r.tree && <TreeView t={r.tree} />}
+      {(r.showLoss || (r.history.length > 1 && !r.contour && !r.clusters)) && <LossCurve history={r.history} title={r.clusters ? '군집 거리합' : undefined} />}
       {r.network && <Network n={r.network} />}
       {r.confusion && <Confusion c={r.confusion} />}
       <KHistory rows={r.kHistory} />

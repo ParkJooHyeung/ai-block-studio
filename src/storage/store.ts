@@ -21,7 +21,24 @@ export interface UploadedFile {
   uploadedAt: string;
 }
 
+/** 진행 기록 (F12): 완료한 활동, 통과한 도전 카드. 나중에 로그인하면 이 모양 그대로 서버에 올린다 */
+export interface ProgressRecord {
+  format: 'mlblocks-record';
+  version: 1;
+  activities: Record<string, { completedAt: string }>;
+  /** 키: '활동ID/카드ID' */
+  challenges: Record<string, { passedAt: string; values: Record<string, number> }>;
+}
+
+export interface Settings { teacherMode: boolean }
+
+export const emptyRecord = (): ProgressRecord => ({ format: 'mlblocks-record', version: 1, activities: {}, challenges: {} });
+
 export interface ProjectStore {
+  getRecord(): Promise<ProgressRecord>;
+  saveRecord(r: ProgressRecord): Promise<void>;
+  getSettings(): Promise<Settings>;
+  saveSettings(s: Settings): Promise<void>;
   load(activityId: string): Promise<SavedProject | null>;
   save(project: SavedProject): Promise<void>;
   remove(activityId: string): Promise<void>;
@@ -36,6 +53,14 @@ const PREFIX = 'mlblocks:v1:';
 
 export class LocalProjectStore implements ProjectStore {
   constructor(private ls: Storage = window.localStorage) {}
+  async getRecord() {
+    try { const r = JSON.parse(this.ls.getItem(`${PREFIX}record`) ?? 'null'); return r?.format === 'mlblocks-record' ? (r as ProgressRecord) : emptyRecord(); } catch { return emptyRecord(); }
+  }
+  async saveRecord(r: ProgressRecord) { this.ls.setItem(`${PREFIX}record`, JSON.stringify(r)); }
+  async getSettings() {
+    try { return { teacherMode: false, ...JSON.parse(this.ls.getItem(`${PREFIX}settings`) ?? '{}') } as Settings; } catch { return { teacherMode: false }; }
+  }
+  async saveSettings(s: Settings) { this.ls.setItem(`${PREFIX}settings`, JSON.stringify(s)); }
   async load(id: string) {
     const raw = this.ls.getItem(`${PREFIX}project:${id}`);
     if (!raw) return null;
@@ -85,7 +110,8 @@ export function downloadProject(p: SavedProject) {
 }
 
 export function parseProjectFile(text: string): SavedProject {
-  const p = JSON.parse(text);
+  let p;
+  try { p = JSON.parse(text); } catch { throw new Error('작품 파일(.mlblocks.json)이 아니에요. 이 도구에서 [내보내기]로 저장한 파일을 골라 주세요.'); }
   if (p?.format !== 'mlblocks-project' || !p.activityId || !p.workspace) throw new Error('이 도구의 작품 파일이 아니에요.');
   return p as SavedProject;
 }
