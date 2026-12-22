@@ -103,7 +103,24 @@ export function logicGate(op: 'and' | 'or' | 'xor' | 'nand'): TabularDataset {
   };
 }
 
+/**
+ * v0.5 T17·T18: 반지름 2인 원 위 8개 덩어리 (σ = noise, 콘텐츠 기본 0.05). 생성 모델이 덩어리를 몇 개나 따라 하는지(mode collapse) 본다.
+ * 정답 열(y)은 덩어리 번호. modes = 덩어리 중심.
+ */
+export function ring8({ n, noise, seed = 8 }: GenOptions): TabularDataset {
+  const rng = new Rng(seed);
+  const sigma = noise > 0 ? noise : 0.05;
+  const modes = Array.from({ length: 8 }, (_, k) => [2 * Math.cos((2 * Math.PI * k) / 8), 2 * Math.sin((2 * Math.PI * k) / 8)]);
+  const rows: Row[] = [];
+  for (let i = 0; i < n; i++) {
+    const k = i % 8;
+    rows.push({ x: [modes[k][0] + rng.normal() * sigma, modes[k][1] + rng.normal() * sigma], y: k });
+  }
+  return { ...table(rng.shuffle(rows), '고리 8덩어리'), label: '덩어리', classNames: modes.map((_, k) => `덩어리${k + 1}`), modes, modeSigma: sigma };
+}
+
 export const generators: Record<GeneratorKind, (o: GenOptions) => TabularDataset> = {
+  ring8,
   spiral,
   circles,
   xor,

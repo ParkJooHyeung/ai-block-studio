@@ -2,6 +2,7 @@ import { EngineError } from '../core/errors';
 import { Rng } from '../core/rng';
 import type { Box, PixelDataset } from '../types';
 import type { SequenceDataset } from './sequence';
+import { splitPairs } from './v05';
 
 /**
  * 합성 그림 데이터 (T1, T3, T5, T7). 실존 사진이 아니라 라이선스 걱정이 없다.
@@ -9,7 +10,7 @@ import type { SequenceDataset } from './sequence';
  */
 export const SHAPE_NAMES = ['동그라미', '네모', '세모'];
 
-function inside(kind: number, px: number, py: number, cx: number, cy: number, r: number) {
+export function inside(kind: number, px: number, py: number, cx: number, cy: number, r: number) {
   const dx = px - cx;
   const dy = py - cy;
   if (kind === 0) return dx * dx + dy * dy <= r * r;
@@ -21,14 +22,14 @@ function inside(kind: number, px: number, py: number, cx: number, cy: number, r:
 }
 
 /** 도형 하나를 그리고 그 상자(정규화)를 돌려준다 */
-function draw(img: Float32Array, size: number, kind: number, cx: number, cy: number, r: number, ink: number): Box {
+export function draw(img: Float32Array, size: number, kind: number, cx: number, cy: number, r: number, ink: number): Box {
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) if (inside(kind, x + 0.5, y + 0.5, cx, cy, r)) img[y * size + x] = ink;
   const half = kind === 1 ? r * 0.85 : r;
   return { x: (cx - half) / size, y: (cy - half) / size, w: (2 * half) / size, h: (2 * half) / size, cls: kind };
 }
 
-function addNoise(img: Float32Array, rng: Rng, noise: number) {
+export function addNoise(img: Float32Array, rng: Rng, noise: number) {
   if (noise <= 0) return;
   for (let i = 0; i < img.length; i++) img[i] = Math.min(1, Math.max(0, img[i] + rng.normal() * noise));
 }
@@ -159,12 +160,25 @@ export function pixelsFromJSON(obj: any, fallbackName = '그림 데이터'): Pix
 }
 
 /** 그림·순서 데이터 나누기 (분류는 클래스 비율 유지) */
-export function splitAny<T extends PixelDataset | SequenceDataset>(d: T, ratio = 0.8, seed = 42): { train: T; test: T } {
+type HasRows = { kind: 'pixels' | 'segmentation'; rows: { y: number }[] };
+/** 그림·분할·순서·바꾸기 쌍 데이터 나누기 (분류는 클래스 비율 유지) */
+export function splitAny<T extends PixelDataset | SequenceDataset | HasRows | { kind: 'seq2seq' } | { kind: 'words' }>(d: T, ratio = 0.8, seed = 42): { train: T; test: T } {
+  if (d.kind === 'seq2seq') return splitPairs(d as never, ratio, seed) as never;
+  if (d.kind === 'words') {
+    const w = d as unknown as { sentences: number[][] };
+    const r0 = ratio > 1 ? ratio / 100 : ratio;
+    const ix = new Rng(seed).shuffle(w.sentences.map((_, i) => i));
+    const cut = Math.round(ix.length * r0);
+    return { train: { ...d, sentences: ix.slice(0, cut).map((i) => w.sentences[i]) }, test: { ...d, sentences: ix.slice(cut).map((i) => w.sentences[i]) } } as never;
+  }
   const r = ratio > 1 ? ratio / 100 : ratio;
   if (!(r > 0 && r < 1)) throw new EngineError('BAD_CONFIG', '훈련 비율은 0~100% 사이여야 해요.');
   const rng = new Rng(seed);
-  const n = d.kind === 'pixels' ? d.rows.length : d.sequences.length;
-  const labelOf = (i: number) => (d.kind === 'pixels' ? d.rows[i].y : d.labels?.[i] ?? 0);
+  const rowsOf = (x: T) => (x as unknown as HasRows).rows;
+  const hasRows = d.kind === 'pixels' || d.kind === 'segmentation';
+  const sq = d as unknown as SequenceDataset;
+  const n = hasRows ? rowsOf(d).length : sq.sequences.length;
+  const labelOf = (i: number) => (hasRows ? rowsOf(d)[i].y : sq.labels?.[i] ?? 0);
   const groups = new Map<number, number[]>();
   for (let i = 0; i < n; i++) (groups.get(labelOf(i)) ?? groups.set(labelOf(i), []).get(labelOf(i))!).push(i);
   const tr: number[] = [];
@@ -177,7 +191,7 @@ export function splitAny<T extends PixelDataset | SequenceDataset>(d: T, ratio =
   }
   const pick = (idx: number[]): T => {
     const ix = rng.shuffle(idx);
-    if (d.kind === 'pixels') return { ...d, rows: ix.map((i) => d.rows[i]) } as T;
+    if (hasRows) return { ...d, rows: ix.map((i) => rowsOf(d)[i]) } as T;
     const s = d as SequenceDataset;
     return {
       ...s,
