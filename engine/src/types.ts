@@ -438,7 +438,7 @@ export interface MLEngine {
   featureStats?(ds: TabularDataset): Promise<FeatureStat[]> | FeatureStat[];
   // ----- v0.4 모델 역사 트랙 (화면 쪽에서는 선택) -----
   /** 'shapes' = 도형 분류(T1·T3), 'patches' = 배경 포함 4종 조각(T5 창 분류기) */
-  generatePixels(kind: 'shapes' | 'patches' | 'color_shapes', opts: { n: number; size?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
+  generatePixels(kind: 'shapes' | 'patches' | 'color_shapes', opts: { n?: number; size?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
   generateDetection(opts: { n: number; size?: number; maxObjects?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
   loadPixels(name: string): Promise<PixelDataset>;
   textToSequences(text: string | string[], opts?: { window?: number; name?: string }): Promise<SequenceDataset>;

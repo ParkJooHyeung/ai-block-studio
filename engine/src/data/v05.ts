@@ -36,7 +36,7 @@ function hsv(h: number, s: number, v: number): [number, number, number] {
  * T2: 컬러 도형 (기본 32×32×3). 도형 색·배경 색·배경 무늬(줄무늬, 점)가 제각각이라
  * 색이 아니라 모양으로 구분해야 한다. 클래스 5종.
  */
-export function generateColorShapes({ n, size = 32, seed = 1, noise = 0.04 }: { n: number; size?: number; seed?: number; noise?: number }): PixelDataset {
+export function generateColorShapes({ n = 2000, size = 32, seed = 1, noise = 0.04 }: { n?: number; size?: number; seed?: number; noise?: number }): PixelDataset {
   if (!(n >= 5 && n <= 20000)) throw new EngineError('BAD_CONFIG', '그림 개수는 5~20000 사이여야 해요.');
   const S = Math.max(16, Math.min(64, Math.round(size)));
   const rng = new Rng(seed);

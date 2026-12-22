@@ -139,10 +139,10 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     // ----- v0.4 모델 역사 트랙 -----
     async generatePixels(kind, o) {
-      if (kind === 'patches') return generatePatches(o);
+      if (kind === 'patches') return generatePatches({ ...o, n: o.n ?? 1200 });
       if (kind === 'color_shapes') return generateColorShapes(o);
       if (kind !== 'shapes') throw new EngineError('BAD_CONFIG', `'${kind}' 그림 생성기는 없어요.`);
-      return generateShapes(o);
+      return generateShapes({ ...o, n: o.n ?? 600 });
     },
     async generateDetection(o) {
       return generateDetection(o);
