@@ -775,12 +775,22 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       return true;
     }
     case 'train_rl': {
-      const m = model(h, s, '먼저 트랜스포머를 학습해야 해요.') as V05Model & { trainRL?(d: SequenceDataset, o: { steps: number; seed?: number }): Promise<{ history: { step: number; reward: number }[]; ms: number }> };
+      const m = model(h, s, '먼저 트랜스포머를 학습해야 해요.') as V05Model & { trainRL?(d: SequenceDataset, o: { steps: number; seed?: number; onStep?: (x: { step: number; steps: number; reward: number; ms: number }) => void }): Promise<{ history: { step: number; reward: number }[]; ms: number }> };
       const sq = need(h, s, t.sq, '덧셈 과제 데이터가 없어요.');
       if (typeof m.trainRL !== 'function') h.fail(s, '보상 강화학습은 트랜스포머 모델에서 써요.');
       const steps = Number(a.STEPS);
       h.preview(s.id, '학습 중…');
-      const r = await m.trainRL!(sq.train ?? sq.data, { steps, seed: h.seed });
+      const live: { step: number; reward: number }[] = [];
+      let lastDraw = 0;
+      const r = await m.trainRL!(sq.train ?? sq.data, {
+        steps, seed: h.seed,
+        onStep: (x) => {
+          live.push({ step: x.step, reward: x.reward });
+          h.preview(s.id, `${Math.round((x.step / Math.max(1, x.steps)) * 100)}% · 보상 ${pct(x.reward)}`);
+          const now = performance.now();
+          if (now - lastDraw > 400) { lastDraw = now; h.panel((p) => ({ ...p, rlRewards: live.slice(), focus: 'chart' })); }
+        },
+      });
       const last = r.history[r.history.length - 1];
       h.preview(s.id, `보상 ${last ? pct(last.reward) : '-'} · ${(r.ms / 1000).toFixed(1)}초`);
       h.panel((p) => ({ ...p, rlRewards: r.history, focus: 'chart' }));

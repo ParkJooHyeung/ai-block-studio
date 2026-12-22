@@ -10680,7 +10680,7 @@
     {
      "type": "train_rl",
      "fields": {
-      "STEPS": 200
+      "STEPS": 50
      }
     },
     {

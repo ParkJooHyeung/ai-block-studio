@@ -154,7 +154,7 @@ export const BLOCKS: BlockSpec[] = [
     type: 'data_seq_task', category: 'data', message: '기억 과제 만들기 %1 길이 %2',
     args: [
       { type: 'field_dropdown', name: 'KIND', options: [['첫 글자 기억하기', 'first'], ['괄호 짝 맞추기', 'brackets']] },
-      { type: 'field_number', name: 'LEN', value: 10, min: 2, max: 60, precision: 1 },
+      { type: 'field_number', name: 'LEN', value: 10, min: 2, max: 200, precision: 1 },
     ],
     provides: ['data'], preview: 'PREVIEW',
     help: '순서 데이터를 만들어요. 첫 글자 기억하기는 맨 앞 글자(가·나·다·라 중 하나)를 끝까지 기억해야 맞힐 수 있어요. 길이가 길수록 어려워요.',
@@ -191,7 +191,7 @@ export const BLOCKS: BlockSpec[] = [
   {
     type: 'model_layer', category: 'model', message: '층 추가 뉴런 %1 개 활성화 %2',
     args: [
-      { type: 'field_number', name: 'UNITS', value: 8, min: 1, max: 32, precision: 1 },
+      { type: 'field_number', name: 'UNITS', value: 8, min: 1, max: 128, precision: 1 },
       { type: 'field_dropdown', name: 'ACT', options: [['ReLU', 'relu'], ['tanh', 'tanh'], ['시그모이드', 'sigmoid']] },
     ],
     requires: ['net'],
@@ -555,7 +555,7 @@ export const BLOCKS: BlockSpec[] = [
   },
   {
     type: 'diff_sample', category: 'eval', message: '한 단계씩 되돌려 점 %1 개 %2',
-    args: [{"type": "field_number", "name": "N", "value": 500, "min": 10, "max": 2000, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    args: [{"type": "field_number", "name": "N", "value": 500, "min": 1, "max": 2000, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
     help: '잡음에서 시작해 예측한 노이즈를 빼는 일을 단계 수만큼 반복해 새 점을 만듭니다.',
   },
   {
