@@ -1,7 +1,7 @@
 /**
  * ML 엔진 공개 타입.
- * 프론트엔드 계약 /mnt/project-files/frontend/contracts/engine-types.ts (v0.2)를 그대로 따르고,
- * "확장" 표시가 붙은 필드는 엔진이 더한 선택 사항이다 (없어도 v0.2 화면 코드는 그대로 동작).
+ * 프론트엔드 계약 /mnt/project-files/frontend/contracts/engine-types.ts (v0.3)를 그대로 따르고,
+ * "확장" 표시가 붙은 필드는 엔진이 더한 선택 사항이다 (없어도 v0.3 화면 코드는 그대로 동작).
  */
 
 // ---------- 데이터 ----------
@@ -44,11 +44,22 @@ export type Dataset = TabularDataset | ImageDataset;
 
 export type SampleName = 'fruit' | 'study' | (string & {});
 /** 확장: 'moons' */
-export type GeneratorKind = 'spiral' | 'circles' | 'xor' | 'blobs' | 'moons';
+export type GeneratorKind =
+  | 'spiral' | 'circles' | 'xor' | 'blobs' | 'moons'
+  /** 논리 게이트 진리표 4점 (n, noise 무시). gate_nand 는 확장 */
+  | 'gate_and' | 'gate_or' | 'gate_xor' | 'gate_nand';
+
+export interface FeatureStat {
+  name: string;
+  mean: number;
+  std: number;
+  min: number;
+  max: number;
+}
 
 // ---------- 모델 ----------
 
-export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer';
+export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic';
 /** 확장: 'linear'(활성화 없음) */
 export type Activation = 'relu' | 'tanh' | 'sigmoid' | 'linear';
 
@@ -77,6 +88,21 @@ export interface ModelConfig {
   featureExtractor?: string;
   /** 확장(transfer): 분류 머리 은닉층 (기본 없음 = 소프트맥스 한 층) */
   headLayers?: LayerSpec[];
+  /** tree: 최대 깊이 (기본 3) */
+  maxDepth?: number;
+  /** 확장(tree): 이보다 적은 샘플의 노드는 나누지 않음 (기본 2) */
+  minSamples?: number;
+  /** perceptron: 손으로 정한 가중치·편향. 주거나 configure 로 바꾸면 그 값으로 덮어쓴다 */
+  weights?: number[];
+  bias?: number;
+  /** kmeans: 군집 개수 (기본 3) */
+  clusters?: number;
+  /** 확장(kmeans): 첫 중심 고르기. 기본 'random' (시드 고정 무작위 점) */
+  init?: 'random' | 'kmeans++';
+  /** 확장(kmeans): true 면 step() 이 할당과 중심 이동을 반 걸음씩 번갈아 한다 */
+  halfStep?: boolean;
+  /** 확장(logistic): 이 확률 이상이면 클래스 1 (기본 0.5) */
+  threshold?: number;
 }
 
 export interface StepInfo {
@@ -89,6 +115,10 @@ export interface StepInfo {
   params?: { w: number; b: number };
   /** 확장: 손실이 너무 커져 발산했는지 (H4 학습률 너무 큼) */
   diverged?: boolean;
+  /** kmeans: 더 이상 바뀌지 않음. perceptron: 한 바퀴 동안 틀린 것이 없음 */
+  converged?: boolean;
+  /** 확장(kmeans halfStep): 방금 한 반 걸음 */
+  phase?: 'assign' | 'update';
 }
 
 export interface FitOptions {
@@ -112,6 +142,9 @@ export interface EvalResult {
   count: number;
   /** 확장: confusion 의 행/열 순서 */
   classNames?: string[];
+  /** 확장: 두 클래스일 때 클래스 1(양성) 기준 정밀도·재현율 */
+  precision?: number;
+  recall?: number;
   /** 확장: 회귀 결정계수 */
   r2?: number;
   /** 오답 사례 (최대 50개). index 는 확장: 데이터 행 번호 */
@@ -154,6 +187,39 @@ export interface Inspection {
   epoch?: number;
   /** 확장: 클래스 이름 */
   classNames?: string[];
+  /** tree */
+  tree?: TreeNode;
+  /** 확장(tree): 특징별 중요도 (지니 감소량 합, 합계 1) */
+  featureImportance?: number[];
+  /** perceptron, logistic: z = weights·x + bias */
+  linearModel?: { weights: number[]; bias: number };
+  /** perceptron: 진리표 (z = 가중합, out = 출력). 학습/마지막 데이터 기준 */
+  truthTable?: { x: number[]; y: number; z: number; out: number }[];
+  /** logistic: 특징 1개일 때 확률 곡선 (데이터 범위 ±10%, 101점) */
+  sigmoidCurve?: { x: number; p: number }[];
+  /** kmeans */
+  centroids?: number[][];
+  assignments?: number[];
+  /** kmeans: [반복][군집][좌표]. 0번 = 첫 중심 */
+  centroidPath?: number[][][];
+  /** 확장(kmeans): 다음에 할 반 걸음 */
+  phase?: 'assign' | 'update';
+}
+
+export interface TreeNode {
+  feature?: number;
+  threshold?: number;
+  gini: number;
+  samples: number;
+  /** 클래스별 개수 */
+  counts: number[];
+  prediction: number;
+  /** x[feature] <= threshold 이면 left */
+  left?: TreeNode;
+  right?: TreeNode;
+  /** 확장 */
+  featureName?: string;
+  depth?: number;
 }
 
 export interface ModelHandle {
@@ -184,6 +250,14 @@ export interface MLEngine {
   ): Promise<{ data: TabularDataset; stats: { mean: number[]; std: number[] } }>;
   /** 훈련 데이터 n개만 남기기 (과적합 실험) */
   take(ds: TabularDataset, n: number, seed?: number): Promise<TabularDataset>;
+  /** 최소-최대 정규화 (0~1). 테스트 데이터는 훈련의 stats 로 */
+  minmax(
+    ds: TabularDataset,
+    stats?: { min: number[]; max: number[] },
+  ): Promise<{ data: TabularDataset; stats: { min: number[]; max: number[] } }>;
+  /** 두 특징의 곱을 새 특징 'a×b' 로 더하기 */
+  addProductFeature(ds: TabularDataset, a: string, b: string): Promise<TabularDataset>;
+  featureStats?(ds: TabularDataset): Promise<FeatureStat[]> | FeatureStat[];
   subsample(ds: TabularDataset, ratio: number, seed?: number): Promise<TabularDataset>;
   createModel(type: ModelType, config: ModelConfig): Promise<ModelHandle>;
 }

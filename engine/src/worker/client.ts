@@ -96,7 +96,7 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
   }
 
   return {
-    name: 'ml-engine 0.1 (worker)',
+    name: 'ml-engine 0.2 (worker)',
     loadSample: (n) => engineCall('loadSample', n),
     generate: (k, o) => engineCall('generate', k, o),
     parseCSV: (t, o) => engineCall('parseCSV', t, o),
@@ -105,6 +105,9 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     subsample: (d, r, s) => engineCall('subsample', d, r, s),
     normalize: (d, s) => engineCall('normalize', d, s),
     take: (d, n, s) => engineCall('take', d, n, s),
+    minmax: (d, s) => engineCall('minmax', d, s),
+    addProductFeature: (d, a, b) => engineCall('addProductFeature', d, a, b),
+    featureStats: (d) => engineCall('featureStats', d),
     async createModel(type, config) {
       const r = await engineCall('createModel', type, config);
       return proxy(r.handle, r.type, r.config);

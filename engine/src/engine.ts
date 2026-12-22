@@ -1,10 +1,14 @@
 import { EngineError } from './core/errors';
 import { loadCSV } from './data/csv';
 import { generators } from './data/generators';
-import { normalize, selectFeatures, split, subsample, take } from './data/preprocess';
+import { featureStats, makeFeature, minmax, normalize, selectFeatures, split, subsample, take } from './data/preprocess';
 import { SAMPLE_IDS, datasetFromJSON, fetchSampleLoader, type SampleLoader } from './data/samples';
 import { configureMobileNet, type MobileNetOptions } from './models/features';
+import { KMeansModel } from './models/kmeans';
 import { KNNModel } from './models/knn';
+import { LogisticModel } from './models/logistic';
+import { PerceptronModel } from './models/perceptron';
+import { TreeModel } from './models/tree';
 import { LinearModel } from './models/linear';
 import { MLPModel } from './models/mlp';
 import { TransferModel } from './models/transfer';
@@ -29,6 +33,14 @@ export function createModel(type: ModelType, config: ModelConfig = {}): ModelHan
       return new MLPModel(config);
     case 'transfer':
       return new TransferModel(config);
+    case 'tree':
+      return new TreeModel(config);
+    case 'perceptron':
+      return new PerceptronModel(config);
+    case 'kmeans':
+      return new KMeansModel(config);
+    case 'logistic':
+      return new LogisticModel(config);
     default:
       throw new EngineError('UNKNOWN_MODEL', `'${type}' 모델은 아직 없어요.`);
   }
@@ -39,7 +51,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
   const loader = opts.sampleLoader ?? fetchSampleLoader(opts.samplesBaseUrl ?? '/content/high/datasets');
   if (opts.mobilenet) configureMobileNet(opts.mobilenet);
   return {
-    name: 'ml-engine 0.1',
+    name: 'ml-engine 0.2',
     async loadSample(name) {
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
@@ -47,6 +59,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     async generate(kind, o) {
       const g = generators[kind];
       if (!g) throw new EngineError('BAD_CONFIG', `'${kind}' 데이터 생성기는 없어요.`);
+      if (kind.startsWith('gate_')) return g({ n: 4, noise: 0 });
       if (!(o?.n >= 2 && o.n <= 5000)) throw new EngineError('BAD_CONFIG', '점 개수는 2~5000 사이여야 해요.');
       return g({ n: Math.round(o.n), noise: Math.max(0, o.noise ?? 0), seed: o.seed });
     },
@@ -68,6 +81,15 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async take(ds, n, seed) {
       return take(ds, n, seed);
+    },
+    async minmax(ds, stats) {
+      return minmax(ds, stats);
+    },
+    async addProductFeature(ds, a, b) {
+      return makeFeature(ds, 'product', a, b);
+    },
+    async featureStats(ds) {
+      return featureStats(ds);
     },
     async createModel(type, config) {
       return createModel(type, config);

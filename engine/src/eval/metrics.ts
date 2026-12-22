@@ -47,6 +47,11 @@ export function buildEval(d: TabularDataset, preds: Prediction[], task: 'classif
   };
   for (let i = 0; i < actual.length && res.mistakes!.length < 50; i++)
     if (actual[i] !== predicted[i]) res.mistakes!.push({ x: d.rows[i].x, y: actual[i], predicted: predicted[i], index: i });
+  if (classNames.length === 2) {
+    const [[, fp], [fn, tp]] = res.confusion!;
+    res.precision = tp + fp ? tp / (tp + fp) : 0;
+    res.recall = tp + fn ? tp / (tp + fn) : 0;
+  }
   if (d.rows.some((r) => r.group !== undefined)) {
     const g = new Map<string, { count: number; correct: number }>();
     d.rows.forEach((r, i) => {

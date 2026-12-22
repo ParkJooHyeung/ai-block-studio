@@ -121,3 +121,79 @@ export function resampleGroups(d: TabularDataset, ratios: Record<string, number>
     }),
   };
 }
+
+export interface MinMaxStats {
+  min: number[];
+  max: number[];
+}
+
+/** 최소-최대 정규화 (H13): 훈련 데이터 기준 0~1. 테스트 데이터는 훈련의 stats 로 (그래서 0~1 밖으로 나갈 수 있다) */
+export function minmax(d: TabularDataset, stats?: MinMaxStats): { data: TabularDataset; stats: MinMaxStats } {
+  const n = d.features.length;
+  let s = stats;
+  if (!s) {
+    const min = new Array(n).fill(Infinity);
+    const max = new Array(n).fill(-Infinity);
+    for (const r of d.rows)
+      for (let j = 0; j < n; j++) {
+        if (r.x[j] < min[j]) min[j] = r.x[j];
+        if (r.x[j] > max[j]) max[j] = r.x[j];
+      }
+    s = { min, max };
+  }
+  if (s.min.length !== n) throw new EngineError('DIM_MISMATCH', '정규화 기준의 특징 수가 데이터와 달라요.');
+  const range = s.min.map((m, j) => s!.max[j] - m || 1);
+  return {
+    data: { ...d, rows: d.rows.map((r) => ({ ...r, x: r.x.map((v, j) => (v - s!.min[j]) / range[j]) })) },
+    stats: { min: s.min.slice(), max: s.max.slice() },
+  };
+}
+
+/** 특징별 통계 (H13 전후 비교). std 는 모집단 표준편차 (1/n) */
+export function featureStats(d: TabularDataset): { name: string; mean: number; std: number; min: number; max: number }[] {
+  const { mean, std } = computeStats(d);
+  return d.features.map((name, j) => {
+    let mn = Infinity;
+    let mx = -Infinity;
+    for (const r of d.rows) {
+      if (r.x[j] < mn) mn = r.x[j];
+      if (r.x[j] > mx) mx = r.x[j];
+    }
+    // computeStats 는 표준편차 0 을 1 로 바꾸므로 여기서는 다시 계산
+    const sd = Math.sqrt(d.rows.reduce((s, r) => s + (r.x[j] - mean[j]) ** 2, 0) / (d.rows.length || 1));
+    void std;
+    return { name, mean: mean[j], std: sd, min: mn, max: mx };
+  });
+}
+
+export type FeatureOp = 'product' | 'square' | 'sum' | 'difference' | 'ratio';
+const OP_SYMBOL: Record<FeatureOp, string> = { product: '×', square: '²', sum: '+', difference: '−', ratio: '÷' };
+
+/** 특징 만들기 (H13). product 의 새 이름은 'a×b'. raw 는 버린다 (원본 CSV 에 없는 열이므로) */
+export function makeFeature(d: TabularDataset, op: FeatureOp, a: string, b?: string, name?: string): TabularDataset {
+  const ia = d.features.indexOf(a);
+  if (ia < 0) throw new EngineError('BAD_CONFIG', `'${a}' 특징이 없어요. 있는 특징: ${d.features.join(', ')}`);
+  let ib = -1;
+  if (op !== 'square') {
+    if (b === undefined) throw new EngineError('BAD_CONFIG', '특징 두 개를 골라야 해요.');
+    ib = d.features.indexOf(b);
+    if (ib < 0) throw new EngineError('BAD_CONFIG', `'${b}' 특징이 없어요. 있는 특징: ${d.features.join(', ')}`);
+  }
+  if (!OP_SYMBOL[op]) throw new EngineError('BAD_CONFIG', `'${op}' 계산은 지원하지 않아요.`);
+  const newName = name ?? (op === 'square' ? `${a}²` : `${a}${OP_SYMBOL[op]}${b}`);
+  if (d.features.includes(newName)) throw new EngineError('BAD_CONFIG', `'${newName}' 특징이 이미 있어요.`);
+  const f = (x: number[]) => {
+    const u = x[ia];
+    const v = ib >= 0 ? x[ib] : 0;
+    switch (op) {
+      case 'product': return u * v;
+      case 'square': return u * u;
+      case 'sum': return u + v;
+      case 'difference': return u - v;
+      case 'ratio':
+        if (v === 0) throw new EngineError('BAD_INPUT', `'${b}' 값이 0인 행이 있어 나눌 수 없어요.`);
+        return u / v;
+    }
+  };
+  return { ...d, raw: undefined, features: [...d.features, newName], rows: d.rows.map((r) => ({ ...r, x: [...r.x, f(r.x)] })) };
+}

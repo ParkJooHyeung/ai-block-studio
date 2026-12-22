@@ -20,3 +20,20 @@ export {
   type FeatureExtractor,
   type MobileNetOptions,
 } from './models/features';
+export { minmax, featureStats, makeFeature, type MinMaxStats, type FeatureOp } from './data/preprocess';
+export { logicGate } from './data/generators';
+export { TreeModel, gini } from './models/tree';
+export { PerceptronModel } from './models/perceptron';
+export { KMeansModel } from './models/kmeans';
+export { LogisticModel, sigmoid } from './models/logistic';
+export {
+  collectMetrics,
+  gradeChallenge,
+  describeGoal,
+  type ChallengeCard,
+  type ChallengeGoal,
+  type ChallengeResult,
+  type GoalResult,
+  type MetricName,
+  type RunRecord,
+} from './eval/challenge';
