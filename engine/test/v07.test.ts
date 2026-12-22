@@ -155,6 +155,8 @@ describe('v0.7 모델', () => {
     for (let e = 0; e < 3; e++) await m.step(d);
     const s = await m.sample(50, { steps: 4 });
     expect(s.images).toHaveLength(50);
+    expect(s.coverageError).toBeGreaterThan(0);
+    expect(s.sampleSteps).toBe(4);
     m.dispose();
   }, T);
 

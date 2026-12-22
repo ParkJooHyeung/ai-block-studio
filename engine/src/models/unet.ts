@@ -162,13 +162,18 @@ export class UNetModel extends TfModel {
       loss +=
         (await this.trainOn(() => {
           const p = tf.reshape(this.net!.apply(x, { training: true }) as TF.Tensor, [-1, K]);
-          return tf.neg(tf.mean(tf.sum(tf.mul(y, tf.log(tf.clipByValue(p, 1e-7, 1))), 1))) as TF.Scalar;
+          // 배경이 대부분이라 처음에 "전부 배경" 에 머물지 않게 물체 픽셀에 무게 fgWeight (기본 4)
+          const ce = tf.neg(tf.sum(tf.mul(y, tf.log(tf.clipByValue(p, 1e-7, 1))), 1));
+          const fw = this.config.fgWeight ?? 4;
+          const w = tf.add(1, tf.mul(fw - 1, tf.sub(1, tf.reshape(tf.slice(y, [0, 0], [-1, 1]), [-1]))));
+          return tf.div(tf.sum(tf.mul(ce, w)), tf.sum(w)) as TF.Scalar;
         }, vars)) * rows.length;
       tf.dispose([x, y]);
       await new Promise((r) => setTimeout(r, 0));
     }
     this.epoch++;
-    const ev = await this.evaluate(d);
+    // 학습 정확도는 앞 64장으로만 (전부 다시 계산하면 에폭마다 시간이 꽤 든다)
+    const ev = await this.evaluate({ ...d, rows: d.rows.slice(0, 64) });
     const info: StepInfo = { epoch: this.epoch, loss: loss / d.rows.length, accuracy: ev.pixelAccuracy, ...this.timeInfo(t0) };
     if (!Number.isFinite(info.loss!)) info.diverged = true;
     if (opts.validation) {

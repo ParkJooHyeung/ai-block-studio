@@ -462,18 +462,25 @@ export class TransformerModel extends TfModel {
   }
 
   /** 여러 순서의 마지막 자리 다음 토큰 확률 (길이가 같아야 함) [B][V] */
+  /** 순서마다 다음 글자 확률. 길이가 달라도 한 번에 (오른쪽을 채우고, 순서마다 자기 마지막 자리의 확률을 쓴다. 앞만 보는 어텐션이라 채운 자리는 영향이 없다) */
   protected async nextProbsBatch(seqs: number[][]): Promise<number[][]> {
     const tf = this.tf!;
     const { C } = this.cfg;
     const ctx = seqs.map((s) => s.slice(-C));
-    const T = ctx[0].length;
-    const x = tf.tensor2d(ctx, [ctx.length, T], 'int32');
+    const T = Math.max(...ctx.map((c) => c.length));
+    const buf = new Int32Array(ctx.length * T);
+    ctx.forEach((c, b) => buf.set(c, b * T));
+    const x = tf.tensor2d(buf, [ctx.length, T], 'int32');
+    const last = tf.tensor1d(
+      ctx.map((c, b) => b * T + c.length - 1),
+      'int32',
+    );
     const p = tf.tidy(() => {
       const lg = this.forward(x).logits;
-      return tf.softmax(tf.reshape(tf.slice(lg, [0, T - 1, 0], [-1, 1, -1]), [ctx.length, -1]));
+      return tf.softmax(tf.gather(tf.reshape(lg, [ctx.length * T, -1]), last));
     });
     const out = (await p.array()) as number[][];
-    tf.dispose([x, p]);
+    tf.dispose([x, last, p]);
     return out;
   }
 
@@ -651,12 +658,10 @@ export class TransformerModel extends TfModel {
     const vocab = this.trained();
     const mode = d.arithMode ?? 'direct';
     const res: { text: string; tokens: number[]; correct: boolean; prompt: number[] }[] = new Array(d.problems!.length);
-    const groups = new Map<number, number[]>();
-    d.problems!.forEach((p, i) => {
-      const L = `${p.a}+${p.b}=`.length;
-      (groups.get(L) ?? groups.set(L, []).get(L)!).push(i);
-    });
-    const maxNew = Math.max(...d.sequences.map((s, i) => s.length - (d.lossFrom?.[i] ?? 0))) + 4;
+    // 길이가 다른 문제도 한 묶음으로 (nextProbsBatch 가 길이 차이를 처리)
+    const groups = new Map<number, number[]>([[0, d.problems!.map((_, i) => i)]]);
+    // 정답보다 2글자 넘게 길면 어차피 틀린 답이라 거기서 멈춘다
+    const maxNew = Math.max(...d.sequences.map((s, i) => s.length - (d.lossFrom?.[i] ?? 0))) + 1;
     const r = rng ?? new Rng(1);
     for (const ix of groups.values())
       for (let s = 0; s < ix.length; s += 64) {
@@ -675,7 +680,7 @@ export class TransformerModel extends TfModel {
    * T27 정답 확인 보상 강화학습 (REINFORCE): 문제마다 답을 뽑아 쓰고(온도 1), 맞으면 1 틀리면 0.
    * 묶음 평균 보상을 빼서(기준선) 보상이 높은 답의 확률을 올린다. steps 번 반복.
    */
-  async trainRL(data: Dataset, opts: { steps?: number; batch?: number; temperature?: number; seed?: number; learningRate?: number } = {}) {
+  async trainRL(data: Dataset, opts: { steps?: number; batch?: number; temperature?: number; seed?: number; learningRate?: number; onStep?: (s: { step: number; steps: number; reward: number; ms: number }) => void } = {}) {
     this.trained();
     this.noGen();
     const d = this.requireSeq(data, '강화학습');
@@ -695,6 +700,7 @@ export class TransformerModel extends TfModel {
       const r = outs.map((o) => (o.correct ? 1 : 0));
       const mean = r.reduce((a: number, b: number) => a + b, 0) / r.length;
       history.push({ step: st + 1, reward: mean });
+      opts.onStep?.({ step: st + 1, steps, reward: mean, ms: performance.now() - t0 });
       const adv = r.map((x) => x - mean);
       if (adv.every((a) => a === 0)) continue;
       const seqs = outs.map((o) => ({ w: [...o.prompt, ...o.tokens], from: o.prompt.length }));
