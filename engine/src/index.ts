@@ -39,3 +39,11 @@ export {
   type Metrics,
   type BlockCheck,
 } from './eval/challenge';
+export { CNNModel, YoloModel, getTf } from './models/cnn';
+export { RecurrentModel } from './models/recurrent';
+export { generateShapes, generateDetection, generatePatches, shiftPixels, splitAny, pixelsFromJSON, SHAPE_NAMES, PATCH_NAMES } from './data/pixels';
+export { textToSequences, generateSequenceTask, concatSequences, encode, decode, END, type SequenceDataset } from './data/sequence';
+export { iou, nms, area, fromCenter, toPixels, fromPixels, clip, matchDetections } from './detect/boxes';
+export { scanWindows, type PixelImage } from './detect/scan';
+export { configureYolox, detectYolox, preloadYolox, COCO_KO, type YoloxOptions } from './detect/yolox';
+export * from './models/pretrained';

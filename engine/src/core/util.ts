@@ -1,6 +1,8 @@
 import { EngineError } from './errors';
 import type { Dataset, ImageDataset, ImageInput, TabularDataset } from '../types';
 
+const KIND_NAME: Record<string, string> = { sequence: '순서(글자) 데이터', pixels: '그림 데이터', image: '사진 데이터' };
+
 export const sleep0 = () => new Promise<void>((r) => setTimeout(r, 0));
 
 export function isImageDataset(d: Dataset): d is ImageDataset {
@@ -14,6 +16,8 @@ export function isImageInput(x: unknown): x is ImageInput {
 export function requireTable(d: Dataset | undefined, who: string): TabularDataset {
   if (!d) throw new EngineError('NO_DATA', `${who}: 데이터가 없어요. 데이터 블록을 먼저 연결하세요.`);
   if (isImageDataset(d)) throw new EngineError('BAD_INPUT', `${who}: 이 모델은 표 데이터만 받을 수 있어요.`);
+  if (d.kind !== 'table')
+    throw new EngineError('BAD_INPUT', `${who}: 이 모델은 표 데이터만 받을 수 있어요. (지금 데이터: ${KIND_NAME[(d as { kind: string }).kind] ?? (d as { kind: string }).kind})`);
   if (!d.rows?.length) throw new EngineError('NO_DATA', `${who}: 데이터에 행이 하나도 없어요.`);
   return d;
 }

@@ -12,6 +12,14 @@ import { TreeModel } from './models/tree';
 import { LinearModel } from './models/linear';
 import { MLPModel } from './models/mlp';
 import { TransferModel } from './models/transfer';
+import { CNNModel, YoloModel } from './models/cnn';
+import { RecurrentModel } from './models/recurrent';
+import { pretrainedModel } from './models/pretrained';
+import { generateDetection, generatePatches, generateShapes, pixelsFromJSON, shiftPixels, splitAny } from './data/pixels';
+import { concatSequences, generateSequenceTask, textToSequences } from './data/sequence';
+import { iou, nms } from './detect/boxes';
+import { scanWindows } from './detect/scan';
+import { configureYolox, detectYolox, type YoloxOptions } from './detect/yolox';
 import type { MLEngine, ModelConfig, ModelHandle, ModelType } from './types';
 
 export interface EngineOptions {
@@ -21,6 +29,8 @@ export interface EngineOptions {
   samplesBaseUrl?: string;
   /** MobileNet 모델 위치 (교실 오프라인용 자체 호스팅 권장) */
   mobilenet?: MobileNetOptions;
+  /** YOLOX-nano 모델·ONNX Runtime wasm 위치 (T7) */
+  yolox?: YoloxOptions;
 }
 
 export function createModel(type: ModelType, config: ModelConfig = {}): ModelHandle {
@@ -41,6 +51,13 @@ export function createModel(type: ModelType, config: ModelConfig = {}): ModelHan
       return new KMeansModel(config);
     case 'logistic':
       return new LogisticModel(config);
+    case 'cnn':
+      return new CNNModel(config);
+    case 'yolo':
+      return new YoloModel(config);
+    case 'rnn':
+    case 'lstm':
+      return new RecurrentModel(type, config);
     default:
       throw new EngineError('UNKNOWN_MODEL', `'${type}' 모델은 아직 없어요.`);
   }
@@ -50,8 +67,9 @@ export function createModel(type: ModelType, config: ModelConfig = {}): ModelHan
 export function createEngine(opts: EngineOptions = {}): MLEngine {
   const loader = opts.sampleLoader ?? fetchSampleLoader(opts.samplesBaseUrl ?? '/content/high/datasets');
   if (opts.mobilenet) configureMobileNet(opts.mobilenet);
+  if (opts.yolox) configureYolox(opts.yolox);
   return {
-    name: 'ml-engine 0.2',
+    name: 'ml-engine 0.4',
     async loadSample(name) {
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
@@ -91,8 +109,44 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     async featureStats(ds) {
       return featureStats(ds);
     },
+    // ----- v0.4 모델 역사 트랙 -----
+    async generatePixels(kind, o) {
+      if (kind === 'patches') return generatePatches(o);
+      if (kind !== 'shapes') throw new EngineError('BAD_CONFIG', `'${kind}' 그림 생성기는 없어요.`);
+      return generateShapes(o);
+    },
+    async generateDetection(o) {
+      return generateDetection(o);
+    },
+    async loadPixels(name) {
+      return pixelsFromJSON(await loader(name), name);
+    },
+    async textToSequences(text, o) {
+      return textToSequences(text, o);
+    },
+    async generateSequenceTask(kind, o) {
+      return generateSequenceTask(kind, o);
+    },
+    async concatSequences(ds, name) {
+      return concatSequences(ds, name);
+    },
+    async splitAny(ds, ratio, seed) {
+      return splitAny(ds, ratio, seed);
+    },
+    async shiftPixels(ds, px, seed) {
+      return shiftPixels(ds, px, seed);
+    },
+    iou,
+    nms,
+    scanWindows: (model, image, o) => scanWindows(model, image, o),
+    async detect(image, o) {
+      return detectYolox(image, o);
+    },
     async createModel(type, config) {
       return createModel(type, config);
+    },
+    async pretrained(name) {
+      return pretrainedModel(name);
     },
   };
 }

@@ -48,8 +48,8 @@ export function exposeEngine(opts: EngineOptions = {}, port: Port = self as unkn
       }
       const args = req.args.map(deref);
       if (req.op === 'engine') {
-        if (req.method === 'createModel') {
-          const m = await engine.createModel(args[0] as any, args[1] as any);
+        if (req.method === 'createModel' || req.method === 'pretrained') {
+          const m = req.method === 'pretrained' ? await engine.pretrained(args[0] as any) : await engine.createModel(args[0] as any, args[1] as any);
           const h = nextHandle++;
           models.set(h, m);
           post({ id: req.id, ok: true, value: { handle: h, type: m.type, config: m.config } });

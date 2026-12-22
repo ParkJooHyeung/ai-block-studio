@@ -8,10 +8,10 @@ import { Network } from './network';
 const ACTS = ['relu', 'tanh', 'sigmoid', 'linear'];
 export const MLP_DEFAULTS = { learningRate: 0.03, batchSize: 32, optimizer: 'adam' as const, l2: 0, seed: 42 };
 
-export function validateLayers(layers: LayerSpec[] | undefined, who = '층') {
+export function validateLayers(layers: LayerSpec[] | undefined, who = '층', max = 8) {
   if (layers === undefined) return;
-  if (!Array.isArray(layers) || layers.length > 8)
-    throw new EngineError('BAD_CONFIG', `${who}은 최대 8개까지 쌓을 수 있어요.`);
+  if (!Array.isArray(layers) || layers.length > max)
+    throw new EngineError('BAD_CONFIG', `${who}은 최대 ${max}개까지 쌓을 수 있어요.`);
   layers.forEach((l, i) => {
     needNumber(l?.units, `${i + 1}번째 층의 뉴런 수`, 1, 128, true);
     if (l?.units === undefined) throw new EngineError('BAD_CONFIG', `${i + 1}번째 층의 뉴런 수를 정하세요.`);
@@ -36,15 +36,16 @@ export class MLPModel extends BaseModel {
   readonly type = 'mlp' as const;
   private net?: Network;
   private data?: TabularDataset;
+  private gradHistory: number[][] = [];
 
   protected validate(c: ModelConfig) {
-    validateLayers(c.layers);
+    validateLayers(c.layers, '층', 24);
     validateTraining(c);
     if (c.loss === 'mse') throw new EngineError('BAD_CONFIG', '지금 신경망은 분류는 교차 엔트로피, 회귀는 mse 를 자동으로 써요. loss 는 비워 두세요.');
   }
 
   protected structuralChange(a: ModelConfig, b: ModelConfig) {
-    return JSON.stringify(a.layers ?? null) !== JSON.stringify(b.layers ?? null) || a.seed !== b.seed;
+    return JSON.stringify(a.layers ?? null) !== JSON.stringify(b.layers ?? null) || a.seed !== b.seed || !!a.shortcut !== !!b.shortcut;
   }
 
   get task() {
@@ -54,6 +55,7 @@ export class MLPModel extends BaseModel {
   reset() {
     this.net = undefined;
     this.epoch = 0;
+    this.gradHistory = [];
   }
 
   private build(d: TabularDataset): Network {
@@ -71,6 +73,7 @@ export class MLPModel extends BaseModel {
       hidden.map((l) => l.activation),
       d.task === 'classification' ? 'softmax' : 'linear',
       this.config.seed ?? MLP_DEFAULTS.seed,
+      !!this.config.shortcut,
     );
     return this.net;
   }
@@ -89,6 +92,7 @@ export class MLPModel extends BaseModel {
       l2: this.config.l2 ?? MLP_DEFAULTS.l2,
     });
     this.epoch++;
+    this.gradHistory.push(net.epochGradNorms.slice());
     const tr = net.loss(X, Y);
     const info: StepInfo = { epoch: this.epoch, loss: tr.loss };
     if (tr.accuracy !== undefined) info.accuracy = tr.accuracy;
@@ -144,6 +148,13 @@ export class MLPModel extends BaseModel {
     out.weights = net.weights();
     out.biases = net.biases();
     out.classNames = this.data?.classNames;
+    // 층 이름: 은닉1..N, 출력. 지름길이 붙은 층은 '(+지름길)'
+    const names = net.W.map((_, l) => (l === net.layers - 1 ? '출력' : `은닉${l + 1}${net.skips(l) ? '(+지름길)' : ''}`));
+    if (this.gradHistory.length) {
+      out.gradNorms = net.epochGradNorms.map((norm, l) => ({ layer: names[l], norm }));
+      out.gradHistory = this.gradHistory.map((g) => g.slice());
+    }
+    if (net.firstGradNorms) out.firstGradNorms = net.firstGradNorms.map((norm, l) => ({ layer: names[l], norm }));
     if (req.activationsFor) {
       checkDim(req.activationsFor, net.sizes[0], '뉴런 출력 보기');
       out.activations = net.forward(req.activationsFor).map((a) => Array.from(a));

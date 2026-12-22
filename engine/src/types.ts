@@ -40,7 +40,33 @@ export interface ImageDataset {
   classes: { name: string; samples: ImageInput[] }[];
 }
 
-export type Dataset = TabularDataset | ImageDataset;
+export type Dataset = TabularDataset | ImageDataset | SequenceDataset | PixelDataset;
+
+/** v0.4: 순서 데이터 (T9, T10) */
+export type { SequenceDataset } from './data/sequence';
+import type { SequenceDataset } from './data/sequence';
+
+/** v0.4: 상자. 0~1 정규화 좌표, (x, y) = 왼쪽 위 */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  cls: number;
+  score?: number;
+  label?: string;
+}
+
+/** v0.4: 작은 이미지 묶음 (T1, T3, T7 직접 학습). 픽셀 0~1, [h][w][c] 행 우선을 1차원으로 */
+export interface PixelDataset {
+  kind: 'pixels';
+  name: string;
+  width: number;
+  height: number;
+  channels: 1 | 3;
+  classNames: string[];
+  rows: { x: Float32Array | number[]; y: number; boxes?: Box[] }[];
+}
 
 export type SampleName = 'fruit' | 'study' | (string & {});
 /** 확장: 'moons' */
@@ -59,7 +85,7 @@ export interface FeatureStat {
 
 // ---------- 모델 ----------
 
-export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic';
+export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic' | 'cnn' | 'yolo' | 'rnn' | 'lstm';
 /** 확장: 'linear'(활성화 없음) */
 export type Activation = 'relu' | 'tanh' | 'sigmoid' | 'linear';
 
@@ -73,6 +99,8 @@ export interface ModelConfig {
   k?: number;
   /** mlp: 은닉층 목록 (출력층은 데이터의 클래스 수로 엔진이 정한다) */
   layers?: LayerSpec[];
+  /** v0.4 mlp(T3): 크기가 같은 은닉층 사이에 지름길(잔차 연결)을 붙인다. (v0.4 부터 mlp 은닉층은 최대 24개) */
+  shortcut?: boolean;
   /** mlp: L2 정규화 계수 (0 이면 없음) */
   l2?: number;
   learningRate?: number;
@@ -103,6 +131,12 @@ export interface ModelConfig {
   halfStep?: boolean;
   /** 확장(logistic): 이 확률 이상이면 클래스 1 (기본 0.5) */
   threshold?: number;
+  /** v0.4 cnn, yolo: 층 블록 (출력층은 엔진이 붙인다) */
+  blocks?: LayerBlock[];
+  /** v0.4 yolo: 격자 크기 S (기본 4) */
+  grid?: number;
+  /** v0.4 rnn, lstm: 은닉 크기 (기본 32) */
+  hidden?: number;
 }
 
 export interface StepInfo {
@@ -159,6 +193,14 @@ export interface InspectRequest {
   activationsFor?: number[];
   /** 확장(knn): 이 점의 이웃 K개 */
   neighborsFor?: number[];
+  /** v0.4 cnn: 이 이미지(픽셀 배열)의 층별 특징맵 */
+  featureMapsFor?: number[] | Float32Array;
+  /** v0.4 yolo: 이 이미지의 격자 칸별 예측 */
+  gridFor?: number[] | Float32Array;
+  /** v0.4 rnn·lstm: 이 순서(글자 번호 또는 문자열)의 시간별 은닉 상태 */
+  statesFor?: number[] | string;
+  /** v0.4 rnn·lstm: statesFor 와 함께, 기울기 크기를 잴 정답 (없으면 모델이 고른 답) */
+  labelFor?: number;
 }
 
 export interface Inspection {
@@ -204,7 +246,42 @@ export interface Inspection {
   centroidPath?: number[][][];
   /** 확장(kmeans): 다음에 할 반 걸음 */
   phase?: 'assign' | 'update';
+  /** v0.4 cnn·yolo: 층 요약 */
+  /** name = 영문 층 이름(conv1, res2_a ...), label = 화면용 한국어 이름 */
+  layers?: { name: string; label?: string; kind: string; outputShape: number[]; params: number }[];
+  totalParams?: number;
+  /** v0.4 cnn: featureMaps[층].maps[채널] = h×w (conv·pool·residual 층, 채널 최대 16개) */
+  featureMaps?: { layer: string; maps: number[][][] }[];
+  /** v0.4 cnn: 첫 합성곱 층 필터 [필터][h][w] (첫 입력 채널) */
+  filters?: number[][][];
+  /** v0.4 cnn: 마지막 step 의 층별 기울기 크기 (L2 노름), gradHistory[에폭][층] */
+  gradNorms?: { layer: string; norm: number }[];
+  gradHistory?: number[][];
+  /** v0.4 mlp·cnn: 학습 첫 배치(가중치 갱신 전)의 층별 기울기 노름. T3 "첫 층 기울기" 카드용 */
+  firstGradNorms?: { layer: string; norm: number }[];
+  /** v0.4 yolo: cells[iy][ix] (iy=0 이 위) */
+  cells?: { obj: number; cls: number; probs: number[]; box: Box }[][];
+  /** v0.4 rnn·lstm: states[t] = 은닉 벡터, memory[t] = LSTM 기억 셀 */
+  states?: number[][];
+  memory?: number[][];
+  /** v0.4 lstm: gates[t] */
+  gates?: { input: number[]; forget: number[]; output: number[] }[];
+  /** v0.4 rnn·lstm: statesFor 마지막 다음 토큰(또는 클래스) 확률 */
+  nextProbs?: number[];
+  vocab?: string[];
+  /** v0.4 rnn·lstm: gradThroughTime[t] = t 시점 입력에 닿는 기울기 크기 ‖∂L/∂z_t‖ (마지막 시점 손실 기준). 시간을 거슬러 갈수록 줄어드는 정도 */
+  gradThroughTime?: number[];
 }
+
+/** v0.4 층 블록 (N16). 블록 하나 = 원소 하나 */
+export type LayerBlock =
+  | { kind: 'conv'; filters: number; kernel: number; activation?: 'relu' | 'tanh' | 'sigmoid' | 'linear'; stride?: number }
+  | { kind: 'pool'; size: number; mode?: 'max' | 'avg' }
+  | { kind: 'flatten' }
+  | { kind: 'dense'; units: number; activation?: 'relu' | 'tanh' | 'sigmoid' | 'linear' }
+  | { kind: 'dropout'; rate: number }
+  /** 잔차 블록: conv-conv (+ 지름길). shortcut=false 면 같은 모양의 평범한 망. repeat 로 [N]개 쌓기 */
+  | { kind: 'residual'; filters: number; kernel?: number; shortcut: boolean; repeat?: number };
 
 export interface TreeNode {
   feature?: number;
@@ -234,6 +311,12 @@ export interface ModelHandle {
   dispose(): void;
   /** 확장: 학습 상태를 처음으로 (처음부터 버튼) */
   reset?(): void;
+  /** v0.4 yolo: 그림 → 상자. nms: false 면 정리 전 */
+  /** v0.4 cnn: 여러 그림을 한 번에 예측 (창 훑기가 씀) */
+  predictMany?(xs: (number[] | Float32Array | ImageInput)[]): Promise<Prediction[]>;
+  detect?(image: number[] | Float32Array | ImageInput, opts?: { score?: number; iou?: number; nms?: boolean }): Promise<Box[]>;
+  /** v0.4 rnn·lstm('next'): 시작 글자에 이어 n 글자 만들기 */
+  generate?(prompt: string, n: number, opts?: { temperature?: number; seed?: number; stopAtEnd?: boolean }): Promise<string>;
 }
 
 export interface MLEngine {
@@ -258,6 +341,26 @@ export interface MLEngine {
   /** 두 특징의 곱을 새 특징 'a×b' 로 더하기 */
   addProductFeature(ds: TabularDataset, a: string, b: string): Promise<TabularDataset>;
   featureStats?(ds: TabularDataset): Promise<FeatureStat[]> | FeatureStat[];
+  // ----- v0.4 모델 역사 트랙 (화면 쪽에서는 선택) -----
+  /** 'shapes' = 도형 분류(T1·T3), 'patches' = 배경 포함 4종 조각(T5 창 분류기) */
+  generatePixels(kind: 'shapes' | 'patches', opts: { n: number; size?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
+  generateDetection(opts: { n: number; size?: number; maxObjects?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
+  loadPixels(name: string): Promise<PixelDataset>;
+  textToSequences(text: string | string[], opts?: { window?: number; name?: string }): Promise<SequenceDataset>;
+  generateSequenceTask(kind: 'remember_first' | 'brackets', opts: { n: number; length: number; seed?: number; easy?: boolean }): Promise<SequenceDataset>;
+  concatSequences(ds: SequenceDataset[], name?: string): Promise<SequenceDataset>;
+  splitAny<T extends PixelDataset | SequenceDataset>(ds: T, ratio: number, seed?: number): Promise<{ train: T; test: T }>;
+  shiftPixels(ds: PixelDataset, px: number, seed?: number): Promise<PixelDataset>;
+  iou(a: Box, b: Box): number;
+  nms(boxes: Box[], opts?: { iou?: number; score?: number; perClass?: boolean; maxBoxes?: number }): Box[];
+  scanWindows(
+    model: Pick<ModelHandle, 'predict'>,
+    image: ImageInput | { x: Float32Array | number[]; width: number; height: number; channels: 1 | 3 },
+    opts: { window: number; stride: number; targetClass: number; score?: number },
+  ): Promise<{ boxes: Box[]; heat: number[][]; checked: number; ms: number }>;
+  detect(image: ImageInput, opts?: { score?: number; iou?: number; maxBoxes?: number; nms?: boolean }): Promise<{ boxes: Box[]; ms: number; candidates: number }>;
   subsample(ds: TabularDataset, ratio: number, seed?: number): Promise<TabularDataset>;
   createModel(type: ModelType, config: ModelConfig): Promise<ModelHandle>;
+  /** v0.4 미리 학습된 모델. 'shape_classifier' = T5 도형 조각 분류기(20×20, 배경·동그라미·네모·세모). 처음 부를 때 엔진이 합성 조각으로 몇 초 학습하고 기억해 둔다 */
+  pretrained(name: 'shape_classifier'): Promise<ModelHandle>;
 }

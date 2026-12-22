@@ -1,7 +1,7 @@
 name: 엔진 테스트
 on:
   pull_request:
-    paths: ['engine/**', 'public/content/**', '.github/workflows/engine-test.yml']
+    paths: ['engine/**', 'public/content/**', 'public/models/**', '.github/workflows/engine-test.yml']
   push:
     branches: [main]
     paths: ['engine/**', 'public/content/**']
