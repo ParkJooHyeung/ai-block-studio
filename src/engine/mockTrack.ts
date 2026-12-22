@@ -285,6 +285,7 @@ class ConvNetModel implements ModelHandle {
   /** 그림: [h, w, c], 표: [특징 수] */
   private shape?: number[];
   private classes = 0;
+  private classNamesList: string[] = [];
   constructor(cfg: ModelConfig) { this.config = { ...cfg }; }
   configure(p: Partial<ModelConfig>) { this.config = { ...this.config, ...p }; this.opt = undefined; }
 
@@ -292,6 +293,7 @@ class ConvNetModel implements ModelHandle {
     if (this.model) return;
     this.shape = ds.kind === 'pixels' ? [ds.height, ds.width, ds.channels] : [ds.features.length];
     this.classes = ds.classNames?.length ?? 2;
+    this.classNamesList = ds.classNames?.slice() ?? [];
     const input = tf.input({ shape: this.shape });
     let x: tf.SymbolicTensor = input;
     let n = 0;
@@ -456,6 +458,7 @@ class ConvNetModel implements ModelHandle {
       kind: l.getClassName(), outputShape: (l.outputShape as number[]).slice(1), params: l.countParams(),
     }));
     ins.totalParams = this.model.countParams();
+    ins.classNames = this.classNamesList;
     ins.gradNorms = this.lastGrad;
     ins.gradHistory = this.gradHistory;
     if (req.grid && this.shape?.length === 1 && this.shape[0] === 2) {

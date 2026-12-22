@@ -4,7 +4,7 @@
  */
 import { loadDigitSprite } from './spriteLoader';
 import { createTrackModel, iou, makeDigits, makeScenes, makeShapeCrops, nms, scanWindows, sequenceTask, shiftPixels, splitAny, textToSequences } from './mockTrack';
-import type {
+import type { LayerBlock,
   Dataset, EvalResult, FitOptions, GeneratorKind, ImageDataset, ImageInput, Inspection,
   InspectRequest, MLEngine, ModelConfig, ModelHandle, ModelType, Prediction, Row, SampleName,
   StepInfo, TabularDataset,
@@ -493,10 +493,21 @@ export const mockEngine: MLEngine = {
   async createModel(type: ModelType, config: ModelConfig) {
     if (type === 'knn') return makeKNN(config);
     if (type === 'linear') return makeLinear(config);
-    if (type === 'mlp') return makeMLP(config);
+    if (type === 'mlp' && config.shortcut === undefined) return makeMLP(config);
     if (type === 'tree') return makeTree(config);
     if (type === 'perceptron' || type === 'logistic') return makeLinearClassifier(type, config);
     if (type === 'kmeans') return makeKMeans(config);
+    if (type === 'mlp' && config.shortcut !== undefined) {
+      // T3 (표 데이터 + 지름길): 엔진은 mlp 에 shortcut 을 켜고, 가짜 엔진은 층 블록 신경망으로 흉내 낸다
+      const [first, ...rest] = config.layers ?? [];
+      const blocks: LayerBlock[] = first ? [{ kind: 'dense', units: first.units, activation: first.activation }] : [];
+      for (const l of rest) {
+        const last = blocks[blocks.length - 1];
+        if (last?.kind === 'residual' && last.filters === l.units) last.repeat = (last.repeat ?? 1) + 1;
+        else blocks.push({ kind: 'residual', filters: l.units, shortcut: !!config.shortcut, repeat: 1 });
+      }
+      return createTrackModel('cnn', { ...config, blocks })!;
+    }
     const t = createTrackModel(type, config);
     if (t) return t;
     return makeTransfer(config);

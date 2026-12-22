@@ -15,6 +15,8 @@ const realEngine = useMock
       samplesBaseUrl: `${BASE}content/high/datasets`,
       // 교실 오프라인을 위해 MobileNet v2 (α=1.0) 모델 파일을 앱과 같이 둔다
       mobilenet: { version: 2, alpha: 1.0, modelUrl: `${BASE}models/mobilenet_v2_1.0_224/model.json` },
+      // T7 YOLOX-nano (Apache 2.0): 모델 파일을 앱과 같이 두고, ONNX Runtime wasm 은 Vite 가 assets 에 넣는다
+      yolox: { modelUrl: `${BASE}models/yolox_nano.onnx` },
     }) as unknown as MLEngine);
 
 /**
@@ -46,6 +48,8 @@ function withFallback(real: MLEngine): MLEngine {
     generatePixels: (k, o) => (typeof real.generatePixels === 'function' ? real.generatePixels(k, o) : mockEngine.generatePixels!(k, o)),
     generateDetection: (o) => (typeof real.generateDetection === 'function' ? real.generateDetection(o) : mockEngine.generateDetection!(o)),
     async loadPixels(n) {
+      // 손글씨 숫자는 콘텐츠 담당의 스프라이트 PNG(1MB)를 화면이 직접 읽는다 (JSON 판은 10MB라 앱에 싣지 않음)
+      if (n === 'digits') return mockEngine.loadPixels!(n);
       if (typeof real.loadPixels === 'function') { try { return await real.loadPixels(n); } catch (e) { console.warn('엔진 loadPixels 실패, 가짜 데이터로', e); } }
       return mockEngine.loadPixels!(n);
     },
@@ -57,6 +61,7 @@ function withFallback(real: MLEngine): MLEngine {
     nms: (b, o) => (typeof real.nms === 'function' ? real.nms(b, o) : mockEngine.nms!(b, o)),
     scanWindows: (m, i, o) => (typeof real.scanWindows === 'function' ? real.scanWindows(m, i, o) : mockEngine.scanWindows!(m, i, o)),
     detect: typeof real.detect === 'function' ? (i, o) => real.detect!(i, o) : undefined,
+    pretrained: typeof real.pretrained === 'function' ? (n) => real.pretrained!(n) : undefined,
     async createModel(type, config) {
       try { return await real.createModel(type, config); } catch (e) { if (unsupported(e)) return mockEngine.createModel(type, config); throw e; }
     },

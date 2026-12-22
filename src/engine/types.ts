@@ -153,6 +153,8 @@ export interface ModelConfig {
   hidden?: number;
   /** v0.4 미니배치 크기 */
   batchSize?: number;
+  /** v0.4 mlp: 크기가 같은 은닉층 사이에 지름길 (T3) */
+  shortcut?: boolean;
   /** 재현용 시드 */
   seed?: number;
 }
@@ -280,7 +282,8 @@ export interface Inspection {
   k?: number;
   neighbors?: { x: number[]; y: number; distance: number }[];
   /** v0.4 cnn·yolo: 층 요약 */
-  layers?: { name: string; kind: string; outputShape: number[]; params: number }[];
+  /** name = 영문 층 이름(conv1, res2_a ...), label = 화면용 한국어 이름 */
+  layers?: { name: string; label?: string; kind: string; outputShape: number[]; params: number }[];
   totalParams?: number;
   /** v0.4 cnn: featureMaps[층][채널] = h×w 2차원 배열 (conv·pool 층만, 채널은 최대 16개) */
   featureMaps?: { layer: string; maps: number[][][] }[];
@@ -289,6 +292,8 @@ export interface Inspection {
   /** v0.4 cnn: 최근 step 의 층별 기울기 크기 (L2 노름). gradHistory[에폭][층] */
   gradNorms?: { layer: string; norm: number }[];
   gradHistory?: number[][];
+  /** v0.4 첫 에폭의 층별 기울기 크기 */
+  firstGradNorms?: { layer: string; norm: number }[];
   /** v0.4 yolo: cells[iy][ix] = { obj, cls, box } */
   cells?: { obj: number; cls: number; box: Box }[][];
   /** v0.4 rnn·lstm: states[t] = 은닉 벡터 */
@@ -316,7 +321,9 @@ export interface ModelHandle {
   reset?(): void;
   /** v0.4 yolo: 이미지 → 상자 (NMS 후). [화면 추가] nms:false 면 점수 기준만 넘은 상자를 정리 없이 */
   detect?(image: number[] | Float32Array, opts?: { score?: number; iou?: number; nms?: boolean }): Promise<Box[]>;
-  /** v0.4 rnn·lstm(task 'next'): 시작 글자로 n 글자 만들기 */
+  /** v0.4 cnn: 여러 장 한 번에 예측 */
+  predictMany?(images: ImageInput[]): Promise<Prediction[]>;
+  /** v0.4 rnn·lstm(task 'next'): 시작 글자로 n 글자 만들기 (엔진은 이어 쓴 부분만 돌려준다) */
   generate?(prompt: string, n: number, opts?: { temperature?: number; seed?: number }): Promise<string>;
 }
 
@@ -363,6 +370,8 @@ export interface MLEngine {
   nms?(boxes: Box[], opts?: { iou?: number; score?: number; perClass?: boolean }): Box[];
   /** T5: 분류 모델로 창을 옮겨 가며 훑기. targetClass 의 확률을 점수로. [화면 추가] checked = 분류기를 부른 횟수 */
   scanWindows?(model: ModelHandle, image: ImageInput | PixelRow, opts: { window: number; stride: number; targetClass: number; score?: number }): Promise<{ boxes: Box[]; heat: number[][]; ms: number; checked?: number }>;
+  /** v0.4 미리 학습된 모델 (shape_classifier: 20×20 조각 → 배경·동그라미·네모·세모) */
+  pretrained?(name: 'shape_classifier'): Promise<ModelHandle>;
   /** 사전학습 YOLOX-nano 로 탐지 (T7 ①). 처음 부를 때 모델(약 3.7MB) + ONNX Runtime(wasm) 을 내려받는다 */
   detect?(image: ImageInput, opts?: { score?: number; iou?: number; maxBoxes?: number }): Promise<{ boxes: Box[]; ms: number }>;
 }

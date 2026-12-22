@@ -52,13 +52,16 @@ export function PixelGallery({ p }: { p: NonNullable<TrackResult['pixels']> }) {
   );
 }
 
+/** 엔진에 따라 원문이 문자열 또는 문장 배열 */
+export const textLines = (t: unknown): string[] => (Array.isArray(t) ? t.map(String) : String(t ?? '').split('\n'));
+
 export function SequencePreview({ ds }: { ds: SequenceDataset }) {
   const show = (toks: number[]) => toks.filter((t) => t > 0).map((t) => ds.vocab[t]).join('');
   return (
     <div>
       <p className="small"><b>{ds.name}</b> · {ds.task === 'next' ? `학습 조각 ${ds.sequences.length}개 · 글자 ${ds.vocab.length - 1}종` : `${ds.sequences.length}개 · 정답 ${ds.classNames?.join(' / ')}`}</p>
       {ds.task === 'next' && ds.text ? (
-        <pre className="code small">{ds.text.split('\n').slice(0, 12).join('\n')}</pre>
+        <pre className="code small">{textLines(ds.text).slice(0, 12).join('\n')}</pre>
       ) : (
         <table className="data"><thead><tr><th>#</th><th>순서</th><th>정답</th></tr></thead>
           <tbody>{ds.sequences.slice(0, 15).map((s, i) => <tr key={i}><td className="muted">{i + 1}</td><td><code>{show(s)}</code></td><td>{ds.classNames?.[ds.labels?.[i] ?? 0]}</td></tr>)}</tbody>
@@ -75,7 +78,7 @@ export function LayerTable({ t }: { t: NonNullable<TrackResult['layerTable']> })
       <figcaption>층 요약 {t.title && `· ${t.title}`} · 파라미터 {t.total?.toLocaleString()}개</figcaption>
       <table className="data small">
         <thead><tr><th>층</th><th>출력 모양</th><th>파라미터</th></tr></thead>
-        <tbody>{t.layers.map((l, i) => <tr key={i}><td>{l.name}</td><td><code>{l.outputShape.join('×')}</code></td><td>{l.params.toLocaleString()}</td></tr>)}</tbody>
+        <tbody>{t.layers.map((l, i) => <tr key={i}><td>{l.label ?? l.name}</td><td><code>{l.outputShape.join('×')}</code></td><td>{l.params.toLocaleString()}</td></tr>)}</tbody>
       </table>
     </figure>
   );
@@ -112,7 +115,7 @@ export function MistakesView({ m }: { m: NonNullable<TrackResult['mistakes']> })
       <figcaption>틀린 그림 {m.total}장 중 {m.items.length}장</figcaption>
       {m.items.length ? (
         <div className="gallery">{m.items.map((it, i) => (
-          <div key={i} className="g-item"><Gray data={m.ds.rows[it.index].x} w={m.ds.width} h={m.ds.height} scale={2} range={[0, 1]} /><span>{m.ds.classNames[it.y]} → <b className="bad">{m.ds.classNames[it.predicted]}</b></span></div>
+          <div key={i} className="g-item"><Gray data={m.ds.rows[it.index].x} w={m.ds.width} h={m.ds.height} scale={2} range={[0, 1]} /><span>{m.ds.classNames[it.y]} → <b className="bad">{m.ds.classNames[it.predicted] ?? '?'}</b></span></div>
         ))}</div>
       ) : <p className="muted small">틀린 그림이 없어요!</p>}
     </figure>

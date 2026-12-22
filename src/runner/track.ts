@@ -249,8 +249,17 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
         if (tb.task !== 'classification') h.fail(s, '이 신경망 블록은 분류 데이터에 써요.');
         const blocks = compileLayers(inner, h);
         if (blocks.some((b) => b.kind === 'conv' || b.kind === 'pool')) h.fail(s, '합성곱·풀링 층은 그림 데이터에서 써요. 표 데이터에는 층 추가와 잔차 블록을 써 보세요.');
-        h.setModel(await e.createModel('cnn', { blocks, seed: h.seed }));
-        t.netLabel = describeNet(blocks, true);
+        // 표 데이터: 잔차 블록 하나 = 지름길이 붙은 은닉층 하나 (엔진 mlp 의 shortcut)
+        const layers: { units: number; activation: 'relu' | 'tanh' | 'sigmoid' }[] = [];
+        let act: 'relu' | 'tanh' | 'sigmoid' = 'tanh', shortcut = false;
+        for (const b of blocks) {
+          if (b.kind === 'dense') { act = (b.activation === 'linear' ? 'relu' : b.activation) ?? 'relu'; layers.push({ units: b.units, activation: act }); }
+          if (b.kind === 'residual') { shortcut ||= b.shortcut; for (let i = 0; i < (b.repeat ?? 1); i++) layers.push({ units: b.filters, activation: act }); }
+        }
+        if (layers.length > 24) h.fail(s, `은닉층이 ${layers.length}개예요. 이 도구에서는 24개까지 쌓을 수 있어요.`);
+        const res = blocks.filter((b) => b.kind === 'residual').reduce((n, b) => n + ((b as { repeat?: number }).repeat ?? 1), 0);
+        h.setModel(await e.createModel('mlp', { layers, shortcut, seed: h.seed }));
+        t.netLabel = `${res ? (shortcut ? '지름길 켬' : '지름길 끔') + ' · ' : ''}은닉층 ${layers.length}개`;
         return true;
       }
       if (px.data.rows[0]?.boxes && px.data.rows[0].y < 0) h.fail(s, '도형 장면은 탐지용 데이터예요. YOLO 탐지 모델 블록을 써 보세요.');
@@ -284,7 +293,13 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
         h.preview(s.id, `✔ 준비됨 · ${Math.round(r.ms)}ms`);
         return true;
       }
-      // 도형 분류기: 처음 한 번만 학습
+      // 도형 분류기: 엔진에 있으면 엔진 것, 없으면 처음 한 번만 학습
+      if (typeof e.pretrained === 'function') {
+        h.preview(s.id, '도형 분류기 준비 중… (처음 한 번만)');
+        h.setModel(await e.pretrained('shape_classifier'));
+        h.preview(s.id, '✔ 배경·동그라미·네모·세모');
+        return true;
+      }
       if (!shapeClassifier || shapeClassifier.engine !== e.name) {
         h.preview(s.id, '도형 분류기 준비 중…');
         const ds = await e.generatePixels!('shapes', { n: 1600, size: 16, seed: 21 });
@@ -307,13 +322,16 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
       if (win > src.width) h.fail(s, `창 크기는 사진 크기(${src.width})보다 작아야 해요.`);
       const images = src.rows.slice(0, 24);
       const classes = src.classNames.length;
+      // 분류기의 클래스 번호 ↔ 장면의 물체 번호 (이름으로 맞춘다. 배경은 빼고)
+      const cn = (await m.inspect()).classNames ?? [];
+      const target = (c: number) => { const k = cn.indexOf(src.classNames[c]); return k >= 0 ? k : cn.length > classes && cn[0] === '배경' ? c + 1 : c; };
       const det: DetState = { images, boxes: [], heat: [], stage: [], classNames: src.classNames, width: src.width, height: src.height, checked: 0, ms: 0 };
       for (const img of images) {
         const all: Box[] = [];
         let heat: number[][] | undefined;
         for (let c = 0; c < classes; c++) {
-          const r = await e.scanWindows!(m, img, { window: win, stride, targetClass: c, score: 0.2 });
-          all.push(...r.boxes);
+          const r = await e.scanWindows!(m, img, { window: win, stride, targetClass: target(c), score: 0.2 });
+          all.push(...r.boxes.map((b) => ({ ...b, cls: c })));
           heat = heat ? heat.map((row, i) => row.map((v, j) => Math.max(v, r.heat[i]?.[j] ?? 0))) : r.heat;
           det.ms! += r.ms;
           if (c === 0) det.checked! += r.checked ?? r.heat.flat().length;
@@ -409,7 +427,9 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
       if (typeof m.generate !== 'function' || t.sq?.data.task !== 'next') h.fail(s, "글자 만들기는 '짧은 한국어 문장'으로 학습한 순환 모델에서 써요.");
       const prompt = String(a.START ?? '');
       const temp = Number(a.TEMP);
-      const text = await m.generate!(prompt, Number(a.N), { temperature: temp, seed: h.seed });
+      const out = await m.generate!(prompt, Number(a.N), { temperature: temp, seed: h.seed });
+      // 엔진은 이어 쓴 부분만, 가짜 엔진은 시작 글자까지 돌려준다
+      const text = out.startsWith(prompt) ? out : prompt + out;
       const cell = m.type.toUpperCase();
       h.panel((p) => ({ ...p, generated: [...((p.generated as TrackResult['generated']) ?? []), { prompt, text, temp, cell }].slice(-6), focus: 'chart' }));
       return true;
@@ -423,7 +443,7 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
       const src = sq.test ?? sq.data;
       let toks: number[];
       if (src.task === 'next') {
-        const first = (src.text ?? '').split('\n')[0] || '';
+        const first = (Array.isArray(src.text) ? String(src.text[0] ?? '') : String(src.text ?? '').split('\n')[0]) || '';
         const idx = new Map(src.vocab.map((c, i) => [c, i]));
         toks = [...first].slice(0, 24).map((c) => idx.get(c) ?? 0).filter((x) => x > 0);
       } else toks = src.sequences[0].filter((x) => x > 0).slice(-30);
@@ -442,6 +462,8 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
       const row = src.rows[0];
       const ins = await m.inspect({ featureMapsFor: row.x });
       if (!ins.featureMaps?.length) h.fail(s, '합성곱 층이 없으면 특징 맵이 없어요. 신경망 안에 합성곱 층을 넣어 보세요.');
+      const fl = new Map((ins.layers ?? []).map((l) => [l.name, l.label ?? l.name]));
+      ins.featureMaps = ins.featureMaps!.map((f) => ({ ...f, layer: fl.get(f.layer) ?? f.layer }));
       const pr = await m.predict(row.x as number[]);
       h.panel((p) => ({ ...p, featureMaps: { input: Array.from(row.x), width: src.width, height: src.height, maps: ins.featureMaps!, truth: src.classNames[row.y] ?? '', pred: src.classNames[pr.value] }, layerTable: ins.layers ? { layers: ins.layers, total: ins.totalParams, title: t.netLabel ?? '' } : p.layerTable, focus: 'chart' }));
       return true;
@@ -457,15 +479,22 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
       const m = need(h, s, h.getModel(), '먼저 신경망을 학습해야 해요.');
       if (!t.px) h.fail(s, '틀린 그림은 그림 데이터에서 볼 수 있어요.');
       const { r, ds } = await evalSet(h, t, m);
-      h.panel((p) => ({ ...p, mistakes: { ds: ds as PixelDataset, items: r.mistakeIndices ?? [], total: Math.round((1 - (r.accuracy ?? 1)) * r.count) }, focus: 'chart' }));
+      const pds = ds as PixelDataset;
+      // 엔진은 번호 배열, 가짜 엔진은 {index, y, predicted}
+      const raw = (r.mistakeIndices ?? []) as unknown[];
+      const items = raw.slice(0, 24).map((v) => (typeof v === 'number'
+        ? { index: v, y: pds.rows[v]?.y ?? -1, predicted: (r.mistakes as { index?: number; predicted: number }[] | undefined)?.find((q) => q.index === v)?.predicted ?? -1 }
+        : v as { index: number; y: number; predicted: number })).filter((it) => pds.rows[it.index]);
+      h.panel((p) => ({ ...p, mistakes: { ds: pds, items, total: Math.round((1 - (r.accuracy ?? 1)) * r.count) }, focus: 'chart' }));
       return true;
     }
     case 'vis_grad_norms': {
       const m = need(h, s, h.getModel(), '먼저 신경망을 학습해야 해요.');
       const ins = await m.inspect();
-      const norms = ins.gradNorms ?? [];
+      const lab = new Map((ins.layers ?? []).map((l) => [l.name, l.label ?? l.name]));
+      const norms = (ins.gradNorms ?? []).map((g) => ({ ...g, layer: lab.get(g.layer) ?? g.layer }));
       if (!norms.length) {
-        if (m.type !== 'cnn') h.fail(s, '층별 기울기 크기는 신경망 만들기 블록(층을 쌓은 신경망)에서 볼 수 있어요.');
+        if (m.type !== 'cnn' && m.type !== 'mlp') h.fail(s, '층별 기울기 크기는 신경망 만들기 블록(층을 쌓은 신경망)에서 볼 수 있어요.');
         t.gradPending = s.id;
         h.preview(s.id, '학습이 끝나면 그려요');
         return true;

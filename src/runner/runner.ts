@@ -144,7 +144,7 @@ export class Runner {
       Object.assign(m, await trackMetrics(ctx, model, ctx.lastFit));
     } else if (model && model.type !== 'transfer') {
       Object.assign(m, ctx.trackMetrics);
-      if (model.type === 'cnn') {
+      if (model.type === 'cnn' || model.type === 'mlp') {
         try { const ins = await model.inspect(); if (ins.totalParams !== undefined) m.params = ins.totalParams; if (ins.gradNorms?.length && m.firstGradNorm === undefined) m.firstGradNorm = ins.gradNorms[0].norm; } catch { /* 학습 전 */ }
       }
       try {
