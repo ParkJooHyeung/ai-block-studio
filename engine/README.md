@@ -136,7 +136,9 @@ const metrics = collectMetrics({ history /* onStep 으로 받은 StepInfo 전부
 const r = gradeChallenge({ id: 'H4-c1', goals: [{ metric: 'stepsToLoss', threshold: 40, op: '<=', value: 30 }] }, metrics);
 // r.passed, r.results[i].message = '✔ 손실을 40 아래로 30걸음 안에 (지금 12)'
 ```
-metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valLoss`, `minValLoss`, `valLossRise`(마지막 검증 손실 − 최소), `steps`, `stepsToLoss`(threshold 필요), `blocks`, `diverged`(0/1).
+metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valLoss`, `minValLoss`, `valLossRise`(마지막 검증 손실 − 최소), `steps`, `stepsToLoss`(threshold 필요), `blocks`, `diverged`(0/1), `inertia`(`modelType: 'kmeans'` 일 때 마지막 손실, 또는 kmeans `evaluate` 결과를 `train` 으로).
+카드의 `constraints.requireBlocks`/`forbidBlocks` 는 `collectMetrics({ blockTypes })` 로 실행한 블록 종류를 넘기면 함께 확인해 `result.blocks` 에 담는다 (안 넘기면 빈 배열).
+콘텐츠 도전 카드 20장 사본은 `test/fixtures/activities/` 에 있고, H4-c1·H7-c1·H10-c1·H15-c1 은 실제 학습으로 통과/실패를 확인한다.
 잴 수 없는 지표(예: 테스트 평가 블록이 없음)는 `actual: null`, 실패, 그리고 무엇을 넣으면 되는지 한국어 힌트가 붙는다.
 
 ## 오류
@@ -156,7 +158,7 @@ Worker 클라이언트에서는 `configure()` 가 동기 계약이라 검사 오
 - `EvalResult.precision`·`recall` (두 클래스), kmeans `evaluate` 의 `clusterSizes`·`inertia`
 
 ## 테스트 (Q1)
-`cd engine && npm ci && npm test` — 116개. 앱이 배포하는 `public/content/high/datasets/` 와 콘텐츠 쪽 기준값 사본 `test/fixtures/*.json` 을 읽어 비교한다 (`DATASETS_DIR` 로 위치 변경). PR 마다 GitHub Actions 가 돌린다.
+`cd engine && npm ci && npm test` — 122개. 앱이 배포하는 `public/content/high/datasets/` 와 콘텐츠 쪽 기준값 사본 `test/fixtures/*.json` 을 읽어 비교한다 (`DATASETS_DIR` 로 위치 변경). PR 마다 GitHub Actions 가 돌린다.
 최소제곱 해, 경사하강 18가지 (학습률×걸음 수, 발산 여부 포함), 과일 KNN 10가지, 역전파 수치 미분 검사, XOR, 나선, 과적합+L2, 전이학습(가짜 추출기), Worker 왕복, CSV 엣지 케이스.
 
 ## 확인 상태와 남은 일

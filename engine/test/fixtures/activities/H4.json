@@ -1,0 +1,358 @@
+{
+  "id": "H4",
+  "level": "high",
+  "unit": 2,
+  "tier": "basic",
+  "title": "손실의 산 내려가기",
+  "minutes": 50,
+  "summary": "공부 시간으로 점수를 예측하는 직선 모델을 경사하강법으로 한 걸음씩 학습시키며, 손실·기울기·학습률의 뜻을 손실 등고선 위의 이동 경로로 확인한다.",
+  "goals": [
+    "평균제곱오차(MSE) 손실이 무엇을 재는지 식과 말로 설명할 수 있다.",
+    "경사하강법이 기울기의 반대 방향으로 가중치를 고친다는 것을 설명할 수 있다.",
+    "학습률이 너무 작을 때와 너무 클 때의 손실 곡선 모양을 구분할 수 있다."
+  ],
+  "concepts": [
+    "linear_regression",
+    "loss",
+    "mse",
+    "gradient",
+    "gradient_descent",
+    "learning_rate",
+    "epoch"
+  ],
+  "dataset": "study_score",
+  "engine": {
+    "type": "linear",
+    "config": {
+      "init": {
+        "w": 0,
+        "b": 0
+      },
+      "loss": "mse",
+      "optimizer": "gd_fullbatch",
+      "normalizeFeatures": false
+    }
+  },
+  "explanation": {
+    "title": "눈을 가리고 산을 내려가는 방법",
+    "body": [
+      "직선 모델은 ŷ = w·x + b 로 점수를 예측한다. x는 하루 공부 시간, ŷ는 예측 점수, w는 기울기(한 시간 더 공부할 때 오르는 점수), b는 절편(공부를 안 해도 받는 기본 점수)이다.",
+      "예측이 얼마나 틀렸는지를 하나의 숫자로 나타낸 것이 손실(loss)이다. 오늘은 평균제곱오차(MSE)를 쓴다. 학생마다 (예측 − 실제)를 제곱해 모두 더하고 학생 수로 나눈다. 제곱하기 때문에 크게 틀린 예측일수록 벌점이 훨씬 커진다.",
+      "w와 b를 가로·세로축으로 놓고 각 위치의 손실을 높이로 생각하면 그릇 모양의 '손실 지형'이 생긴다. 학습이란 이 지형에서 가장 낮은 곳을 찾는 일이다.",
+      "눈을 가린 채 산을 내려간다면 발밑의 경사를 느끼고 내리막 쪽으로 한 걸음 옮기면 된다. 수학에서 이 '경사'가 기울기(gradient), 곧 손실을 w와 b로 각각 미분한 값이다. 기울기의 반대 방향으로 조금씩 움직이는 방법이 경사하강법(gradient descent)이다.",
+      "한 걸음의 크기를 정하는 값이 학습률(learning rate, η)이다. 너무 작으면 바닥까지 한참 걸리고, 너무 크면 골짜기를 건너뛰어 반대편 비탈로 튕겨 나가며 손실이 오히려 커진다.",
+      "식 읽기: 손실은 오차 제곱의 평균. 한 걸음마다 w와 b를 '학습률 × 기울기'만큼 반대 방향으로 고친다. ∂L/∂w = (2/n)Σ(오차·x), ∂L/∂b = (2/n)Σ오차."
+    ],
+    "formula": "L(w,b) = \\frac{1}{n}\\sum_{i=1}^{n}(w x_i + b - y_i)^2, \\quad w \\leftarrow w - \\eta\\,\\frac{\\partial L}{\\partial w}, \\quad b \\leftarrow b - \\eta\\,\\frac{\\partial L}{\\partial b}"
+  },
+  "toolbox": [
+    "data_sample",
+    "model_linear",
+    "train_config",
+    "train_step",
+    "vis_fit_line",
+    "vis_contour",
+    "vis_loss_curve",
+    "vis_say",
+    "flow_repeat"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_sample",
+      "fields": {
+        "NAME": "study"
+      }
+    },
+    {
+      "type": "model_linear"
+    },
+    {
+      "type": "train_config",
+      "fields": {
+        "LOSS": "mse",
+        "LR": 0.05
+      }
+    },
+    {
+      "type": "vis_fit_line"
+    },
+    {
+      "type": "flow_repeat",
+      "fields": {
+        "TIMES": 30
+      },
+      "inputs": {
+        "DO": []
+      }
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_sample",
+      "fields": {
+        "NAME": "study"
+      }
+    },
+    {
+      "type": "model_linear"
+    },
+    {
+      "type": "train_config",
+      "fields": {
+        "LOSS": "mse",
+        "LR": 0.1
+      }
+    },
+    {
+      "type": "flow_repeat",
+      "fields": {
+        "TIMES": 50
+      },
+      "inputs": {
+        "DO": [
+          {
+            "type": "train_step"
+          },
+          {
+            "type": "vis_contour"
+          }
+        ]
+      }
+    },
+    {
+      "type": "vis_fit_line"
+    },
+    {
+      "type": "vis_loss_curve"
+    },
+    {
+      "type": "vis_say",
+      "fields": {
+        "TEXT": "학습률을 0.2로 바꾸면?"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "짙은 안개 속 산꼭대기에 서 있다. 앞이 전혀 보이지 않는데 가장 낮은 골짜기까지 내려가야 한다. 발바닥으로 무엇을 느끼고, 어느 쪽으로, 얼마만큼 걸어야 할까?",
+      "minutes": 5,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "시작 블록을 그대로 실행해 보자. 처음 모델은 w = 0, b = 0이라 모든 학생을 0점으로 예측한다. 예측 직선이 점들과 얼마나 떨어져 있는지 본다.",
+      "minutes": 5,
+      "widget": null,
+      "check": {
+        "type": "ran"
+      }
+    },
+    {
+      "kind": "task",
+      "text": "'30번 반복' 블록 안에 '한 걸음 학습'과 '손실 등고선 위에 현재 위치 찍기'를 넣고, 반복 블록 다음에 '손실 곡선 그리기'를 붙여 실행한다. '한 칸 실행' 버튼으로 처음 몇 걸음을 천천히 따라가 보자.",
+      "minutes": 8,
+      "hint": "'한 걸음 학습'은 모델과 학습 설정이 있어야 끼워진다.",
+      "widget": null,
+      "check": {
+        "type": "hasBlock",
+        "block": "vis_loss_curve"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "등고선 위의 점은 어느 방향으로 움직이는가? 처음 몇 걸음과 나중 걸음의 보폭은 어떻게 다른가? 30걸음 뒤 손실은 대략 얼마인가?",
+      "minutes": 5,
+      "widget": "chart",
+      "check": null,
+      "answer": "점은 등고선에 거의 수직으로, 가파른 쪽에서 낮은 쪽으로 내려간다. 처음에는 경사가 가팔라 보폭이 크고 바닥에 가까울수록 작아진다. 학습률 0.05, 30걸음이면 손실이 약 80까지 내려가지만 아직 바닥(약 34)에는 닿지 않는다."
+    },
+    {
+      "kind": "task",
+      "text": "학습 설정의 학습률을 0.01, 0.1, 0.2로 바꿔 각각 실행하고 손실 곡선을 비교한다. 0.1일 때는 반복 횟수를 50으로 늘려 보자.",
+      "minutes": 10,
+      "widget": null,
+      "check": {
+        "type": "runs",
+        "count": 3
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "세 학습률의 손실 곡선을 '느리다 / 알맞다 / 발산한다'로 분류하고, 등고선 위 경로가 어떻게 달랐는지 설명해 보자. 학습이 끝난 w 값은 무엇을 뜻하는가?",
+      "minutes": 7,
+      "widget": "chart",
+      "check": null,
+      "answer": "0.01은 손실이 천천히 줄어 30걸음 뒤에도 약 180이다(느림). 0.1은 50걸음이면 손실이 약 36으로 거의 바닥에 닿는다(알맞음). 0.2는 점이 골짜기 양쪽을 오가며 점점 멀어지고 손실이 폭발한다(발산). 학습된 w ≈ 12.9는 '하루 한 시간 더 공부하면 점수가 약 13점 오른다'는 뜻이다."
+    },
+    {
+      "kind": "quiz",
+      "id": "H4-q1",
+      "text": "세 학생의 (실제 점수, 예측 점수)가 (50, 52), (70, 66), (80, 80)이다. 평균제곱오차(MSE)는?",
+      "choices": [
+        "2",
+        "6",
+        "20/3 ≈ 6.67",
+        "20"
+      ],
+      "answer": 2,
+      "explain": "오차는 2, −4, 0이고 제곱하면 4, 16, 0. 합 20을 3으로 나누면 약 6.67이다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H4-q2",
+      "text": "현재 ∂L/∂w = 8, 학습률 η = 0.1이다. 한 걸음 뒤 w는 어떻게 바뀌는가?",
+      "choices": [
+        "0.8만큼 커진다",
+        "0.8만큼 작아진다",
+        "8만큼 작아진다",
+        "변하지 않는다"
+      ],
+      "answer": 1,
+      "explain": "w ← w − η·∂L/∂w = w − 0.1×8 = w − 0.8. 기울기가 양수이면 w를 줄이는 쪽이 내리막이다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H4-q3",
+      "text": "손실 곡선이 처음 몇 걸음 뒤부터 위아래로 출렁이며 점점 커졌다. 가장 먼저 해 볼 일은?",
+      "choices": [
+        "반복 횟수를 늘린다",
+        "학습률을 줄인다",
+        "학습률을 늘린다",
+        "데이터를 줄인다"
+      ],
+      "answer": 1,
+      "explain": "보폭이 너무 커서 골짜기를 건너뛰고 있는 상태(발산)다. 학습률을 줄여야 한다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H4-q4",
+      "text": "MSE에서 오차를 그냥 더하지 않고 제곱해서 더하는 이유로 알맞은 것을 고르면?",
+      "choices": [
+        "계산이 빨라서",
+        "+오차와 −오차가 서로 지워지지 않게 하고, 큰 오차에 더 큰 벌점을 주려고",
+        "손실을 항상 0으로 만들려고",
+        "학습률을 정하기 위해"
+      ],
+      "answer": 1,
+      "explain": "그냥 더하면 +4와 −4가 0이 되어 '전혀 안 틀렸다'처럼 보인다. 제곱하면 모두 양수가 되고 큰 오차일수록 벌점이 커진다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H4-q5",
+      "text": "학습이 끝난 모델이 ŷ = 12.9x + 36.0 이다. 하루 2.5시간 공부하는 학생의 예측 점수는? (소수점 첫째 자리까지)",
+      "choices": [
+        "49.0점",
+        "61.8점",
+        "68.3점",
+        "74.1점"
+      ],
+      "answer": 2,
+      "explain": "12.9 × 2.5 + 36.0 = 32.25 + 36.0 = 68.25 ≈ 68.3점.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H4-c1",
+      "title": "30걸음 안에 손실 40 아래로",
+      "text": "공부 시간-점수 모델을 30걸음 안에 손실 40 아래로 내려 보자. 학습률을 잘 골라야 한다.",
+      "goals": [
+        {
+          "metric": "stepsToLoss",
+          "op": "<=",
+          "value": 30,
+          "threshold": 40
+        },
+        {
+          "metric": "diverged",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      "hint": "0.1은 조금 느리고, 0.17부터는 튕겨 나간다. 그 사이를 찾아보자.",
+      "basis": "w=b=0, MSE(1/n), 전체 배치: lr 0.1→38걸음, 0.12→31, 0.14→27, 0.15→26, 0.16→80(출렁임), 0.17 발산"
+    },
+    {
+      "id": "H4-c2",
+      "title": "바닥에 거의 닿기",
+      "text": "50걸음 안에 손실을 34.5 아래로 내려 보자. 가장 낮은 손실은 약 33.9다.",
+      "goals": [
+        {
+          "metric": "stepsToLoss",
+          "op": "<=",
+          "value": 50,
+          "threshold": 34.5
+        },
+        {
+          "metric": "diverged",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      "hint": "발산하기 직전의 학습률이 가장 빠르다.",
+      "basis": "lr 0.15: 50걸음 손실 34.08, lr 0.1: 35.77"
+    }
+  ],
+  "ethics": "이 모델로 '공부 시간이 적은 학생은 점수가 낮을 것'이라고 예측해 반을 나눈다면 어떤 문제가 생길까? 이 데이터가 말해 주지 않는 것은 무엇일까?",
+  "showCode": false,
+  "ethicsTeacherNote": "상관관계와 인과관계의 차이, 평균 추세가 개인에게 그대로 적용되지 않는다는 점, 예측이 기회를 줄이는 결정에 쓰이면 예측이 스스로 실현될 수 있다는 점을 다룬다.",
+  "solutionExpect": {
+    "finalLoss": {
+      "max": 37
+    },
+    "w": {
+      "approx": 13.9,
+      "tol": 0.3
+    },
+    "b": {
+      "approx": 33.3,
+      "tol": 0.6
+    },
+    "lossMonotonicDecrease": true,
+    "reference": "qa/engine-reference-values.json → study_score_gd.runs_from_zero (lr=0.1, steps=50: w 13.903, b 33.295, loss 35.77). 최소제곱 해 w 12.8617, b 35.9731"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "'한 걸음 학습'을 반복 밖에 둠",
+      "message": "'한 걸음 학습'이 반복 밖에 있으면 딱 한 걸음만 내려가요. 반복 블록 안으로 옮겨 보세요."
+    },
+    {
+      "pattern": "손실 곡선을 반복 안에 둠",
+      "message": "손실 곡선은 반복이 끝난 뒤 한 번만 그려도 돼요. 반복 안에 두면 매번 다시 그려서 느려집니다."
+    },
+    {
+      "pattern": "학습률 0 또는 음수",
+      "message": "학습률이 0이면 한 걸음도 움직이지 않고, 음수면 오르막으로 올라가요. 0.01~0.15 사이로 해 보세요."
+    },
+    {
+      "pattern": "발산 후 원인을 반복 횟수로 오해",
+      "message": "손실이 폭발하는 건 반복이 많아서가 아니라 한 걸음이 너무 커서예요. 학습률을 줄여 보세요."
+    }
+  ],
+  "glossary": [
+    "linear_regression",
+    "loss",
+    "mse",
+    "gradient",
+    "gradient_descent",
+    "learning_rate",
+    "divergence"
+  ]
+}

@@ -1,0 +1,343 @@
+{
+  "id": "H2",
+  "level": "high",
+  "unit": 1,
+  "tier": "basic",
+  "title": "가까운 이웃과 결정 경계",
+  "minutes": 50,
+  "summary": "K-최근접 이웃(KNN) 모델로 과일을 분류하고, 결정 경계를 그려 K 값과 특징 정규화가 예측을 어떻게 바꾸는지 관찰한다.",
+  "goals": [
+    "KNN이 새 데이터를 어떻게 예측하는지 거리와 투표로 설명할 수 있다.",
+    "결정 경계 그림을 보고 모델이 평면을 어떻게 나누는지 해석할 수 있다.",
+    "K가 너무 작거나 클 때 생기는 문제를 정확도와 경계 모양으로 설명할 수 있다.",
+    "단위가 다른 특징을 정규화해야 하는 이유를 설명할 수 있다."
+  ],
+  "concepts": [
+    "knn",
+    "distance",
+    "decision_boundary",
+    "hyperparameter",
+    "normalization",
+    "accuracy"
+  ],
+  "dataset": "fruit",
+  "engine": {
+    "type": "knn",
+    "config": {
+      "k": 3,
+      "distance": "euclidean"
+    }
+  },
+  "explanation": {
+    "title": "가장 가까운 친구들에게 물어보기",
+    "body": [
+      "KNN(K-최근접 이웃, K-Nearest Neighbors)은 가장 단순한 분류 모델 중 하나다. 새 과일이 들어오면 훈련 데이터 중 그 과일과 가장 가까운 K개를 찾고, 그 K개 중 가장 많은 과일 이름으로 예측한다. 다수결 투표인 셈이다.",
+      "'가깝다'는 산점도 위의 직선 거리(유클리드 거리)로 잰다. 특징이 무게 x₁과 당도 x₂라면 두 과일 사이의 거리는 아래 식과 같다.",
+      "평면의 모든 위치에 대해 '여기에 과일이 있다면 무엇이라고 예측할까?'를 계산해 색칠하면, 색이 바뀌는 경계선이 생긴다. 이것을 결정 경계(decision boundary)라고 한다.",
+      "K처럼 학습 전에 사람이 정해 주는 값을 하이퍼파라미터(hyperparameter)라고 한다. K = 1이면 바로 옆 점 하나만 따라가서 경계가 들쭉날쭉해지고, K가 아주 크면 멀리 있는 점까지 투표에 참여해 경계가 지나치게 뭉개진다.",
+      "무게는 100~450 사이에서 움직이고 당도는 9~16 사이에서 움직인다. 이대로 거리를 재면 무게 차이가 거리를 거의 다 차지해서 당도는 무시된다. 특징마다 평균을 빼고 표준편차로 나누는 정규화(표준화)를 하면 두 특징이 공평하게 거리 계산에 참여한다.",
+      "식 읽기: 두 점 사이 거리는 특징별 차이를 제곱해 더한 뒤 제곱근을 씌운 값. 정규화한 값 z는 원래 값에서 평균 μ를 빼고 표준편차 σ로 나눈 값."
+    ],
+    "formula": "d(a, b) = \\sqrt{(a_1 - b_1)^2 + (a_2 - b_2)^2}, \\qquad z = \\frac{x - \\mu}{\\sigma}"
+  },
+  "toolbox": [
+    "data_sample",
+    "data_features",
+    "data_normalize",
+    "data_split",
+    "model_knn",
+    "train_fit",
+    "eval_accuracy",
+    "vis_scatter",
+    "vis_boundary",
+    "vis_say",
+    "flow_repeat"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_sample",
+      "fields": {
+        "NAME": "fruit"
+      }
+    },
+    {
+      "type": "data_features",
+      "fields": {
+        "F1": "무게(g)",
+        "F2": "당도(Brix)"
+      }
+    },
+    {
+      "type": "data_split",
+      "fields": {
+        "RATIO": 80,
+        "AS": "test"
+      }
+    },
+    {
+      "type": "vis_scatter"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_sample",
+      "fields": {
+        "NAME": "fruit"
+      }
+    },
+    {
+      "type": "data_features",
+      "fields": {
+        "F1": "무게(g)",
+        "F2": "당도(Brix)"
+      }
+    },
+    {
+      "type": "data_normalize"
+    },
+    {
+      "type": "data_split",
+      "fields": {
+        "RATIO": 80,
+        "AS": "test"
+      }
+    },
+    {
+      "type": "model_knn",
+      "fields": {
+        "K": 5
+      }
+    },
+    {
+      "type": "train_fit"
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "vis_boundary"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "전학 온 친구가 어떤 동아리에 들어갈지 예측해야 한다. 취미와 성격이 가장 비슷한 친구 3명이 모두 밴드부라면, 이 친구도 밴드부일 가능성이 높지 않을까? 이 생각이 오늘 모델의 전부다.",
+      "minutes": 5,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "시작 블록에 '이웃 찾기 모델 (K = 3)', '학습하기', '테스트 데이터 정확도 보기', '결정 경계 그리기'를 순서대로 붙여 실행한다.",
+      "minutes": 8,
+      "hint": "모델 블록은 '훈련용 나누기' 블록 다음에만 붙는다. 나누지 않은 데이터로는 테스트를 할 수 없기 때문이다.",
+      "widget": null,
+      "check": {
+        "type": "hasBlock",
+        "block": "vis_boundary"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "테스트 정확도는 몇 %인가? 결정 경계는 어떤 방향의 띠 모양인가? 사과와 배의 경계가 당도 차이를 잘 반영하고 있는가?",
+      "minutes": 5,
+      "widget": "chart",
+      "check": null,
+      "answer": "정확도는 대략 80% 안팎이다. 경계가 거의 세로 띠(무게 축 방향으로만 나뉨)여서, 사과와 배를 가르는 당도 차이가 반영되지 않는다."
+    },
+    {
+      "kind": "task",
+      "text": "'특징 고르기'와 '훈련용 나누기' 사이에 '특징 크기 맞추기 (정규화)' 블록을 넣고 다시 실행한다. 정확도와 결정 경계가 어떻게 바뀌었는지 기록한다.",
+      "minutes": 7,
+      "widget": null,
+      "check": {
+        "type": "runs",
+        "count": 2
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "정규화 전과 후의 정확도를 비교하고, 경계 모양이 왜 달라졌는지 설명해 보자.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": null,
+      "answer": "정규화 후 정확도가 85~95% 정도로 오른다(나누기가 무작위라 실행마다 조금씩 다르다). 당도도 거리 계산에 공평하게 참여하게 되어 사과와 배 사이에 가로 방향(당도 축) 경계가 생긴다."
+    },
+    {
+      "kind": "task",
+      "text": "K를 1, 5, 15, 50으로 바꿔 가며 실행하고, 표에 K별 테스트 정확도와 경계 모양(들쭉날쭉/매끄러움)을 적는다.",
+      "minutes": 8,
+      "hint": "실행 기록 패널에 K별 정확도가 자동으로 쌓인다.",
+      "widget": null,
+      "check": {
+        "type": "runs",
+        "count": 3
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "K = 1일 때 경계에 작은 섬이 생기는 이유는? K = 50일 때 정확도가 떨어지는 이유는? 이 데이터에 알맞은 K는 어느 정도인가?",
+      "minutes": 7,
+      "widget": "chart",
+      "check": null,
+      "answer": "K = 1이면 잡음처럼 섞인 점 하나에도 경계가 휘어 작은 섬이 생긴다. K = 50이면 훈련 데이터 120개 중 거의 절반이 투표하므로 다른 과일 점까지 끌려와 경계가 뭉개진다. 이 데이터에서는 K = 5~15 정도가 가장 안정적이다."
+    },
+    {
+      "kind": "quiz",
+      "id": "H2-q1",
+      "text": "K = 5인 KNN에서 새 과일과 가장 가까운 5개가 사과 2개, 배 3개였다. 예측 결과는?",
+      "choices": [
+        "사과",
+        "배",
+        "귤",
+        "판단할 수 없다"
+      ],
+      "answer": 1,
+      "explain": "가장 가까운 K개 중 다수결로 정한다. 배가 3표로 가장 많다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H2-q2",
+      "text": "K = 1일 때 결정 경계에 작은 섬 모양 영역이 여러 개 생겼다. 가장 알맞은 해석은?",
+      "choices": [
+        "모델이 데이터의 큰 흐름을 잘 잡았다",
+        "모델이 훈련 데이터의 점 하나하나에 너무 예민하게 반응한다",
+        "데이터가 너무 적어서 학습이 안 되었다",
+        "정규화를 두 번 했다"
+      ],
+      "answer": 1,
+      "explain": "K = 1은 가장 가까운 점 하나만 따라가므로 다른 과일 사이에 섞인 점 하나에도 경계가 휜다. 훈련 데이터에는 잘 맞지만 새 데이터에서는 틀리기 쉽다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H2-q3",
+      "text": "무게(g)와 당도(Brix)를 정규화하지 않고 KNN을 쓰면 생기는 문제는?",
+      "choices": [
+        "당도 차이가 거리 계산을 거의 다 차지한다",
+        "무게 차이가 거리 계산을 거의 다 차지한다",
+        "거리를 계산할 수 없다",
+        "아무 문제도 없다"
+      ],
+      "answer": 1,
+      "explain": "무게 차이는 수십~수백, 당도 차이는 1~5 정도라서 제곱해 더하면 무게 쪽이 압도적으로 크다. 정규화로 두 특징의 크기를 맞춰야 한다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H2-q4",
+      "text": "정규화 후 무게 값 z = 1.0은 무엇을 뜻할까? (한 문장)",
+      "choices": [
+        "평균과 같다",
+        "평균보다 표준편차 하나만큼 크다",
+        "가장 무거운 과일이다",
+        "무게가 1g이다"
+      ],
+      "answer": 1,
+      "explain": "z = (x − μ) / σ 이므로 z = 1이면 x = μ + σ, 평균보다 표준편차 하나만큼 크다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H2-q5",
+      "text": "K처럼 학습 전에 사람이 정해 주는 값을 무엇이라고 하는가?",
+      "choices": [
+        "가중치",
+        "레이블",
+        "하이퍼파라미터",
+        "특징"
+      ],
+      "answer": 2,
+      "explain": "모델이 데이터에서 스스로 찾는 값(가중치 등)과 달리, 사람이 미리 정하는 설정값을 하이퍼파라미터라고 한다.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H2-c1",
+      "title": "블록 6개로 90% 넘기기",
+      "text": "▶ 아래 블록을 6개 이하로 써서 과일 분류 테스트 정확도 90%를 넘겨 보자.",
+      "goals": [
+        {
+          "metric": "blocks",
+          "op": "<=",
+          "value": 6
+        },
+        {
+          "metric": "testAccuracy",
+          "op": ">=",
+          "value": 0.9
+        }
+      ],
+      "hint": "'특징 고르기'를 빼면 무게·당도·지름 세 특징을 모두 쓴다. 대신 크기 맞추기는 꼭 필요하다.",
+      "basis": "불러오기·정규화·나누기·KNN·학습·정확도 6블록, 세 특징 정규화 K=3~5: 30회 분할 평균 0.958, 최소 0.867"
+    },
+    {
+      "id": "H2-c2",
+      "title": "정규화 없이 90%",
+      "text": "'특징 크기 맞추기' 블록을 쓰지 않고 테스트 정확도 90%를 넘겨 보자. 어떤 특징을 고르느냐가 열쇠다.",
+      "goals": [
+        {
+          "metric": "testAccuracy",
+          "op": ">=",
+          "value": 0.9
+        }
+      ],
+      "constraints": {
+        "forbidBlocks": [
+          "data_normalize",
+          "data_minmax"
+        ]
+      },
+      "hint": "숫자 범위가 비슷한 두 특징을 고르면 정규화가 덜 필요하다.",
+      "basis": "당도·지름, 정규화 없음, K=5: 평균 0.92, 최소 0.80"
+    }
+  ],
+  "ethics": "KNN으로 '비슷한 사람'을 찾아 대출 승인 여부를 정한다면, 어떤 특징을 거리 계산에 넣는지가 왜 중요할까? 넣으면 안 되는 특징이 있을까?",
+  "showCode": false,
+  "ethicsTeacherNote": "성별, 출신 지역처럼 개인이 바꿀 수 없고 결과와 상관없어야 하는 특징이 거리에 들어가면 차별이 그대로 예측에 옮겨진다는 점을 짚는다. 단원 4(H11)에서 숫자로 다시 확인한다.",
+  "solutionExpect": {
+    "testAccuracy": {
+      "min": 0.83
+    },
+    "reference": "qa/engine-reference-values.json → fruit_knn_accuracy_on_2_features (정규화 전 K=3 평균 0.81, 정규화 후 K=5 평균 0.93, 30회 분할 기준)"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "나누기 전에 모델",
+      "message": "모델을 만들기 전에 데이터를 훈련용과 테스트용으로 나눠야 해요."
+    },
+    {
+      "pattern": "학습 없이 결정 경계",
+      "message": "결정 경계는 학습한 모델로 그려요. '학습하기'를 먼저 넣어 주세요."
+    },
+    {
+      "pattern": "정규화를 나누기 뒤에 둠",
+      "message": "정규화는 나누기 앞이나 뒤 어디에 둬도 실행되지만, 이 도구는 훈련 데이터의 평균·표준편차로 테스트 데이터도 맞춰요. 오늘은 특징 고르기 바로 다음에 두면 됩니다."
+    },
+    {
+      "pattern": "K를 훈련 데이터 수보다 크게",
+      "message": "K는 훈련 데이터 수(지금은 120개)보다 클 수 없어요."
+    }
+  ],
+  "glossary": [
+    "knn",
+    "distance",
+    "decision_boundary",
+    "hyperparameter",
+    "normalization",
+    "accuracy"
+  ]
+}

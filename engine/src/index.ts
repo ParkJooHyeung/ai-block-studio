@@ -36,4 +36,6 @@ export {
   type GoalResult,
   type MetricName,
   type RunRecord,
+  type Metrics,
+  type BlockCheck,
 } from './eval/challenge';

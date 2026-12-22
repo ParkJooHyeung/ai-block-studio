@@ -1,0 +1,448 @@
+{
+  "id": "H7",
+  "level": "high",
+  "unit": 3,
+  "tier": "basic",
+  "title": "외우기 vs 이해하기",
+  "minutes": 50,
+  "summary": "훈련 데이터를 줄이고 신경망을 키워 일부러 과적합을 만든 뒤, 훈련·검증 손실 곡선으로 과적합을 찾아내고 L2 정규화와 데이터 늘리기로 줄여 본다.",
+  "goals": [
+    "과적합(overfitting)을 '훈련 데이터는 잘 맞히지만 새 데이터는 못 맞히는 상태'로 설명할 수 있다.",
+    "훈련 손실과 검증 손실 곡선이 벌어지는 모양을 보고 과적합을 찾을 수 있다.",
+    "L2 정규화, 데이터 늘리기, 모델 줄이기가 과적합을 줄이는 이유를 설명할 수 있다."
+  ],
+  "concepts": [
+    "overfitting",
+    "underfitting",
+    "validation_set",
+    "generalization",
+    "l2_regularization",
+    "model_capacity"
+  ],
+  "dataset": "generate:moons",
+  "engine": {
+    "type": "mlp",
+    "config": {
+      "optimizer": "adam",
+      "learningRate": 0.01,
+      "loss": "crossentropy",
+      "batchSize": 32,
+      "seed": 42
+    }
+  },
+  "explanation": {
+    "title": "시험 문제를 외운 학생과 원리를 이해한 학생",
+    "body": [
+      "기출문제의 답만 외운 학생은 같은 문제가 나오면 만점이지만, 숫자만 바뀐 새 문제는 못 푼다. 모델도 마찬가지다. 훈련 데이터의 점 하나하나, 심지어 잡음까지 외워 버리면 훈련 정확도는 100%인데 새 데이터에서는 틀린다. 이것이 과적합(overfitting)이다.",
+      "반대로 모델이 너무 단순해서 훈련 데이터조차 잘 못 맞히는 상태는 과소적합(underfitting)이라고 한다.",
+      "과적합을 찾으려면 학습에 쓰지 않은 검증(validation) 데이터의 손실을 함께 봐야 한다. 훈련 손실은 계속 내려가는데 검증 손실이 어느 순간부터 다시 올라가면, 그때부터 모델이 일반적인 규칙 대신 훈련 데이터를 외우기 시작한 것이다.",
+      "과적합은 '모델이 표현할 수 있는 것은 많은데 데이터는 적을 때' 잘 생긴다. 그래서 처방도 세 가지다. 데이터를 늘리거나, 모델을 작게 하거나, 가중치에 제약을 건다.",
+      "L2 정규화는 손실에 '가중치 제곱의 합 × λ'를 벌점으로 더한다. 가중치를 크게 만들어 점 하나에 억지로 맞추려 하면 벌점이 커지므로, 모델이 더 매끄러운 경계를 고르게 된다. λ가 너무 크면 이번에는 과소적합이 된다.",
+      "식 읽기: 전체 손실은 원래 손실(교차엔트로피)에 λ와 모든 가중치 제곱의 합을 곱한 벌점을 더한 값이다."
+    ],
+    "formula": "L_{\\text{전체}} = L_{\\text{교차엔트로피}} + \\lambda \\sum_j w_j^2"
+  },
+  "toolbox": [
+    "data_generate",
+    "data_split",
+    "data_take",
+    "model_nn",
+    "model_layer",
+    "model_l2",
+    "train_config",
+    "train_step",
+    "eval_accuracy",
+    "vis_scatter",
+    "vis_boundary",
+    "vis_loss_curve",
+    "vis_say",
+    "flow_repeat",
+    "flow_every"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_generate",
+      "fields": {
+        "KIND": "moons",
+        "N": 400,
+        "NOISE": 0.25
+      }
+    },
+    {
+      "type": "data_split",
+      "fields": {
+        "RATIO": 50,
+        "AS": "validation"
+      }
+    },
+    {
+      "type": "model_nn",
+      "inputs": {
+        "LAYERS": [
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 4,
+              "ACT": "relu"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "train_config",
+      "fields": {
+        "LOSS": "crossentropy",
+        "LR": 0.01
+      }
+    },
+    {
+      "type": "flow_repeat",
+      "fields": {
+        "TIMES": 300
+      },
+      "inputs": {
+        "DO": [
+          {
+            "type": "train_step"
+          },
+          {
+            "type": "flow_every",
+            "fields": {
+              "N": 20
+            },
+            "inputs": {
+              "DO": [
+                {
+                  "type": "vis_boundary"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "vis_loss_curve"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_generate",
+      "fields": {
+        "KIND": "moons",
+        "N": 400,
+        "NOISE": 0.25
+      }
+    },
+    {
+      "type": "data_split",
+      "fields": {
+        "RATIO": 50,
+        "AS": "validation"
+      }
+    },
+    {
+      "type": "data_take",
+      "fields": {
+        "N": 30
+      }
+    },
+    {
+      "type": "model_nn",
+      "inputs": {
+        "LAYERS": [
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 32,
+              "ACT": "relu"
+            }
+          },
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 32,
+              "ACT": "relu"
+            }
+          },
+          {
+            "type": "model_l2",
+            "fields": {
+              "L2": 0.03
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "train_config",
+      "fields": {
+        "LOSS": "crossentropy",
+        "LR": 0.01
+      }
+    },
+    {
+      "type": "flow_repeat",
+      "fields": {
+        "TIMES": 300
+      },
+      "inputs": {
+        "DO": [
+          {
+            "type": "train_step"
+          },
+          {
+            "type": "flow_every",
+            "fields": {
+              "N": 20
+            },
+            "inputs": {
+              "DO": [
+                {
+                  "type": "vis_boundary"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "vis_loss_curve"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "minutes": 5,
+      "widget": null,
+      "check": null,
+      "text": "시험 전날 기출문제 30개의 답을 모두 외운 친구와, 문제 10개를 풀며 원리를 이해한 친구가 있다. 기출과 똑같은 시험이면 누가 유리할까? 숫자가 바뀐 새 문제라면?"
+    },
+    {
+      "kind": "task",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "ran"
+      },
+      "text": "시작 블록을 그대로 실행한다. 데이터 절반은 훈련용, 절반은 검증용이다. 작은 신경망(뉴런 4개)의 훈련·검증 손실 곡선이 어떻게 생겼는지 본다."
+    },
+    {
+      "kind": "task",
+      "minutes": 8,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "data_take"
+      },
+      "hint": "'훈련 데이터 [ ]개만 쓰기'는 나누기 블록 다음에 둔다. 검증 데이터는 그대로 남는다.",
+      "text": "과적합을 일부러 만들어 보자. 나누기 다음에 '훈련 데이터 [30]개만 쓰기'를 넣고, 층을 '뉴런 32개 ReLU' 두 개로 바꿔 실행한다."
+    },
+    {
+      "kind": "observe",
+      "minutes": 7,
+      "widget": "chart",
+      "check": null,
+      "text": "훈련 손실과 검증 손실은 각각 어떻게 움직이는가? 검증 손실이 가장 낮았던 때는 몇 번째 걸음쯤인가? 결정 경계는 점 30개를 어떻게 감싸고 있는가?",
+      "answer": "훈련 손실은 거의 0까지 내려가고 훈련 정확도는 100%가 된다. 검증 손실은 처음 10~20걸음 동안 내려가다가 다시 올라가 처음보다 커진다. 결정 경계가 훈련 점 하나하나를 감싸려고 구불구불하게 휘어 있다. 전형적인 과적합이다."
+    },
+    {
+      "kind": "task",
+      "minutes": 7,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "model_l2"
+      },
+      "hint": "'L2 정규화' 블록도 '신경망 만들기' 안쪽에 넣는다.",
+      "text": "'신경망 만들기' 안에 'L2 정규화 [0.03]'을 넣고 다시 실행한다. 0, 0.01, 0.03, 0.3으로 바꿔 가며 검증 손실을 비교해 본다."
+    },
+    {
+      "kind": "observe",
+      "minutes": 5,
+      "widget": "chart",
+      "check": null,
+      "text": "L2 세기에 따라 결정 경계와 두 곡선 사이의 간격이 어떻게 바뀌었는가? 0.3처럼 너무 크면 어떤 일이 생기는가?",
+      "answer": "L2를 넣으면 경계가 매끄러워지고 검증 손실이 다시 올라가지 않아 두 곡선이 가까워진다. 0.3처럼 너무 크면 가중치가 지나치게 눌려 경계가 거의 직선이 되고 훈련 손실도 높아진다(과소적합)."
+    },
+    {
+      "kind": "task",
+      "minutes": 4,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 2
+      },
+      "text": "L2를 0으로 돌려놓고 이번에는 '훈련 데이터 [200]개만 쓰기'로 데이터를 늘려 실행한다. 데이터만 늘려도 과적합이 줄어드는가?"
+    },
+    {
+      "kind": "observe",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "text": "과적합을 줄이는 방법 세 가지를 오늘 실험 결과와 함께 정리해 보자.",
+      "answer": "(1) 데이터 늘리기: 외울 수 없을 만큼 예시가 많아지면 일반적인 규칙을 배운다. (2) 모델 줄이기: 뉴런 4개 모델은 외울 능력이 부족해 검증 손실이 덜 올라간다. (3) L2 정규화: 큰 가중치에 벌점을 줘서 매끄러운 경계를 고르게 한다."
+    },
+    {
+      "kind": "quiz",
+      "id": "H7-q1",
+      "text": "훈련 정확도 100%, 검증 정확도 70%인 모델의 상태로 가장 알맞은 것은?",
+      "choices": [
+        "과소적합",
+        "과적합",
+        "잘 일반화됨",
+        "학습이 시작되지 않음"
+      ],
+      "answer": 1,
+      "explain": "훈련 데이터는 완벽히 맞히는데 새 데이터에서는 크게 떨어지므로 훈련 데이터를 외운 과적합 상태다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H7-q2",
+      "text": "손실 곡선에서 과적합이 시작된 지점으로 볼 수 있는 곳은?",
+      "choices": [
+        "훈련 손실이 처음 내려가기 시작한 곳",
+        "검증 손실이 가장 낮았다가 다시 올라가기 시작한 곳",
+        "두 손실이 모두 높은 곳",
+        "학습이 끝난 마지막 걸음"
+      ],
+      "answer": 1,
+      "explain": "검증 손실이 최저점을 지나 오르기 시작하면, 그때부터 모델이 새 데이터에 도움이 안 되는 훈련 데이터의 세부(잡음)까지 외우고 있다는 뜻이다. 이 지점에서 멈추는 것을 조기 종료라고 한다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H7-q3",
+      "text": "L2 정규화 세기 λ를 너무 크게 하면 생기는 일은?",
+      "choices": [
+        "과적합이 더 심해진다",
+        "가중치가 지나치게 작아져 과소적합이 된다",
+        "학습 속도만 빨라진다",
+        "검증 데이터가 훈련 데이터로 바뀐다"
+      ],
+      "answer": 1,
+      "explain": "벌점이 너무 크면 모델이 가중치를 거의 0으로 만드는 쪽을 택해 훈련 데이터조차 잘 못 맞힌다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H7-q4",
+      "text": "과적합을 줄이는 방법으로 알맞지 않은 것은?",
+      "choices": [
+        "훈련 데이터를 더 모은다",
+        "뉴런 수를 줄인다",
+        "L2 정규화를 넣는다",
+        "검증 데이터를 훈련에 같이 써서 검증 점수를 올린다"
+      ],
+      "answer": 3,
+      "explain": "검증 데이터를 학습에 쓰면 검증 점수는 오르지만 더 이상 '처음 보는 데이터'가 아니므로 과적합을 잴 수 없게 된다. 실력을 키운 것이 아니라 시험지를 미리 본 셈이다.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H7-c1",
+      "title": "다시 오르지 않는 검증 손실",
+      "text": "훈련 데이터를 30개만 쓰면서도, 검증 손실이 최저점보다 0.1 넘게 다시 오르지 않게 만들어 보자.",
+      "goals": [
+        {
+          "metric": "valLossRise",
+          "op": "<=",
+          "value": 0.1
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "data_take",
+          "data_split"
+        ]
+      },
+      "hint": "L2 정규화, 작은 모델, 반복 횟수 줄이기 중 무엇이든 좋다.",
+      "basis": "32-32 + L2 0.03: 최종 0.35, 최저 0.32 (상승 0.03). L2 없음: 상승 약 1.2"
+    },
+    {
+      "id": "H7-c2",
+      "title": "L2 없이 과적합 막기",
+      "text": "L2 정규화 블록을 쓰지 않고 같은 목표(검증 손실 상승 0.1 이하)를 달성해 보자.",
+      "goals": [
+        {
+          "metric": "valLossRise",
+          "op": "<=",
+          "value": 0.1
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "data_take",
+          "data_split"
+        ],
+        "forbidBlocks": [
+          "model_l2"
+        ]
+      },
+      "hint": "검증 손실이 가장 낮았던 걸음 수 근처에서 학습을 멈추면? 아니면 뉴런을 줄이면?",
+      "basis": "반복을 15~20걸음으로 줄이면(조기 종료) 상승 거의 0. 뉴런 4개: 최종 0.57, 최저 0.33으로 이 목표는 어려움"
+    }
+  ],
+  "ethics": "어떤 회사가 지원자 30명의 자료만으로 채용 AI를 학습시켜 '훈련 정확도 100%'라고 홍보한다. 이 숫자를 믿어도 될까? 과적합된 AI가 사람을 평가하면 누가 피해를 볼까?",
+  "showCode": false,
+  "ethicsTeacherNote": "적은 데이터에 과적합된 모델은 훈련 데이터에 우연히 있던 특징(출신 학교, 취미 등)을 규칙으로 착각해 새 지원자를 부당하게 평가할 수 있다. 성능 주장을 볼 때 '무엇으로 평가했는가(검증·테스트 데이터인가)'를 묻는 습관을 강조한다.",
+  "solutionExpect": {
+    "finalValLoss": {
+      "max": 0.6
+    },
+    "withoutL2": {
+      "finalValLoss": {
+        "min": 0.9
+      },
+      "trainAccuracy": 1.0
+    },
+    "reference": "numpy 시뮬레이션(반달 400점 잡음 0.18, 훈련 30개, Adam lr 0.01, 300에폭): 32-32 L2 없음 → 훈련 손실 0.00, 검증 손실 1.53(최저 0.32 @ 약 11에폭). L2 0.03 → 검증 손실 0.35. 은닉 4개 → 검증 손실 0.57. 기준 데이터: datasets/moons_noisy_400.json"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "나누기 없이 실행",
+      "message": "검증 손실을 보려면 '훈련용 [ ]%, 나머지는 [검증]으로 나누기'가 있어야 해요."
+    },
+    {
+      "pattern": "'개만 쓰기'를 나누기 앞에 둠",
+      "message": "'훈련 데이터 [ ]개만 쓰기'는 나누기 다음에 둬야 검증 데이터가 줄지 않아요."
+    },
+    {
+      "pattern": "나머지를 '테스트'로 둠",
+      "message": "오늘은 학습 중에 곡선을 같이 볼 검증 데이터가 필요해요. 나머지를 '검증'으로 바꿔 주세요."
+    },
+    {
+      "pattern": "L2 블록을 신경망 밖에 둠",
+      "message": "'L2 정규화'는 '신경망 만들기' 안쪽에 넣어야 해요."
+    }
+  ],
+  "glossary": [
+    "overfitting",
+    "underfitting",
+    "validation_set",
+    "generalization",
+    "l2_regularization",
+    "model_capacity",
+    "early_stopping"
+  ]
+}
