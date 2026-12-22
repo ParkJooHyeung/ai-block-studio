@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ALL_TITLES, getActivity, isUnlocked, TIER_NAMES, trackUnlocked, UNIT_NAMES, type Tier } from '../activities';
+import { PROBLEMS, solvedKey } from '../problems';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 
 const TIERS: Tier[] = ['basic', 'advanced', 'challenge'];
@@ -41,6 +42,11 @@ export function Home() {
         <b>🕰 모델 역사 트랙</b>
         <span className="small">LeNet · ResNet · YOLO · RNN · LSTM … 신경망이 발전해 온 순서대로, 앞 모델이 막힌 문제를 새 아이디어 하나로 풀어 봐요.</span>
         <span className="small muted">{trackUnlocked(completed) || teacher ? '연표 열기 →' : '🔒 H5 퍼셉트론과 H6 신경망 놀이터를 마치면 열려요 (연표는 볼 수 있어요) →'}</span>
+      </a>
+      <a className="track-banner pb-banner" href="#problems">
+        <b>📝 문제 은행</b>
+        <span className="small">조립·객관식·계산 문제 {PROBLEMS.length}개. 활동에서 배운 것을 다시 풀며 확인해요.</span>
+        <span className="small muted">{PROBLEMS.filter((p) => record.challenges[solvedKey(p.id)]).length}개 풀었어요 · 문제 열기 →</span>
       </a>
       <div className="stage-map" role="table" aria-label="단원별 단계 지도">
         <div className="sm-row sm-head" role="row">

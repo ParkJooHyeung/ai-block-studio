@@ -1,352 +1,369 @@
 {
-  "id": "T5",
-  "level": "high",
-  "unit": 3,
-  "tier": "advanced",
-  "track": "history",
-  "branch": "detection",
-  "model": "슬라이딩 윈도우",
-  "year": 2001,
-  "prerequisites": [
-    "H5",
-    "H6"
+ "id": "T5",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "branch": "detection",
+ "model": "슬라이딩 윈도우",
+ "year": 2001,
+ "prerequisites": [
+  "H5",
+  "H6"
+ ],
+ "history": {
+  "before": "분류 모델은 '이 사진은 원이다'라고 사진 전체에 이름표 하나만 붙인다. 원이 어디에 몇 개 있는지는 알려 주지 않는다.",
+  "idea": "작은 창을 사진 위에서 조금씩 옮기며 창마다 분류기에 물어본다. 찾은 상자가 정답과 얼마나 겹치는지는 IoU로 잰다.",
+  "after": "2001년 비올라-존스 얼굴 검출기가 이 방식으로 카메라에서 얼굴을 실시간으로 찾았다. 하지만 창 수가 많아 느려서, 후보만 뽑는 R-CNN(2014)과 한 번에 보는 YOLO(2015)가 나왔다.",
+  "people": "폴 비올라, 마이클 존스 (2001, 얼굴 검출)"
+ },
+ "title": "창 훑기와 IoU: 물체는 어디에 있나",
+ "minutes": 53,
+ "summary": "도형 조각 분류기를 창으로 삼아 64×64 도형 장면을 훑어 원·네모·세모의 위치를 찾고, 창 크기와 간격이 정확도와 계산량을 어떻게 바꾸는지, 찾은 상자를 IoU로 어떻게 채점하는지 익힌다.",
+ "goals": [
+  "분류(무엇)와 탐지(무엇이 어디에)의 차이를 설명할 수 있다.",
+  "창 크기와 간격에 따라 확인하는 창의 개수를 계산할 수 있다.",
+  "IoU(겹친 넓이 ÷ 합친 넓이)를 계산하고, 탐지 정답 판정에 쓰는 이유를 설명할 수 있다.",
+  "신뢰도 기준과 겹친 상자 정리(NMS)가 왜 필요한지 설명할 수 있다."
+ ],
+ "concepts": [
+  "object_detection",
+  "bounding_box",
+  "sliding_window",
+  "stride",
+  "iou",
+  "confidence_score",
+  "nms"
+ ],
+ "dataset": "shapes",
+ "engine": {
+  "type": "detector",
+  "config": {
+   "method": "sliding_window",
+   "classifier": "shape_classifier"
+  }
+ },
+ "explanation": {
+  "title": "작은 창으로 사진 구석구석 물어보기",
+  "body": [
+   "분류는 '무엇인가'에, 탐지(object detection)는 '무엇이 어디에 있는가'에 답한다. 위치는 물체를 감싸는 상자(bounding box)의 왼쪽 위 좌표와 너비·높이 [x, y, w, h]로 나타낸다.",
+   "가장 단순한 탐지 방법은 창 훑기(sliding window)다. 정해진 크기의 창을 사진 왼쪽 위에 놓고 분류기에 '이 창 안에 무엇이 있니?'라고 묻는다. 그다음 창을 간격(stride)만큼 옮겨 또 묻는다. 사진 전체를 훑으면, 높은 확률로 도형이 있다고 답한 창들이 탐지 결과가 된다.",
+   "64×64 사진을 20×20 창으로 훑을 때 간격이 10이면 가로·세로 각각 5곳, 모두 25개 창을 확인한다. 간격을 2로 줄이면 23 × 23 = 529개다. 간격이 촘촘할수록 위치는 정확해지지만 계산이 크게 늘어난다. 물체 크기가 제각각이면 창 크기도 여러 개로 훑어야 해서 더 늘어난다.",
+   "찾은 상자가 정답 상자와 얼마나 잘 맞는지는 IoU(Intersection over Union)로 잰다. 두 상자가 겹친 넓이를 두 상자를 합친 넓이로 나눈 값으로, 완전히 같으면 1, 전혀 안 겹치면 0이다. 보통 IoU가 0.5 이상이면 '맞게 찾았다'고 본다.",
+   "창을 촘촘히 훑으면 도형 하나 주변의 여러 창이 모두 '여기 있다'고 답해 상자가 겹겹이 생긴다. 그래서 확률(신뢰도)이 낮은 상자를 버리고, 많이 겹치는 상자들 중 신뢰도가 가장 높은 하나만 남기는 겹친 상자 정리(NMS, non-maximum suppression)를 한다.",
+   "식 읽기: IoU는 두 상자 A와 B의 교집합 넓이를 합집합 넓이로 나눈 값이다. 합집합 넓이는 A 넓이 + B 넓이 − 교집합 넓이다."
   ],
-  "history": {
-    "before": "분류 모델은 '이 사진은 원이다'라고 사진 전체에 이름표 하나만 붙인다. 원이 어디에 몇 개 있는지는 알려 주지 않는다.",
-    "idea": "작은 창을 사진 위에서 조금씩 옮기며 창마다 분류기에 물어본다. 찾은 상자가 정답과 얼마나 겹치는지는 IoU로 잰다.",
-    "after": "2001년 비올라-존스 얼굴 검출기가 이 방식으로 카메라에서 얼굴을 실시간으로 찾았다. 하지만 창 수가 많아 느려서, 후보만 뽑는 R-CNN(2014)과 한 번에 보는 YOLO(2015)가 나왔다.",
-    "people": "폴 비올라, 마이클 존스 (2001, 얼굴 검출)"
+  "formula": "\\mathrm{IoU}(A,B) = \\frac{|A \\cap B|}{|A \\cup B|} = \\frac{|A \\cap B|}{|A| + |B| - |A \\cap B|}"
+ },
+ "toolbox": [
+  "data_sample",
+  "model_pretrained",
+  "detect_slide",
+  "detect_conf",
+  "detect_nms",
+  "eval_iou",
+  "eval_detect",
+  "vis_boxes",
+  "vis_grid",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
   },
-  "title": "창 훑기와 IoU: 물체는 어디에 있나",
-  "minutes": 50,
-  "summary": "도형 조각 분류기를 창으로 삼아 64×64 도형 장면을 훑어 원·네모·세모의 위치를 찾고, 창 크기와 간격이 정확도와 계산량을 어떻게 바꾸는지, 찾은 상자를 IoU로 어떻게 채점하는지 익힌다.",
-  "goals": [
-    "분류(무엇)와 탐지(무엇이 어디에)의 차이를 설명할 수 있다.",
-    "창 크기와 간격에 따라 확인하는 창의 개수를 계산할 수 있다.",
-    "IoU(겹친 넓이 ÷ 합친 넓이)를 계산하고, 탐지 정답 판정에 쓰는 이유를 설명할 수 있다.",
-    "신뢰도 기준과 겹친 상자 정리(NMS)가 왜 필요한지 설명할 수 있다."
-  ],
-  "concepts": [
-    "object_detection",
-    "bounding_box",
-    "sliding_window",
-    "stride",
-    "iou",
-    "confidence_score",
-    "nms"
-  ],
-  "dataset": "shapes",
-  "engine": {
-    "type": "detector",
-    "config": {
-      "method": "sliding_window",
-      "classifier": "shape_classifier"
-    }
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shapes"
+   }
   },
-  "explanation": {
-    "title": "작은 창으로 사진 구석구석 물어보기",
-    "body": [
-      "분류는 '무엇인가'에, 탐지(object detection)는 '무엇이 어디에 있는가'에 답한다. 위치는 물체를 감싸는 상자(bounding box)의 왼쪽 위 좌표와 너비·높이 [x, y, w, h]로 나타낸다.",
-      "가장 단순한 탐지 방법은 창 훑기(sliding window)다. 정해진 크기의 창을 사진 왼쪽 위에 놓고 분류기에 '이 창 안에 무엇이 있니?'라고 묻는다. 그다음 창을 간격(stride)만큼 옮겨 또 묻는다. 사진 전체를 훑으면, 높은 확률로 도형이 있다고 답한 창들이 탐지 결과가 된다.",
-      "64×64 사진을 20×20 창으로 훑을 때 간격이 10이면 가로·세로 각각 5곳, 모두 25개 창을 확인한다. 간격을 2로 줄이면 23 × 23 = 529개다. 간격이 촘촘할수록 위치는 정확해지지만 계산이 크게 늘어난다. 물체 크기가 제각각이면 창 크기도 여러 개로 훑어야 해서 더 늘어난다.",
-      "찾은 상자가 정답 상자와 얼마나 잘 맞는지는 IoU(Intersection over Union)로 잰다. 두 상자가 겹친 넓이를 두 상자를 합친 넓이로 나눈 값으로, 완전히 같으면 1, 전혀 안 겹치면 0이다. 보통 IoU가 0.5 이상이면 '맞게 찾았다'고 본다.",
-      "창을 촘촘히 훑으면 도형 하나 주변의 여러 창이 모두 '여기 있다'고 답해 상자가 겹겹이 생긴다. 그래서 확률(신뢰도)이 낮은 상자를 버리고, 많이 겹치는 상자들 중 신뢰도가 가장 높은 하나만 남기는 겹친 상자 정리(NMS, non-maximum suppression)를 한다.",
-      "식 읽기: IoU는 두 상자 A와 B의 교집합 넓이를 합집합 넓이로 나눈 값이다. 합집합 넓이는 A 넓이 + B 넓이 − 교집합 넓이다."
-    ],
-    "formula": "\\mathrm{IoU}(A,B) = \\frac{|A \\cap B|}{|A \\cup B|} = \\frac{|A \\cap B|}{|A| + |B| - |A \\cap B|}"
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "shape_classifier"
+   }
   },
-  "toolbox": [
-    "data_sample",
-    "model_pretrained",
-    "detect_slide",
-    "detect_conf",
-    "detect_nms",
-    "eval_iou",
-    "eval_detect",
-    "vis_boxes",
-    "vis_grid",
-    "vis_say"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "shapes"
-      }
-    },
-    {
-      "type": "model_pretrained",
-      "fields": {
-        "NAME": "shape_classifier"
-      }
-    },
-    {
-      "type": "vis_boxes"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "shapes"
-      }
-    },
-    {
-      "type": "model_pretrained",
-      "fields": {
-        "NAME": "shape_classifier"
-      }
-    },
-    {
-      "type": "detect_slide",
-      "fields": {
-        "WIN": 20,
-        "STRIDE": 4
-      }
-    },
-    {
-      "type": "detect_conf",
-      "fields": {
-        "CONF": 0.7
-      }
-    },
-    {
-      "type": "detect_nms",
-      "fields": {
-        "IOU": 0.3
-      }
-    },
-    {
-      "type": "vis_boxes"
-    },
-    {
-      "type": "eval_iou"
-    },
-    {
-      "type": "eval_detect"
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "'이 사진에 고양이가 있다'와 '고양이가 사진 왼쪽 아래 소파 위에 있다'는 무엇이 다른가? 자율주행차에게는 어느 쪽이 필요할까?",
-      "minutes": 4,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "시작 블록을 실행해 시험 사진 6장과 정답 상자(점선)를 본다. 도형 조각 분류기는 20×20 조각을 보고 '배경·원·네모·세모'를 고르도록 미리 학습되어 있다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "ran"
-      }
-    },
-    {
-      "kind": "task",
-      "text": "'창 [20] 크기, 간격 [10]으로 훑기'를 붙이고 '상자 그리기'를 다시 실행한다. 결과 패널의 '확인한 창 수'와 '걸린 시간'을 적는다.",
-      "minutes": 6,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "detect_slide"
-      },
-      "hint": "훑기 블록은 정리 전 후보 상자를 모두 만든다. 아직 거르지 않았으니 지저분한 것이 정상이다."
-    },
-    {
-      "kind": "observe",
-      "text": "도형 주변에 상자가 몇 개씩 생겼나? 도형이 창 가장자리에 걸친 경우는 어떻게 되었나?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "간격 10이면 창이 25개뿐이라, 도형이 창 두세 개에 반씩 걸치면 어느 창도 확신하지 못해 놓치거나 상자가 어긋난다. 같은 도형에 상자가 두세 개 겹치기도 한다."
-    },
-    {
-      "kind": "task",
-      "text": "간격을 4와 2로 바꿔 실행하고, 간격별 확인한 창 수·걸린 시간·평균 IoU를 표에 적는다. '정답과 IoU 보기'를 붙이면 상자마다 IoU가 표시된다.",
-      "minutes": 7,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "eval_iou"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "간격을 줄이면 무엇이 좋아지고 무엇이 나빠지는가? 도형 크기가 제각각인데 창은 20 하나뿐이라면 어떤 문제가 있을까?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "간격 10 → 4로 줄이면 창 수가 25 → 144개로 늘고, 찾은 도형 비율(재현율)이 약 20%에서 56%로, 평균 IoU가 0.61에서 0.68로 오른다. 그런데 간격 2(529개)는 시간이 네 배 가까이 들어도 거의 나아지지 않는다. 창 크기가 하나뿐이라 작은 도형에는 상자가 너무 커서 IoU 0.5를 넘지 못하기 때문이다. 창 크기를 여러 개로 훑어야 하는데, 그러면 계산은 또 몇 배가 된다. 이것이 더 빠른 방법(T7 YOLO)이 필요했던 이유다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "훑기 다음에 '신뢰도 [0.7] 이상만 남기기'와 '겹친 상자 정리 (IoU [0.3])'를 차례로 넣고 실행한다. 두 블록을 하나씩 빼 보며 상자가 어떻게 달라지는지 비교한다.",
-      "minutes": 7,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "detect_nms"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "신뢰도 거르기와 겹친 상자 정리는 각각 무엇을 없앴나? 정밀도와 재현율은 어떻게 바뀌었나?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "신뢰도 거르기는 배경을 도형이라고 착각한 약한 상자를 없앤다. 겹친 상자 정리는 한 도형에 겹겹이 생긴 상자 중 가장 확신하는 하나만 남긴다. 그래서 잘못 찾은 상자가 줄어 정밀도가 크게 오른다. 기준을 너무 높이면 진짜 도형도 지워져 재현율이 떨어진다."
-    },
-    {
-      "kind": "quiz",
-      "id": "T5-q1",
-      "text": "상자 A = [0, 0, 10, 10]과 B = [5, 0, 10, 10]의 IoU는? ([x, y, w, h])",
-      "choices": [
-        "0.25",
-        "0.33",
-        "0.5",
-        "0.67"
-      ],
-      "answer": 1,
-      "explain": "겹친 부분은 가로 5 × 세로 10 = 50. 합친 넓이는 100 + 100 − 50 = 150. IoU = 50/150 ≈ 0.33.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T5-q2",
-      "text": "64×64 사진을 16×16 창, 간격 8로 훑으면 확인하는 창은 모두 몇 개인가?",
-      "choices": [
-        "16",
-        "49",
-        "64",
-        "256"
-      ],
-      "answer": 1,
-      "explain": "한 방향으로 (64 − 16) ÷ 8 + 1 = 7곳. 가로·세로 7 × 7 = 49개다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T5-q3",
-      "text": "정답 상자 [0, 0, 20, 20] 안에 찾은 상자 [0, 0, 10, 10]이 완전히 들어 있다. IoU는?",
-      "choices": [
-        "1.0",
-        "0.5",
-        "0.25",
-        "0"
-      ],
-      "answer": 2,
-      "explain": "겹친 넓이 100, 합친 넓이 400 + 100 − 100 = 400. IoU = 0.25. 정답 안에 들어 있어도 너무 작으면 맞게 찾은 것으로 보지 않는다(보통 0.5 기준).",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T5-q4",
-      "text": "겹친 상자 정리(NMS)의 동작으로 알맞은 것은?",
-      "choices": [
-        "모든 상자를 하나로 합친다",
-        "신뢰도가 가장 높은 상자를 남기고, 그 상자와 많이 겹치는(IoU가 기준 이상인) 상자를 지운다",
-        "작은 상자를 모두 지운다",
-        "상자를 무작위로 지운다"
-      ],
-      "answer": 1,
-      "explain": "같은 물체에 겹겹이 생긴 상자 중 가장 확신하는 하나만 남기는 방법이다. 서로 멀리 떨어진 상자는 다른 물체이므로 남긴다.",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "T5-c1",
-      "title": "정확한 상자",
-      "text": "시험 사진에서 평균 IoU 0.65를 넘겨 보자.",
-      "goals": [
-        {
-          "metric": "meanIoU",
-          "op": ">=",
-          "value": 0.65
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "detect_slide",
-          "detect_nms"
-        ]
-      },
-      "hint": "간격을 줄이고, 겹친 상자를 정리하자.",
-      "basis": "엔진 실측(도형 장면 30장, 창 20, 신뢰도 0.7, NMS 0.3, 평균 IoU = IoU 0.5 이상으로 맞게 찾은 상자끼리의 평균): 간격 10 0.61, 4 0.68, 2 0.69"
-    },
-    {
-      "id": "T5-c2",
-      "title": "적게 보고 많이 찾기",
-      "text": "확인한 창을 150개 이하로 쓰면서 도형의 절반(재현율 0.5) 넘게 찾아 보자.",
-      "goals": [
-        {
-          "metric": "windowsChecked",
-          "op": "<=",
-          "value": 150
-        },
-        {
-          "metric": "recall",
-          "op": ">=",
-          "value": 0.5
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "detect_slide"
-        ]
-      },
-      "hint": "간격 4면 창 144개다. 신뢰도 기준을 너무 높이지 말자.",
-      "basis": "엔진 실측: 창 20·간격 4(144개) 재현율 0.56, 간격 10(25개) 0.20, 간격 2(529개) 0.56. 창 하나로는 작은 도형 때문에 0.56 근처가 상한"
-    }
-  ],
-  "ethics": "거리 CCTV가 창 훑기로 사람의 얼굴을 찾아 저장한다면, 찾는 것 자체(탐지)와 누구인지 알아내는 것(인식)은 어떻게 다를까? 어느 단계부터 동의가 필요할까?",
-  "showCode": true,
-  "ethicsTeacherNote": "얼굴 '검출'(위치 찾기)과 '인식'(신원 확인)의 차이, 공공장소 감시와 개인정보, 목적 외 사용 금지를 다룬다. 기술적으로 같은 탐지 기술이 쓰임에 따라 위험도가 크게 달라진다.",
-  "solutionExpect": {
-    "windowsChecked": 144,
-    "meanIoU": {
-      "min": 0.65
-    },
-    "recall": {
-      "min": 0.5
-    },
-    "note": "엔진 실측: 간격 4 재현율 0.56, 정밀도 0.58, 평균 IoU 0.68 (평균 IoU는 맞게 찾은 상자끼리의 평균)"
+  {
+   "type": "detect_slide",
+   "fields": {
+    "WIN": 20,
+    "STRIDE": 4
+   }
   },
-  "commonMistakes": [
+  {
+   "type": "detect_conf",
+   "fields": {
+    "CONF": 0.7
+   }
+  },
+  {
+   "type": "detect_nms",
+   "fields": {
+    "IOU": 0.3
+   }
+  },
+  {
+   "type": "vis_boxes"
+  },
+  {
+   "type": "eval_iou"
+  },
+  {
+   "type": "eval_detect"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "'이 사진에 고양이가 있다'와 '고양이가 사진 왼쪽 아래 소파 위에 있다'는 무엇이 다른가? 자율주행차에게는 어느 쪽이 필요할까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [도형 장면]' → '미리 학습된 모델 [도형 조각 분류기]' → '상자 그리기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_boxes"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 시험 사진 6장과 정답 상자(점선)를 본다. 도형 조각 분류기는 20×20 조각을 보고 '배경·원·네모·세모'를 고르도록 미리 학습되어 있다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'창 [20] 크기, 간격 [10]으로 훑기'를 붙이고 '상자 그리기'를 다시 실행한다. 결과 패널의 '확인한 창 수'와 '걸린 시간'을 적는다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "detect_slide"
+   },
+   "hint": "훑기 블록은 정리 전 후보 상자를 모두 만든다. 아직 거르지 않았으니 지저분한 것이 정상이다."
+  },
+  {
+   "kind": "observe",
+   "text": "도형 주변에 상자가 몇 개씩 생겼나? 도형이 창 가장자리에 걸친 경우는 어떻게 되었나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "간격 10이면 창이 25개뿐이라, 도형이 창 두세 개에 반씩 걸치면 어느 창도 확신하지 못해 놓치거나 상자가 어긋난다. 같은 도형에 상자가 두세 개 겹치기도 한다."
+  },
+  {
+   "kind": "task",
+   "text": "간격을 4와 2로 바꿔 실행하고, 간격별 확인한 창 수·걸린 시간·평균 IoU를 표에 적는다. '정답과 IoU 보기'를 붙이면 상자마다 IoU가 표시된다.",
+   "minutes": 7,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_iou"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "간격을 줄이면 무엇이 좋아지고 무엇이 나빠지는가? 도형 크기가 제각각인데 창은 20 하나뿐이라면 어떤 문제가 있을까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "간격 10 → 4로 줄이면 창 수가 25 → 144개로 늘고, 찾은 도형 비율(재현율)이 약 20%에서 56%로, 평균 IoU가 0.61에서 0.68로 오른다. 그런데 간격 2(529개)는 시간이 네 배 가까이 들어도 거의 나아지지 않는다. 창 크기가 하나뿐이라 작은 도형에는 상자가 너무 커서 IoU 0.5를 넘지 못하기 때문이다. 창 크기를 여러 개로 훑어야 하는데, 그러면 계산은 또 몇 배가 된다. 이것이 더 빠른 방법(T7 YOLO)이 필요했던 이유다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "훑기 다음에 '신뢰도 [0.7] 이상만 남기기'와 '겹친 상자 정리 (IoU [0.3])'를 차례로 넣고 실행한다. 두 블록을 하나씩 빼 보며 상자가 어떻게 달라지는지 비교한다.",
+   "minutes": 7,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "detect_nms"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "신뢰도 거르기와 겹친 상자 정리는 각각 무엇을 없앴나? 정밀도와 재현율은 어떻게 바뀌었나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "신뢰도 거르기는 배경을 도형이라고 착각한 약한 상자를 없앤다. 겹친 상자 정리는 한 도형에 겹겹이 생긴 상자 중 가장 확신하는 하나만 남긴다. 그래서 잘못 찾은 상자가 줄어 정밀도가 크게 오른다. 기준을 너무 높이면 진짜 도형도 지워져 재현율이 떨어진다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T5-q1",
+   "text": "상자 A = [0, 0, 10, 10]과 B = [5, 0, 10, 10]의 IoU는? ([x, y, w, h])",
+   "choices": [
+    "0.25",
+    "0.33",
+    "0.5",
+    "0.67"
+   ],
+   "answer": 1,
+   "explain": "겹친 부분은 가로 5 × 세로 10 = 50. 합친 넓이는 100 + 100 − 50 = 150. IoU = 50/150 ≈ 0.33.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T5-q2",
+   "text": "64×64 사진을 16×16 창, 간격 8로 훑으면 확인하는 창은 모두 몇 개인가?",
+   "choices": [
+    "16",
+    "49",
+    "64",
+    "256"
+   ],
+   "answer": 1,
+   "explain": "한 방향으로 (64 − 16) ÷ 8 + 1 = 7곳. 가로·세로 7 × 7 = 49개다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T5-q3",
+   "text": "정답 상자 [0, 0, 20, 20] 안에 찾은 상자 [0, 0, 10, 10]이 완전히 들어 있다. IoU는?",
+   "choices": [
+    "1.0",
+    "0.5",
+    "0.25",
+    "0"
+   ],
+   "answer": 2,
+   "explain": "겹친 넓이 100, 합친 넓이 400 + 100 − 100 = 400. IoU = 0.25. 정답 안에 들어 있어도 너무 작으면 맞게 찾은 것으로 보지 않는다(보통 0.5 기준).",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T5-q4",
+   "text": "겹친 상자 정리(NMS)의 동작으로 알맞은 것은?",
+   "choices": [
+    "모든 상자를 하나로 합친다",
+    "신뢰도가 가장 높은 상자를 남기고, 그 상자와 많이 겹치는(IoU가 기준 이상인) 상자를 지운다",
+    "작은 상자를 모두 지운다",
+    "상자를 무작위로 지운다"
+   ],
+   "answer": 1,
+   "explain": "같은 물체에 겹겹이 생긴 상자 중 가장 확신하는 하나만 남기는 방법이다. 서로 멀리 떨어진 상자는 다른 물체이므로 남긴다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T5-c1",
+   "title": "정확한 상자",
+   "text": "시험 사진에서 평균 IoU 0.65를 넘겨 보자.",
+   "goals": [
     {
-      "pattern": "정리 블록 순서를 바꿈",
-      "message": "신뢰도로 먼저 거르고 그다음 겹친 상자를 정리해요. 순서를 바꾸면 약한 상자가 강한 상자를 밀어낼 수 있어요."
-    },
-    {
-      "pattern": "IoU 기준을 0.9처럼 높게 둠",
-      "message": "겹친 상자 정리의 IoU 기준이 너무 높으면 거의 겹친 상자도 남아요. 0.3~0.5로 해 보세요."
-    },
-    {
-      "pattern": "간격을 1로 둠",
-      "message": "간격 1이면 창이 2,025개라 크롬북에서 오래 걸려요. 2~4로 시작하세요."
+     "metric": "meanIoU",
+     "op": ">=",
+     "value": 0.65
     }
-  ],
-  "glossary": [
-    "object_detection",
-    "bounding_box",
-    "sliding_window",
-    "stride",
-    "iou",
-    "confidence_score",
-    "nms",
-    "precision_recall"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "detect_slide",
+     "detect_nms"
+    ]
+   },
+   "hint": "간격을 줄이고, 겹친 상자를 정리하자.",
+   "basis": "엔진 실측(도형 장면 30장, 창 20, 신뢰도 0.7, NMS 0.3, 평균 IoU = IoU 0.5 이상으로 맞게 찾은 상자끼리의 평균): 간격 10 0.61, 4 0.68, 2 0.69"
+  },
+  {
+   "id": "T5-c2",
+   "title": "적게 보고 많이 찾기",
+   "text": "확인한 창을 150개 이하로 쓰면서 도형의 절반(재현율 0.5) 넘게 찾아 보자.",
+   "goals": [
+    {
+     "metric": "windowsChecked",
+     "op": "<=",
+     "value": 150
+    },
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.5
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "detect_slide"
+    ]
+   },
+   "hint": "간격 4면 창 144개다. 신뢰도 기준을 너무 높이지 말자.",
+   "basis": "엔진 실측: 창 20·간격 4(144개) 재현율 0.56, 간격 10(25개) 0.20, 간격 2(529개) 0.56. 창 하나로는 작은 도형 때문에 0.56 근처가 상한"
+  }
+ ],
+ "ethics": "거리 CCTV가 창 훑기로 사람의 얼굴을 찾아 저장한다면, 찾는 것 자체(탐지)와 누구인지 알아내는 것(인식)은 어떻게 다를까? 어느 단계부터 동의가 필요할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "얼굴 '검출'(위치 찾기)과 '인식'(신원 확인)의 차이, 공공장소 감시와 개인정보, 목적 외 사용 금지를 다룬다. 기술적으로 같은 탐지 기술이 쓰임에 따라 위험도가 크게 달라진다.",
+ "solutionExpect": {
+  "windowsChecked": 144,
+  "meanIoU": {
+   "min": 0.65
+  },
+  "recall": {
+   "min": 0.5
+  },
+  "note": "엔진 실측: 간격 4 재현율 0.56, 정밀도 0.58, 평균 IoU 0.68 (평균 IoU는 맞게 찾은 상자끼리의 평균)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "정리 블록 순서를 바꿈",
+   "message": "신뢰도로 먼저 거르고 그다음 겹친 상자를 정리해요. 순서를 바꾸면 약한 상자가 강한 상자를 밀어낼 수 있어요."
+  },
+  {
+   "pattern": "IoU 기준을 0.9처럼 높게 둠",
+   "message": "겹친 상자 정리의 IoU 기준이 너무 높으면 거의 겹친 상자도 남아요. 0.3~0.5로 해 보세요."
+  },
+  {
+   "pattern": "간격을 1로 둠",
+   "message": "간격 1이면 창이 2,025개라 크롬북에서 오래 걸려요. 2~4로 시작하세요."
+  }
+ ],
+ "glossary": [
+  "object_detection",
+  "bounding_box",
+  "sliding_window",
+  "stride",
+  "iou",
+  "confidence_score",
+  "nms",
+  "precision_recall"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shapes"
+   }
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "shape_classifier"
+   }
+  },
+  {
+   "type": "vis_boxes"
+  }
+ ]
 }

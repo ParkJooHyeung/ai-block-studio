@@ -26,6 +26,8 @@ export interface ActivityStep {
   widget?: string | null;
   /** 다음 단계로 넘어가는 조건 (없거나 null 이면 학생이 '다음'을 누른다) */
   check?: StepCheck | null;
+  /** 흩어진 블록을 조립하는 단계 */
+  assemble?: boolean;
   /** quiz */
   choices?: string[];
   answer?: number;
@@ -80,6 +82,8 @@ export interface ActivityDef {
   showCode?: boolean;
   /** v0.3 모델 역사 트랙 (T1~T15): 연표에 놓일 자리 */
   track?: 'history';
+  /** 문제 은행의 조립 문제를 활동 화면으로 열 때 */
+  problem?: { activity: string; difficulty: number };
   lane?: 'vision' | 'language';
   year?: number;
   model?: string;
@@ -90,6 +94,32 @@ export interface ActivityDef {
   history?: { before?: string; idea?: string; after?: string; people?: string };
   /** 모범 답안의 다른 부분 (예: T7 웹캠 탐지) */
   solutionParts?: Record<string, BlockNode[]>;
+  /** 조립 힌트용 완성 구조 */
+  assembleGuide?: BlockNode[];
+}
+
+/**
+ * 학습자가 직접 조립하도록: '▶ 실행하면' 블록만 제자리에 두고, 나머지 시작 블록은 하나씩 떼어
+ * 오른쪽에 흩어 놓는다 (안쪽 층 블록도 따로). 순서는 섞되 활동마다 같게.
+ */
+export function toPartsJson(stack: BlockNode[]) {
+  const parts: BlockNode[] = [];
+  const walk = (nodes: BlockNode[]) => nodes.forEach((n) => {
+    if (n.type !== 'flow_start') parts.push({ type: n.type, fields: n.fields });
+    Object.values(n.inputs ?? {}).forEach(walk);
+  });
+  walk(stack);
+  // 정해진 섞기 (같은 활동은 늘 같은 배치)
+  let seed = parts.length * 7 + 3;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let i = parts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [parts[i], parts[j]] = [parts[j], parts[i]]; }
+  const blocks: Record<string, unknown>[] = [{ type: 'flow_start', x: 30, y: 30 }];
+  parts.forEach((p, i) => {
+    const b: Record<string, unknown> = { type: p.type, x: 40 + (i % 2) * 24, y: 150 + i * 58 };
+    if (p.fields) b.fields = p.fields;
+    blocks.push(b);
+  });
+  return { blocks: { languageVersion: 0, blocks } };
 }
 
 /** BlockNode[] → Blockly 직렬화 JSON */
