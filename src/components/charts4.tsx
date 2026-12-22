@@ -232,7 +232,7 @@ export function DiffusionView({ d }: { d: NonNullable<ModernResult['diffusion']>
   const max = mode === 'forward' ? d.T : Math.max(0, frames.length - 1);
   const idx = Math.min(k, max);
   const pts = useMemo(() => (mode === 'forward' ? forwardNoise(d.data.slice(0, 600), d.T, idx) : frames[idx] ?? []), [mode, idx, d, frames]);
-  const label = mode === 'forward' ? `노이즈 더하기 ${idx}/${d.T}단계` : `되돌리기 ${idx}/${max}단계${idx === max ? ' (완성)' : ''}`;
+  const label = mode === 'forward' ? `노이즈 더하기 ${idx}/${d.T}단계` : d.flow ? `흐름 따라 ${idx}/${max}걸음${idx === max ? ' (완성)' : ''}` : `되돌리기 ${idx}/${max}단계${idx === max ? ' (완성)' : ''}`;
   return (
     <figure>
       <figcaption>단계별 점 보기

@@ -1,0 +1,339 @@
+{
+ "id": "T21",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "generation",
+ "lane": "vision",
+ "model": "영상 디퓨전 (Sora 계열)",
+ "year": 2024,
+ "prerequisites": [
+  "T18",
+  "T4"
+ ],
+ "history": {
+  "before": "이미지 생성은 잘 되었지만, 영상은 프레임마다 따로 만들면 물체가 깜빡이고 모양이 바뀌었다.",
+  "idea": "영상을 가로·세로뿐 아니라 시간으로도 잘라 '시공간 패치'로 만들고, 이 패치들을 트랜스포머로 한꺼번에 디퓨전한다. 프레임 사이의 관계를 함께 배운다.",
+  "after": "Sora(2024) 이후 여러 회사가 문장으로 수십 초 영상을 만드는 모델을 냈다. 계산량이 매우 커서 아직 학생 기기에서는 돌릴 수 없다.",
+  "people": "OpenAI Sora 팀(2024) 등"
+ },
+ "title": "영상 생성: 시간까지 패치로",
+ "minutes": 53,
+ "summary": "8프레임 도형 움직임 영상을 시공간 패치로 잘라 보고(패치 수 계산), 초소형 영상 디퓨전 원리판으로 프레임을 따로 만들 때와 함께 만들 때의 차이를 본다. 실제 모델 결과는 개념 카드로 소개한다.",
+ "goals": [
+  "시공간 패치를 설명하고 개수를 계산할 수 있다.",
+  "프레임을 함께 생성해야 움직임이 이어지는 이유를 설명할 수 있다."
+ ],
+ "concepts": [
+  "spacetime_patch",
+  "video_generation",
+  "diffusion",
+  "patch"
+ ],
+ "dataset": "video_shapes",
+ "engine": {
+  "type": "diffusion",
+  "config": {
+   "video": true,
+   "frames": 8,
+   "size": 16
+  }
+ },
+ "explanation": {
+  "title": "영상 = 그림 + 시간",
+  "body": [
+   "16×16 그림 8장짜리 영상을 4×4 크기, 2프레임 두께로 자르면 (16 ÷ 4) × (16 ÷ 4) × (8 ÷ 2) = 64개의 시공간 패치가 된다. 각 패치에는 작은 영역의 짧은 움직임이 담긴다.",
+   "트랜스포머가 64개 패치를 한꺼번에 보며 노이즈를 예측하므로, 한 프레임의 도형이 다음 프레임에서 어디로 갔는지 맞춰 가며 생성한다.",
+   "프레임을 하나씩 따로 생성하면 프레임마다 그럴듯해도 서로 이어지지 않아 도형이 깜빡이거나 순간 이동한다.",
+   "실제 영상 모델은 수천~수만 개 패치를 다루고, 학습에 거대한 계산이 든다. 오늘의 원리판은 도형 하나가 움직이는 8프레임 영상뿐이다."
+  ],
+  "formula": "\\text{패치 수}=\\frac{H}{p}\\cdot\\frac{W}{p}\\cdot\\frac{T}{t}"
+ },
+ "toolbox": [
+  "data_video",
+  "vis_spacetime",
+  "diff_noise",
+  "model_video_denoiser",
+  "train_epochs",
+  "diff_sample",
+  "vis_video"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_video",
+   "fields": {
+    "N": 300,
+    "FRAMES": 8
+   }
+  },
+  {
+   "type": "vis_spacetime",
+   "fields": {
+    "PATCH": 4,
+    "TPATCH": 2
+   }
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "model_video_denoiser",
+   "fields": {
+    "UNITS": 64,
+    "JOINT": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 30
+   }
+  },
+  {
+   "type": "diff_sample",
+   "fields": {
+    "N": 4
+   }
+  },
+  {
+   "type": "vis_video"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "만화 영화는 그림 여러 장을 빠르게 넘겨 움직임을 만든다. 장마다 다른 사람이 따로 그리면 어떻게 될까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '움직이는 도형 영상 [300]개 [8]프레임' → '시공간 패치 크기 [4] 두께 [2]'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_spacetime"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 영상 데이터와 시공간 패치 격자를 본다. 패치 수를 적는다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "(16 ÷ 4) × (16 ÷ 4) × (8 ÷ 2) = 64개."
+  },
+  {
+   "kind": "task",
+   "text": "패치 크기와 두께를 바꿔(예: 8과 4, 2와 1) 패치 수를 계산하고 화면 값과 맞춰 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'노이즈 더하기 [50]단계', '영상 노이즈 예측 모델 프레임 함께 [켬]', '[30]번 반복 학습', '한 단계씩 되돌려 [4]개', '영상으로 보기'를 붙여 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_video"
+   },
+   "hint": "원리판이라도 학습에 몇 분 걸릴 수 있다."
+  },
+  {
+   "kind": "task",
+   "text": "'프레임 함께'를 '끔'(프레임을 따로따로)으로 바꿔 다시 학습·생성한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "두 경우 생성 영상의 움직임을 비교하자. 도형이 부드럽게 움직이나, 깜빡이나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측 움직임 일관성(motionScore, 데이터 자체는 1.0): 프레임 함께 30에폭 0.91~0.99, 따로 0.02~0.08. 함께 만들면 도형이 이어서 움직이고, 따로 만들면 프레임마다 위치가 달라 깜빡이거나 순간 이동한다. 시간 방향의 관계를 배워야 영상이 된다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "개념 카드: 실제 영상 생성 모델이 만든 영상에서 자주 보이는 오류(손가락 수, 물리 법칙 어김)를 살펴보고 이유를 추측해 보자.",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T21-q1",
+   "text": "32×32, 16프레임 영상을 8×8 크기·4프레임 두께로 자르면 패치는?",
+   "choices": [
+    "16",
+    "32",
+    "64",
+    "128"
+   ],
+   "answer": 2,
+   "explain": "4 × 4 × 4 = 64개.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T21-q2",
+   "text": "프레임을 따로 생성하면 생기는 문제는?",
+   "choices": [
+    "색이 없다",
+    "프레임 사이가 이어지지 않아 깜빡이거나 튄다",
+    "너무 느리다",
+    "없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T21-q3",
+   "text": "패치 크기를 절반으로 줄이면 시공간 패치 수는? (두께 그대로)",
+   "choices": [
+    "2배",
+    "4배",
+    "8배",
+    "그대로"
+   ],
+   "answer": 1,
+   "explain": "가로·세로가 각각 2배라 4배.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T21-q4",
+   "text": "실존 인물이 하지 않은 말을 하는 영상을 만들 수 있게 되면서 필요한 것은?",
+   "choices": [
+    "없다",
+    "생성 영상 표시, 출처 확인 기술, 동의 없는 합성의 법적 규제",
+    "더 큰 모델",
+    "더 긴 영상"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T21-c1",
+   "title": "패치 32개",
+   "text": "시공간 패치가 정확히 32개가 되게 패치 크기와 두께를 정해 보자.",
+   "goals": [
+    {
+     "metric": "patchCount",
+     "op": "<=",
+     "value": 32
+    },
+    {
+     "metric": "patchCount",
+     "op": ">=",
+     "value": 32
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "vis_spacetime"
+    ]
+   },
+   "basis": "계산: 16×16, 8프레임에서 패치 4·두께 4 → 4×4×2 = 32 (패치 8·두께 1도 2×2×8 = 32)",
+   "hint": "패치 수 = (16÷p)² × (8÷t)"
+  },
+  {
+   "id": "T21-c2",
+   "title": "부드러운 움직임",
+   "text": "움직임 일관성(motionScore) 0.8을 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "motionScore",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_video_denoiser"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 함께 30에폭 0.91~0.99, 20에폭 0.79~0.93 / 따로 0.02~0.08 (이웃 프레임 도형 중심 이동이 일정한 정도)",
+   "hint": "30에폭 이상 학습하자."
+  }
+ ],
+ "ethics": "AI 영상이 진짜 뉴스 영상처럼 퍼진다면 무엇을 믿어야 할까? 영상을 볼 때 스스로 확인할 수 있는 방법은?",
+ "showCode": true,
+ "ethicsTeacherNote": "딥페이크 영상 식별, 출처 확인 습관(원본 출처, 교차 확인), 콘텐츠 자격 증명 표준.",
+ "solutionExpect": {
+  "patchCount": 64,
+  "motionScore": {
+   "min": 0.9
+  },
+  "note": "엔진 v0.7: 함께 30에폭 0.99/0.91/0.91 (seed 1~3), 따로 0.02~0.08. 20에폭 학습 약 8초"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "패치 크기가 나누어떨어지지 않음",
+   "message": "패치 크기는 16을, 두께는 8을 나누어떨어지게 정해요(1, 2, 4, 8)."
+  }
+ ],
+ "glossary": [
+  "spacetime_patch",
+  "video_generation",
+  "diffusion",
+  "patch"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_video",
+   "fields": {
+    "N": 300,
+    "FRAMES": 8
+   }
+  },
+  {
+   "type": "vis_spacetime",
+   "fields": {
+    "PATCH": 4,
+    "TPATCH": 2
+   }
+  }
+ ]
+}

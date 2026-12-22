@@ -161,8 +161,8 @@ function detScore(det: DetState, engine: MLEngine) {
   return { meanIoU: tp ? sum / tp : 0, precision: tp / Math.max(1, tp + fp), recall: tp / Math.max(1, gt) };
 }
 
-const countBoxes = (d: DetState) => d.boxes.reduce((n, b) => n + b.length, 0);
-const showDet = (h: TrackHooks, det: DetState) => h.panel((p) => ({ ...p, boxes: { ...det, boxes: det.boxes.map((b) => b.slice()), stage: det.stage.slice() }, focus: 'chart' }));
+export const countBoxes = (d: DetState) => d.boxes.reduce((n, b) => n + b.length, 0);
+export const showDet = (h: TrackHooks, det: DetState) => h.panel((p) => ({ ...p, boxes: { ...det, boxes: det.boxes.map((b) => b.slice()), stage: det.stage.slice() }, focus: 'chart' }));
 
 export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promise<boolean> {
   const e = h.engine;
@@ -198,7 +198,7 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
     case 'data_seq_task': {
       const kind = a.KIND === 'brackets' ? 'brackets' : 'remember_first';
       // 길이를 2~LEN 으로 섞어 거리별 정확도를 볼 수 있게 한다 (엔진 mixed)
-      const ds = await e.generateSequenceTask!(kind, { n: 1200, length: Number(a.LEN), seed: h.seed, mixed: true });
+      const ds = await e.generateSequenceTask!(kind, { n: 1200, length: Number(a.LEN), seed: h.seed, mixed: true, ...(Number(a.LEN) >= 100 && kind === 'remember_first' ? { easy: true } : {}) });
       h.clearTable();
       Object.assign(t, { sq: { data: ds }, px: undefined, det: undefined });
       h.preview(s.id, `${ds.sequences.length}개`);

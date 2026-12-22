@@ -1,0 +1,341 @@
+{
+ "id": "T20",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "generation",
+ "lane": "vision",
+ "model": "흐름 매칭 · 정류 흐름",
+ "year": 2022,
+ "prerequisites": [
+  "T18"
+ ],
+ "history": {
+  "before": "디퓨전(T18)은 잡음에서 데이터까지 구불구불한 길을 수십~수천 단계에 걸쳐 걸어야 해서 생성이 느렸다.",
+  "idea": "잡음 점과 데이터 점을 직선으로 잇고, 그 직선을 따라가는 '속도'를 맞히게 학습한다. 길이 곧으면 적은 단계로도 도착한다.",
+  "after": "Stable Diffusion 3(2024), FLUX 등 최신 이미지 생성 모델이 흐름 매칭(정류 흐름)을 쓴다. 영상·음성 생성에도 퍼졌다.",
+  "people": "야론 립먼 등(메타, 흐름 매칭, 2022), 싱차오 류 등(정류 흐름, 2022)"
+ },
+ "title": "흐름 매칭: 잡음에서 그림까지 곧은 길",
+ "minutes": 55,
+ "summary": "2D 나선 데이터로 흐름 매칭 모델을 학습해, 잡음 점들이 몇 단계 만에 나선으로 옮겨 가는 경로를 보고, 같은 단계 수의 디퓨전(T18)과 비교한다.",
+ "goals": [
+  "속도장과 경로의 뜻을 설명할 수 있다.",
+  "곧은 경로가 단계 수를 줄이는 이유를 설명할 수 있다."
+ ],
+ "concepts": [
+  "flow_matching",
+  "velocity_field",
+  "diffusion"
+ ],
+ "dataset": "spiral",
+ "engine": {
+  "type": "flow",
+  "config": {
+   "path": "linear"
+  }
+ },
+ "explanation": {
+  "title": "곧은 길은 몇 걸음이면 간다",
+  "body": [
+   "잡음 점 x₀과 데이터 점 x₁을 고르고 그 사이 직선 위의 점 xₜ = (1 − t)x₀ + t·x₁을 만든다. 이 점에서 데이터 쪽으로 가는 속도는 x₁ − x₀이다.",
+   "모델은 xₜ와 t를 보고 이 속도를 맞히도록 평균제곱오차로 학습한다. 많은 쌍의 평균을 배우므로 모델은 공간 전체에 '여기서는 이쪽으로 가라'는 속도장을 갖게 된다.",
+   "생성할 때는 잡음 점에서 출발해 속도장을 따라 몇 걸음 이동한다(오일러 방법). 길이 곧을수록 적은 걸음으로 정확히 도착한다.",
+   "채점은 덮임 오차(coverageError)로 한다. 데이터 점마다 가장 가까운 생성 점까지의 평균 거리다. 생성 점이 나선 가운데에만 몰려도 '생성 점 → 데이터' 거리(sampleError)는 작게 나오므로, 나선 전체를 덮었는지를 반대 방향으로 잰다.",
+   "디퓨전도 수학적으로는 비슷한 흐름으로 볼 수 있지만, 경로가 구불구불해 적은 단계에서 품질이 떨어진다."
+  ],
+  "formula": "x_t=(1-t)x_0+t\\,x_1,\\qquad \\mathcal L=\\lVert v_\\theta(x_t,t)-(x_1-x_0)\\rVert^2"
+ },
+ "toolbox": [
+  "data_generate",
+  "model_flow",
+  "train_epochs",
+  "vis_loss_curve",
+  "flow_sample",
+  "vis_paths",
+  "diff_noise",
+  "model_denoiser",
+  "diff_sample",
+  "vis_diffusion"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 1000,
+    "NOISE": 0.02
+   }
+  },
+  {
+   "type": "model_flow",
+   "fields": {
+    "UNITS": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 200
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "flow_sample",
+   "fields": {
+    "STEPS": 5,
+    "N": 500
+   }
+  },
+  {
+   "type": "vis_paths"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "학교에서 집까지 골목을 이리저리 돌아가면 오래 걸린다. 곧은 길이 있다면 몇 걸음이면 될까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 만들기 [나선] 점 [1000]개 흩어짐 [0.02]' → '흐름 매칭 모델 뉴런 [64]' → '[200]번 반복 학습' → '[10]걸음으로 점 [500]개 만들기' → '이동 경로 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_paths"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 잡음 점 500개가 10단계에 걸쳐 나선으로 옮겨 가는 경로를 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "경로는 곧은가, 구불구불한가? 덮임 오차(coverageError)는?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "대부분의 경로가 거의 곧다. 엔진 실측에서 10걸음 덮임 오차는 0.033으로, 나선 모양이 또렷하다."
+  },
+  {
+   "kind": "task",
+   "text": "단계 수를 2, 5, 50으로 바꿔 생성한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "task",
+   "text": "비교: T18 디퓨전(노이즈 50단계 학습)을 같은 데이터로 만들고, 되돌리기 단계를 5와 10으로 줄여 생성해 본다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "diff_sample"
+   },
+   "hint": "'한 단계씩 되돌려'의 단계 수가 학습한 노이즈 단계보다 적으면 엔진이 단계를 건너뛰며 생성한다."
+  },
+  {
+   "kind": "observe",
+   "text": "같은 5단계에서 두 방법의 결과를 비교하자. 왜 차이가 날까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측 덮임 오차: 5걸음에서 흐름 매칭 0.045, 디퓨전 0.112. 흐름 매칭은 5걸음에도 나선이 또렷하지만 디퓨전은 뭉개진다. 50걸음이면 둘 다 0.03 안팎으로 비슷하다. 흐름 매칭은 곧은 길을 배워 한 걸음에 멀리 가도 덜 벗어난다. 1걸음(0.257)은 흐름 매칭도 부족하다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T20-q1",
+   "text": "x₀ = 0, x₁ = 4일 때 t = 0.25의 점 xₜ는?",
+   "choices": [
+    "0.25",
+    "1",
+    "3",
+    "4"
+   ],
+   "answer": 1,
+   "explain": "(1 − 0.25) × 0 + 0.25 × 4 = 1.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T20-q2",
+   "text": "흐름 매칭 모델이 맞히는 것은?",
+   "choices": [
+    "노이즈",
+    "데이터 쪽으로 가는 속도",
+    "클래스",
+    "단계 번호"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T20-q3",
+   "text": "속도 2로 4단계(단계 크기 0.25) 이동하면 총 이동 거리는?",
+   "choices": [
+    "0.5",
+    "2",
+    "4",
+    "8"
+   ],
+   "answer": 1,
+   "explain": "2 × 0.25 × 4 = 2.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T20-q4",
+   "text": "적은 단계로 생성하면 좋은 점은?",
+   "choices": [
+    "다양성 증가",
+    "빠르고 전기를 덜 쓴다",
+    "학습이 필요 없다",
+    "데이터가 필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T20-c1",
+   "title": "다섯 걸음 나선",
+   "text": "5걸음 이하로 덮임 오차(coverageError) 0.06 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "coverageError",
+     "op": "<=",
+     "value": 0.06
+    },
+    {
+     "metric": "sampleSteps",
+     "op": "<=",
+     "value": 5
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_flow",
+     "flow_sample"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 5걸음 0.045 (디퓨전 5걸음 0.112)"
+  },
+  {
+   "id": "T20-c2",
+   "title": "두 걸음",
+   "text": "2걸음 이하로 덮임 오차 0.2 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "coverageError",
+     "op": "<=",
+     "value": 0.2
+    },
+    {
+     "metric": "sampleSteps",
+     "op": "<=",
+     "value": 2
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "flow_sample"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 2걸음 0.176, 1걸음 0.257",
+   "hint": "학습을 더 오래 하면 경로가 더 곧아질까?"
+  }
+ ],
+ "ethics": "생성이 빨라지면 가짜 사진을 훨씬 많이, 싸게 만들 수 있다. 생성 속도가 빨라지는 것을 반기기만 해도 될까?",
+ "showCode": true,
+ "ethicsTeacherNote": "생성 비용 하락과 허위 정보 대량 생산, 출처 표시 기술.",
+ "solutionExpect": {
+  "coverageError": 0.045,
+  "note": "엔진 v0.7 (1000점, 200에폭, 뉴런 64) coverageError 1/2/5/10/50걸음: 0.257/0.176/0.045/0.033/0.027. 디퓨전 5/10/50: 0.112/0.042/0.030"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "학습 에폭이 너무 적음",
+   "message": "속도장을 충분히 배워야 곧은 경로가 나와요. 손실 곡선이 평평해질 때까지 학습해요."
+  },
+  {
+   "pattern": "sampleError만 보고 판단",
+   "message": "생성 점이 한곳에 몰려도 sampleError는 작아요. 덮임 오차로 나선 전체를 덮었는지 봐요."
+  }
+ ],
+ "glossary": [
+  "flow_matching",
+  "velocity_field",
+  "diffusion"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 1000,
+    "NOISE": 0.02
+   }
+  },
+  {
+   "type": "model_flow",
+   "fields": {
+    "UNITS": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 200
+   }
+  },
+  {
+   "type": "flow_sample",
+   "fields": {
+    "STEPS": 10,
+    "N": 500
+   }
+  },
+  {
+   "type": "vis_paths"
+  }
+ ]
+}

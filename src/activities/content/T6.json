@@ -1,0 +1,329 @@
+{
+ "id": "T6",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "branch": "detection",
+ "lane": "vision",
+ "model": "R-CNN",
+ "year": 2014,
+ "prerequisites": [
+  "T5"
+ ],
+ "history": {
+  "before": "창 훑기(T5)는 모든 위치와 크기의 창을 확인해야 해서 창이 수천~수만 개였고, 크기가 다른 물체를 잘 감싸지 못했다.",
+  "idea": "물체가 있을 법한 영역(후보) 약 2,000개를 먼저 뽑고, 후보마다 잘라 CNN으로 분류한다. 후보는 물체 크기에 맞춰져 있어 상자가 정확하다.",
+  "after": "탐지 정확도를 크게 올렸지만 사진 한 장에 수십 초가 걸렸다. Fast R-CNN, Faster R-CNN(2015)이 계산을 나눠 쓰며 빨라졌고, 한 번에 보는 YOLO(T7)와 경쟁했다.",
+  "people": "로스 거식 등 (UC 버클리, 2014)"
+ },
+ "title": "R-CNN: 후보부터 뽑고 하나씩",
+ "minutes": 55,
+ "summary": "도형 장면에서 후보 영역을 뽑아 하나씩 분류하는 R-CNN식 탐지를 해 보고, 창 훑기(T5)·YOLO(T7)와 정확도·걸린 시간을 비교한다.",
+ "goals": [
+  "후보 영역 방식과 창 훑기의 차이를 설명할 수 있다.",
+  "2단계 탐지기와 1단계 탐지기의 속도·정확도 차이를 설명할 수 있다."
+ ],
+ "concepts": [
+  "region_proposal",
+  "two_stage_detector",
+  "iou",
+  "nms"
+ ],
+ "dataset": "shapes",
+ "engine": {
+  "type": "detect",
+  "config": {
+   "proposals": "blob"
+  }
+ },
+ "explanation": {
+  "title": "있을 법한 곳만 자세히",
+  "body": [
+   "창 훑기는 물체가 없는 곳도 똑같이 확인한다. R-CNN은 먼저 색·밝기가 뭉친 덩어리를 찾아 '물체가 있을 법한 상자' 후보를 뽑는다. 후보는 덩어리 크기에 맞춰 크기가 제각각이다.",
+   "후보마다 사진을 잘라 분류기에 넣고 '배경'이 아니면 상자로 남긴 뒤, 겹친 상자를 NMS로 정리한다.",
+   "후보가 물체 모양에 맞춰져 있어 상자가 정확하지만, 후보마다 분류기를 따로 실행해서 느리다. 원래 R-CNN은 후보 약 2,000개를 하나씩 CNN에 넣었다.",
+   "이 단계(후보 뽑기 → 분류)를 나눠 하는 탐지기를 2단계 탐지기, YOLO처럼 한 번에 하는 것을 1단계 탐지기라고 한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "model_pretrained",
+  "detect_propose",
+  "detect_classify",
+  "detect_slide",
+  "detect_conf",
+  "detect_nms",
+  "vis_boxes",
+  "eval_iou",
+  "eval_detect"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shapes"
+   }
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "shape_classifier"
+   }
+  },
+  {
+   "type": "detect_propose",
+   "fields": {
+    "MAX": 30
+   }
+  },
+  {
+   "type": "detect_classify"
+  },
+  {
+   "type": "detect_nms",
+   "fields": {
+    "IOU": 0.3
+   }
+  },
+  {
+   "type": "vis_boxes"
+  },
+  {
+   "type": "eval_iou"
+  },
+  {
+   "type": "eval_detect"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "잃어버린 열쇠를 찾을 때 방 바닥 전체를 한 칸씩 더듬는 것과, 열쇠가 있을 법한 곳(가방, 주머니, 책상 위)만 먼저 보는 것 중 어느 쪽이 빠를까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [도형 장면]' → '미리 학습된 모델 [도형 조각 분류기]' → '후보 영역 [30]개 뽑기' → '상자 그리기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_boxes"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 후보 영역(회색 상자)을 본다. 후보는 몇 개이고 크기는 어떤가?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'영역마다 분류하기', '겹친 상자 정리 (IoU 0.3)', 'IoU 보기', '탐지 성적 보기'를 붙여 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "detect_classify"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "평균 IoU, 재현율, 사진 한 장 시간을 T5 창 훑기(간격 4: IoU 0.68, 재현율 0.56)와 비교하자.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측(후보 30개)에서 재현율 0.95, 평균 IoU 0.75로, 창 훑기(0.56, 0.68)보다 훨씬 높다. 후보가 도형 크기에 맞춰져 있어 작은 도형도 잘 감싼다. 분류기는 후보 수만큼만 실행되어 창 144개보다 적게 돈다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "후보 수를 5, 100으로 바꿔 실행하며 재현율과 시간을 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "후보가 너무 적거나 많으면 어떻게 되나? YOLO(T7)와 비교하면 R-CNN의 약점은?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서 후보 5·30·100개의 정밀도는 0.95·0.70·0.50, 그림당 시간은 1.5·3.9·9.2ms였다. 이 장면에는 도형이 몇 개뿐이라 후보 5개로도 거의 다 찾는다(재현율 0.97). 후보가 많을수록 시간이 늘고, 배경 조각을 물체로 잘못 고르는 일도 늘어난다. 사진에 물체가 많으면 후보가 적을 때 놓치는 물체가 생긴다. YOLO는 신경망을 한 번만 실행하므로 후보 수와 상관없이 빠르다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T6-q1",
+   "text": "R-CNN이 창 훑기보다 상자가 정확한 이유는?",
+   "choices": [
+    "분류기가 커서",
+    "후보 영역이 물체 크기와 모양에 맞춰 뽑히기 때문",
+    "NMS가 없어서",
+    "격자가 촘촘해서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T6-q2",
+   "text": "후보 2,000개를 하나에 0.01초씩 분류하면 사진 한 장에 몇 초인가?",
+   "choices": [
+    "0.2초",
+    "2초",
+    "20초",
+    "200초"
+   ],
+   "answer": 2,
+   "explain": "2,000 × 0.01 = 20초.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T6-q3",
+   "text": "2단계 탐지기의 두 단계는?",
+   "choices": [
+    "학습과 시험",
+    "후보 뽑기와 후보 분류",
+    "자르기와 붙이기",
+    "격자와 NMS"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T6-q4",
+   "text": "실시간 자율주행 카메라에 더 알맞은 것은?",
+   "choices": [
+    "R-CNN",
+    "YOLO 같은 1단계 탐지기",
+    "창 훑기",
+    "사람이 직접"
+   ],
+   "answer": 1,
+   "explain": "속도가 중요하다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T6-c1",
+   "title": "창 훑기 넘어서기",
+   "text": "재현율 0.9를 넘겨 보자(T5 창 훑기 상한 약 0.56).",
+   "goals": [
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "detect_propose",
+     "detect_classify"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 후보 30개 재현율 0.95, 5개 0.97"
+  },
+  {
+   "id": "T6-c2",
+   "title": "정확하고 빠르게",
+   "text": "정밀도와 재현율을 모두 0.9 넘게 만들어 보자.",
+   "goals": [
+    {
+     "metric": "precision",
+     "op": ">=",
+     "value": 0.9
+    },
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "detect_propose",
+     "detect_classify"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 후보 5개 정밀도 0.95·재현율 0.97 / 30개 0.70·0.95",
+   "hint": "후보 수를 바꿔 보자."
+  }
+ ],
+ "ethics": "탐지 기술은 CCTV 영상에서 사람을 자동으로 찾아 따라갈 수 있다. 학교 CCTV에 이런 기능을 넣는다면 찬성하는가? 어떤 조건이 필요할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "공공장소 감시와 개인정보, 목적 제한과 보관 기간, 얼굴 인식 규제 사례.",
+ "solutionExpect": {
+  "precision": 0.7,
+  "recall": 0.95,
+  "meanIoU": 0.75,
+  "note": "엔진 v0.7 (40장, NMS 0.3): 후보 5/30/100 → 정밀도 0.95/0.70/0.50, 재현율 0.97/0.95/0.70, meanIoU 0.78/0.75/0.71, 1.5/3.9/9.2ms"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "분류 없이 후보를 그대로 채점",
+   "message": "후보 영역은 '있을 법한 곳'일 뿐이에요. '영역마다 분류하기'로 배경을 걸러야 해요."
+  }
+ ],
+ "glossary": [
+  "region_proposal",
+  "two_stage_detector",
+  "iou",
+  "nms"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shapes"
+   }
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "shape_classifier"
+   }
+  },
+  {
+   "type": "detect_propose",
+   "fields": {
+    "MAX": 30
+   }
+  },
+  {
+   "type": "vis_boxes"
+  }
+ ]
+}

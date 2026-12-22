@@ -5,6 +5,7 @@ import { Boundary, Confusion, Contour, KHistory, LossCurve, Network, Scatter } f
 import { WebcamPanel } from './WebcamPanel';
 import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
 import { ArithView, CompareView, FillView, GenImagesView, LatentGridView, LatentScatter, ParamsView, PatchesView, PrefCards, ProbeView, ReconView, RewardView, RouterView, SizesView, StyleView, VitAttnView } from './charts4';
+import { CaptionsView, CostView, MelView, MicRecorder, QueriesView, RagEvalView, RagView, RetrievedView, SegScoreView, SegView, SpacetimeView, VideoView } from './charts5';
 import { AttentionMap, DiffusionView, EmbeddingMap, HeadsView, PairsPreview, SamplesView, ScalingView, TimingView, TokensView, WordCounts, WordResults } from './charts4';
 import { BoxesView, ByDistanceView, DetectStats, FeatureMapsView, FiltersView, GeneratedView, GradNormsView, HiddenView, LayerTable, MistakesView, PixelGallery, SequencePreview } from './charts3';
 
@@ -49,7 +50,8 @@ function ChartTab({ r }: { r: ResultState }) {
     && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats
     && !r.featureMaps && !r.filters && !r.mistakes && !r.gradRuns?.length && !r.boxes && !r.detectStats && !r.hidden && !r.byDistance?.length && !r.generated?.length && !r.layerTable
     && !r.embedding && !r.wordResults?.length && !r.attention && !r.translations?.length && !r.heads && !r.tokens && !r.scaling && !r.samples && !r.diffusion && !r.timing
-    && !r.patches && !r.vitAttn && !r.fills && !r.recon && !r.latent && !r.latentGrid && !r.genImages && !r.params && !r.style && !r.prefs && !r.compare && !r.router && !r.arith && !r.sizes && !r.probe && !r.rlRewards;
+    && !r.patches && !r.vitAttn && !r.fills && !r.recon && !r.latent && !r.latentGrid && !r.genImages && !r.params && !r.style && !r.prefs && !r.compare && !r.router && !r.arith && !r.sizes && !r.probe && !r.rlRewards
+    && !r.seg && !r.segScore && !r.captions && !r.retrieved && !r.video && !r.spacetime && !r.rag && !r.ragEval && !r.cost?.length && !r.queries && !r.mel?.length;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -60,6 +62,17 @@ function ChartTab({ r }: { r: ResultState }) {
         </div>
       )}
       {r.stats && <StatsView list={r.stats} />}
+      {r.segScore && <SegScoreView s={r.segScore} />}
+      {r.seg && <SegView s={r.seg} />}
+      {r.retrieved && <RetrievedView r={r.retrieved} />}
+      {r.captions && <CaptionsView c={r.captions} examples={r.captionExamples} />}
+      {r.spacetime && <SpacetimeView s={r.spacetime} />}
+      {r.video && <VideoView key={r.video.title} v={r.video} />}
+      {r.ragEval && <RagEvalView r={r.ragEval} />}
+      {r.rag && <RagView r={r.rag} />}
+      {r.cost && r.cost.length > 0 && <CostView list={r.cost} />}
+      {r.queries && <QueriesView q={r.queries} />}
+      {r.mel && r.mel.length > 0 && <MelView list={r.mel} />}
       {r.prefs && <PrefCards key={r.prefs.pairs.map((q) => q.a).join('|') + r.prefs.pending} p={r.prefs} />}
       {r.probe && <ProbeView p={r.probe} />}
       {r.params && <ParamsView p={r.params} />}
@@ -127,6 +140,7 @@ function DataTab(p: Props) {
       {p.files.length > 0 && (
         <ul className="files">{p.files.map((f) => <li key={f.name}><code>{f.name}</code> <button className="link" onClick={() => p.onRemoveFile(f.name)}>지우기</button></li>)}</ul>
       )}
+      {p.result.micClasses && p.result.micClasses.length > 0 && <MicRecorder classes={p.result.micClasses} />}
       {p.result.pixels ? <PixelGallery p={p.result.pixels} /> : p.result.pairsPreview ? <PairsPreview p={p.result.pairsPreview} /> : p.result.wordCounts ? <WordCounts list={p.result.wordCounts} /> : p.result.sequence ? <SequencePreview ds={p.result.sequence.ds} /> : d ? <DataTable d={d} /> : <p className="muted">데이터 블록을 실행하면 표가 보여요.</p>}
     </div>
   );

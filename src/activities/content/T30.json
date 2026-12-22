@@ -1,0 +1,341 @@
+{
+ "id": "T30",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "Mamba · 상태공간 모델",
+ "year": 2023,
+ "prerequisites": [
+  "T10",
+  "T13"
+ ],
+ "history": {
+  "before": "트랜스포머는 모든 토큰 쌍을 비교해서 길이가 두 배면 계산이 네 배가 된다. 아주 긴 글·영상·유전체에는 부담이 컸다. RNN은 가볍지만 먼 기억이 약했다.",
+  "idea": "RNN처럼 상태 하나를 넘기며 길이에 비례하는 계산만 하되, 입력에 따라 '무엇을 남기고 잊을지'를 고르는 상태공간 층(선택적 SSM)을 쓴다. 학습 때는 병렬로 계산할 수 있게 설계한다.",
+  "after": "Mamba(2023) 이후 상태공간 층과 어텐션 층을 섞은 하이브리드 언어 모델들이 2024~2025년에 나왔다. 긴 문맥을 싸게 처리하는 방법으로 연구가 활발하다.",
+  "people": "앨버트 구, 트라이 다오 (카네기멜런·프린스턴, 2023)"
+ },
+ "title": "상태공간 모델: 긴 순서를 가볍게",
+ "minutes": 55,
+ "summary": "T10의 '첫 글자 기억' 과제를 길이 50·200으로 늘려, 입력에 따라 기억을 고르는 선택형 상태공간 모델과 고정형을 비교하고, 트랜스포머와 길이별 계산 시간을 비교한다.",
+ "goals": [
+  "길이에 따른 계산량(선형 vs 제곱)을 설명할 수 있다.",
+  "선택적 상태공간 층이 RNN과 다른 점을 설명할 수 있다."
+ ],
+ "concepts": [
+  "state_space_model",
+  "linear_time",
+  "long_term_dependency",
+  "self_attention"
+ ],
+ "dataset": "seq_task",
+ "engine": {
+  "type": "ssm",
+  "config": {
+   "selective": true,
+   "easy": true
+  }
+ },
+ "explanation": {
+  "title": "기억은 RNN처럼, 고르기는 똑똑하게",
+  "body": [
+   "상태공간 모델은 상태 h를 h ← A·h + B·x로 갱신하고 출력은 C·h로 낸다. RNN처럼 길이만큼만 계산하므로 길이가 두 배면 계산도 두 배다.",
+   "Mamba의 핵심은 A, B, C 같은 값을 입력에 따라 바꾸는 것(선택)이다. 중요한 글자가 오면 상태에 크게 쓰고, 상관없는 글자는 거의 무시해 기억을 오래 지킨다. LSTM의 게이트(T10)와 비슷한 생각이다.",
+   "트랜스포머는 길이 L이면 L × L 어텐션 점수를 계산한다. 길이 200이면 40,000개, 2,000이면 400만 개다.",
+   "오늘은 선택을 켜고 끄며 정확도를 비교하고, '길이별 계산 시간' 그래프로 계산량의 차이를 본다. 길이 200 정도에서는 기기의 병렬 계산 덕분에 트랜스포머의 제곱 증가가 아직 잘 드러나지 않는다. 길이가 수천~수만이 되면 차이가 커진다."
+  ],
+  "formula": "h_t=\\bar A(x_t)\\,h_{t-1}+\\bar B(x_t)\\,x_t,\\qquad y_t=C(x_t)\\,h_t"
+ },
+ "toolbox": [
+  "data_seq_task",
+  "data_split",
+  "model_ssm",
+  "model_transformer",
+  "train_epochs",
+  "eval_accuracy",
+  "eval_by_length",
+  "eval_cost"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_seq_task",
+   "fields": {
+    "KIND": "first",
+    "LEN": 200
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_ssm",
+   "fields": {
+    "STATE": 16,
+    "SELECTIVE": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 15
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_cost"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "200쪽짜리 소설의 첫 장에 나온 범인을 마지막 장에서 맞혀야 한다. 매 쪽마다 앞의 모든 쪽을 다시 읽는 사람과, 메모장 하나에 중요한 것만 적어 가며 읽는 사람 중 누가 빠를까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '기억 과제 만들기 [첫 글자 기억] 길이 [50]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '상태공간 모델 상태 [16] 선택 [끔]' → '[15]번 반복 학습' → '정확도 보기' → '길이별 계산 시간 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_cost"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(고정형 상태공간 모델, 길이 50)을 실행해 정확도를 본다. 선택을 '켬'으로 바꿔 다시 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "task",
+   "text": "길이를 200으로 늘려 선택 '끔'과 '켬'을 차례로 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "길이 200에서 고정형과 선택형의 정확도는? 왜 차이가 날까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측(15에폭)에서 길이 50은 둘 다 1.0이지만, 길이 200에서는 선택형 1.0, 고정형 약 0.25(찍기)였다. 고정형은 모든 글자를 같은 비율로 섞어 넣어서, 200글자를 지나는 동안 첫 글자의 흔적이 희미해진다. 선택형은 첫 글자를 크게 쓰고 나머지는 거의 무시해 기억을 지킨다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "모델을 트랜스포머(층 2, 헤드 2, 차원 32)로 바꿔 길이 200을 실행한다. '길이별 계산 시간 보기'를 비교한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "model_transformer"
+   },
+   "hint": "길이 200에서 메모리와 시간이 더 들 수 있다."
+  },
+  {
+   "kind": "observe",
+   "text": "트랜스포머의 정확도와 계산 시간은? 길이를 늘리면 시간이 어떻게 변할까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측(CPU)에서 트랜스포머도 1.0이고, 한 순서 시간은 길이 50에서 0.11ms, 200에서 0.42ms였다. 선택형 상태공간 모델은 0.07ms에서 0.28ms였다. 이 길이에서는 둘 다 거의 길이에 비례해 보인다. 기기가 짧은 어텐션을 한꺼번에 병렬로 계산하기 때문이다. 길이가 수천을 넘으면 L × L 점수가 메모리와 시간을 지배해 트랜스포머가 훨씬 느려진다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T30-q1",
+   "text": "길이가 100에서 400으로 늘면 셀프 어텐션 점수 개수는 몇 배인가?",
+   "choices": [
+    "2배",
+    "4배",
+    "16배",
+    "400배"
+   ],
+   "answer": 2,
+   "explain": "(400 ÷ 100)² = 16배.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T30-q2",
+   "text": "같은 경우 상태공간 모델의 계산은 대략 몇 배인가?",
+   "choices": [
+    "1배",
+    "4배",
+    "16배",
+    "64배"
+   ],
+   "answer": 1,
+   "explain": "길이에 비례하므로 4배.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T30-q3",
+   "text": "'선택적' 상태공간이 뜻하는 것은?",
+   "choices": [
+    "모델을 고른다",
+    "입력에 따라 상태에 무엇을 쓰고 잊을지 바꾼다",
+    "데이터를 고른다",
+    "층을 고른다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T30-q4",
+   "text": "아주 긴 문맥(책 한 권)을 다룰 수 있는 AI의 쓸모와 걱정을 하나씩 고르면?",
+   "choices": [
+    "쓸모만 있다",
+    "긴 문서 요약이 쉬워지지만, 많은 개인 기록을 한꺼번에 분석하는 감시에도 쓰일 수 있다",
+    "걱정만 있다",
+    "둘 다 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T30-c1",
+   "title": "200글자 기억",
+   "text": "상태공간 모델로 길이 200 첫 글자 기억에서 테스트 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_ssm"
+    ]
+   },
+   "basis": "엔진 실측 v0.7 (easy): 선택형 10에폭부터 1.0, 고정형 약 0.25",
+   "hint": "선택을 켜자."
+  },
+  {
+   "id": "T30-c2",
+   "title": "짧게 배우기",
+   "text": "상태공간 모델로 길이 200을 10에폭 이하 학습해 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    },
+    {
+     "metric": "steps",
+     "op": "<=",
+     "value": 10
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_ssm"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 선택형 5에폭 0.255, 10에폭 1.0"
+  }
+ ],
+ "ethics": "긴 문맥을 다루는 AI는 내 메시지 기록 몇 년 치를 한꺼번에 읽고 성격을 추측할 수 있다. 서비스가 이런 분석을 하려면 어떤 동의가 필요할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "프로파일링과 동의, 목적 외 이용 금지.",
+ "solutionExpect": {
+  "testAccuracy": 1.0,
+  "note": "엔진 v0.7 (remember_first easy:true, 1000개, 15에폭). 길이 200: 선택형 1.0 0.28ms, 고정형 약 0.25 0.40ms, 트랜스포머 1.0 0.42ms. 길이 50: 선택형 1.0 0.07ms, 트랜스포머 1.0 0.11ms. easy:false면 SSM이 첫 글자를 구별 못 함"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "선택을 끈 채 긴 순서",
+   "message": "고정형은 길이 200에서 첫 글자를 잊어요. 선택을 켜 봐요."
+  },
+  {
+   "pattern": "트랜스포머 문맥 길이를 그대로 둠",
+   "message": "길이 200 과제에는 트랜스포머 문맥 길이도 200 이상이어야 해요(엔진이 자동으로 맞춤)."
+  }
+ ],
+ "glossary": [
+  "state_space_model",
+  "linear_time",
+  "long_term_dependency",
+  "self_attention"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_seq_task",
+   "fields": {
+    "KIND": "first",
+    "LEN": 50
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_ssm",
+   "fields": {
+    "STATE": 16,
+    "SELECTIVE": "off"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 15
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_cost"
+  }
+ ]
+}

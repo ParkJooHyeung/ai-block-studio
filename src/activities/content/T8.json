@@ -1,0 +1,340 @@
+{
+ "id": "T8",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "branch": "detection",
+ "lane": "vision",
+ "model": "U-Net",
+ "year": 2015,
+ "prerequisites": [
+  "T1"
+ ],
+ "history": {
+  "before": "분류는 '사진 전체'에 이름 하나를, 탐지는 상자를 붙였다. 의료 영상처럼 세포나 종양의 정확한 윤곽이 필요한 일에는 부족했다.",
+  "idea": "그림을 줄여 가며 '무엇'을 알아내고(줄이기), 다시 키우며 '어디'를 되살리는데(키우기), 줄이기 단계의 세밀한 정보를 같은 크기의 키우기 단계에 바로 건너 이어 준다(skip). 모양이 U자다.",
+  "after": "의료 영상 분할의 표준이 되었고, 디퓨전 모델(T18, T19)의 노이즈 예측 망도 대부분 U-Net 모양을 썼다.",
+  "people": "올라프 로네베르거, 필립 피셔, 토마스 브록스 (프라이부르크 대학, 2015)"
+ },
+ "title": "U-Net: 픽셀마다 이름 붙이기",
+ "minutes": 55,
+ "summary": "도형 장면에서 픽셀마다 '배경·동그라미·네모·세모'를 맞히는 초소형 U-Net을 학습하고, 건너 잇기를 껐다 켜며 윤곽이 얼마나 정확해지는지 본다.",
+ "goals": [
+  "분류·탐지·분할의 차이를 설명할 수 있다.",
+  "줄이기·키우기 경로와 건너 잇기의 역할을 설명할 수 있다.",
+  "픽셀 정확도와 IoU로 분할을 채점할 수 있다."
+ ],
+ "concepts": [
+  "segmentation",
+  "unet",
+  "skip_connection",
+  "upsampling",
+  "iou"
+ ],
+ "dataset": "segmentation",
+ "engine": {
+  "type": "unet",
+  "config": {
+   "levels": 2,
+   "filters": 8,
+   "skip": true
+  }
+ },
+ "explanation": {
+  "title": "줄여서 무엇인지, 키워서 어디인지",
+  "body": [
+   "분할(segmentation)은 픽셀 하나하나에 이름을 붙인다. 출력은 입력과 같은 크기의 '이름 지도'다.",
+   "줄이기 경로는 합성곱과 풀링으로 그림을 작게 만들며 '여기 세모가 있다' 같은 넓은 정보를 모은다. 그 대신 정확한 위치는 흐려진다.",
+   "키우기 경로는 작은 지도를 다시 키운다(업샘플링). 이때 같은 크기의 줄이기 단계 특징을 그대로 이어 붙여(건너 잇기) 흐려진 윤곽을 되살린다.",
+   "채점은 픽셀 정확도(맞힌 픽셀 비율)와 클래스별 IoU(T5와 같은 공식을 픽셀 영역에 적용)로 한다. 배경이 대부분이라 픽셀 정확도만 보면 속기 쉽다."
+  ],
+  "formula": "\\mathrm{IoU}_c=\\frac{|\\text{예측}_c\\cap\\text{정답}_c|}{|\\text{예측}_c\\cup\\text{정답}_c|}"
+ },
+ "toolbox": [
+  "data_segment",
+  "data_split",
+  "model_unet",
+  "train_epochs",
+  "vis_loss_curve",
+  "vis_segment",
+  "eval_seg"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_segment",
+   "fields": {
+    "N": 400
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_unet",
+   "fields": {
+    "LEVELS": 2,
+    "FILTERS": 8,
+    "SKIP": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "vis_segment"
+  },
+  {
+   "type": "eval_seg"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "의사가 CT 사진에서 종양의 정확한 경계를 그려야 수술 범위를 정할 수 있다. '종양 있음'이나 상자 하나로는 왜 부족할까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '분할 데이터 [400]장' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → 'U-Net 단계 [2] 필터 [8] 건너 잇기 [끔]' → '[20]번 반복 학습' → '분할 지도 보기' → '분할 채점'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_seg"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(건너 잇기 끔)을 실행해 분할 지도와 정답을 나란히 본다. 픽셀 정확도와 평균 IoU를 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "픽셀 정확도는 높은데 IoU는 낮다면 왜일까? 도형 윤곽은 어떻게 보이나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "배경 픽셀이 대부분이라 '전부 배경'에 가까워도 픽셀 정확도가 높게 나온다. 건너 잇기가 없으면 윤곽이 뭉툭하고 작은 도형이 사라져 IoU가 낮다."
+  },
+  {
+   "kind": "task",
+   "text": "건너 잇기를 '켬'으로 바꿔 같은 조건으로 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "건너 잇기를 켜면 윤곽과 IoU는 어떻게 바뀌나? 왜 그럴까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "윤곽이 날카로워지고 작은 도형도 살아나 평균 IoU가 0.59에서 0.78로 오른다(엔진 실측). 줄이기 전의 세밀한 위치 정보가 키우기 단계로 바로 전달되기 때문이다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "줄이기 단계 수를 1과 3으로 바꿔 비교한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "선택: 교사 시연으로 사전학습 분할 모델(DeepLab, TF.js)을 웹캠에 실행해 사람·배경 분할을 본다. 어떤 곳에 쓰일까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null,
+   "answer": "화상회의 배경 흐리기, 사진 편집, 자율주행 도로 영역, 의료 영상 분석 등에 쓰인다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T8-q1",
+   "text": "분할 모델의 출력은?",
+   "choices": [
+    "이름 하나",
+    "상자 몇 개",
+    "입력과 같은 크기의 픽셀별 이름 지도",
+    "문장"
+   ],
+   "answer": 2,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T8-q2",
+   "text": "100×100 그림에서 물체가 100픽셀뿐인데 모두 배경으로 예측하면 픽셀 정확도는?",
+   "choices": [
+    "1%",
+    "50%",
+    "99%",
+    "0%"
+   ],
+   "answer": 2,
+   "explain": "9,900 ÷ 10,000 = 99%. 그래서 IoU도 함께 본다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T8-q3",
+   "text": "U-Net의 건너 잇기가 전달하는 것은?",
+   "choices": [
+    "정답",
+    "줄이기 전의 세밀한 위치 정보",
+    "학습률",
+    "클래스 이름"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T8-q4",
+   "text": "의료 영상 분할 AI를 병원에서 쓸 때 꼭 필요한 것은?",
+   "choices": [
+    "아무것도",
+    "다양한 환자 데이터로 검증하고 최종 판단은 의사가 하는 것",
+    "정확도 99%면 바로 사용",
+    "인터넷 연결"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T8-c1",
+   "title": "윤곽 따라 그리기",
+   "text": "평균 IoU 0.75를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "meanIoU",
+     "op": ">=",
+     "value": 0.75
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_unet",
+     "eval_seg"
+    ]
+   },
+   "basis": "엔진 실측: 400장 20에폭 lr 0.01 필터 8 건너 잇기 0.78",
+   "hint": "건너 잇기와 에폭"
+  },
+  {
+   "id": "T8-c2",
+   "title": "건너 잇기 없이",
+   "text": "건너 잇기를 끈 채 평균 IoU 0.55를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "meanIoU",
+     "op": ">=",
+     "value": 0.55
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_unet"
+    ]
+   },
+   "basis": "엔진 실측: 필터 8 건너 잇기 없음 0.59 (필터 16은 학습이 죽어 0)",
+   "hint": "필터를 너무 늘리지 말자."
+  }
+ ],
+ "ethics": "AI가 의료 영상에서 종양을 표시해 준다. AI가 놓친 종양 때문에 진단이 늦어졌다면 책임은 누구에게 있을까?",
+ "showCode": true,
+ "ethicsTeacherNote": "의료 AI의 책임 소재(의사, 병원, 개발사), 보조 도구로서의 위치, 허가 제도.",
+ "solutionExpect": {
+  "meanIoU": 0.78,
+  "note": "엔진 실측: 400장 20에폭 lr 0.01 필터 8, 건너 잇기 0.78 / 없음 0.59. 필터 16 건너 잇기 없음은 학습이 죽음(0)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "픽셀 정확도만 보고 판단",
+   "message": "배경이 많으면 픽셀 정확도는 쉽게 높아져요. 클래스별 IoU를 함께 봐요."
+  }
+ ],
+ "glossary": [
+  "segmentation",
+  "unet",
+  "skip_connection",
+  "upsampling",
+  "iou"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_segment",
+   "fields": {
+    "N": 400
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_unet",
+   "fields": {
+    "LEVELS": 2,
+    "FILTERS": 8,
+    "SKIP": "off"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "vis_segment"
+  },
+  {
+   "type": "eval_seg"
+  }
+ ]
+}

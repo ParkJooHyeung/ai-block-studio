@@ -298,3 +298,21 @@ table.mini td, table.mini th { border-bottom: 1px solid #eee; padding: 3px 8px; 
 .prefs .choice { text-align: left; }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .router-layer { margin-bottom: 10px; }
+
+/* ---- 묶음 C 결과 ---- */
+.cap-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 120px; font-size: 13px; text-align: center; }
+.cap-cell .ok { color: #1e7d3c; }
+.cap-cell .bad { color: #c0392b; }
+.frame-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.frame-strip > span { cursor: pointer; border: 2px solid transparent; line-height: 0; }
+.frame-strip > span.on { border-color: #3a6fd8; }
+.patch-frame { position: relative; }
+.patch-grid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.patch-grid line { stroke: #e1782a; stroke-width: 0.3; }
+.rag-hits { padding-left: 20px; }
+.rag-hits li { margin-bottom: 6px; }
+.mic-rec { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; margin-bottom: 8px; border: 1px dashed #9ab; border-radius: 8px; background: #f6f9ff; }
+.mic-rec p { flex-basis: 100%; margin: 0 0 4px; }
+table.mini span.bar { display: inline-block; height: 10px; background: #3a6fd8; border-radius: 2px; vertical-align: middle; }
+table.mini tr.on td { font-weight: 600; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin: 0 2px 0 8px; vertical-align: middle; }

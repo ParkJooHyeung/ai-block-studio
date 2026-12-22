@@ -1,0 +1,263 @@
+{
+ "id": "T31",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "SmolLM2-135M",
+ "year": 2024,
+ "prerequisites": [
+  "T23"
+ ],
+ "history": {
+  "before": "언어 모델은 거대한 서버에서만 돌았고, 학생이 그 속을 들여다볼 방법이 없었다.",
+  "idea": "파라미터 1억 개 남짓의 작은 공개 모델을 브라우저에서 직접 돌려, 다음 토큰 확률에서 문장을 뽑는 과정을 그대로 본다.",
+  "after": "작은 모델은 휴대폰·노트북에서 돌아 개인정보를 지키며 쓸 수 있다. 큰 모델과 같은 원리(T23의 GPT)로 작동한다.",
+  "people": "허깅페이스 SmolLM 팀 (2024, Apache 2.0)"
+ },
+ "title": "작은 LLM 직접 돌려 보기",
+ "minutes": 53,
+ "summary": "Apache 2.0 공개 모델 SmolLM2-135M(영어 중심, 내려받기 약 100MB 이상)을 교사 시연으로 실행해, 다음 토큰 확률 막대와 온도·상위 k 설정이 문장을 어떻게 바꾸는지 본다.",
+ "goals": [
+  "다음 토큰 확률에서 문장을 뽑는 과정을 설명할 수 있다.",
+  "온도와 상위 k 샘플링의 효과를 설명할 수 있다."
+ ],
+ "concepts": [
+  "language_model",
+  "next_token_prediction",
+  "temperature",
+  "top_k"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "pretrained_llm",
+  "config": {
+   "model": "SmolLM2-135M",
+   "license": "Apache-2.0",
+   "lang": "en"
+  }
+ },
+ "explanation": {
+  "title": "진짜 언어 모델의 한 걸음",
+  "body": [
+   "언어 모델은 앞 토큰들을 보고 사전의 모든 토큰(SmolLM2는 약 4만 9천 개)에 점수를 매긴다. 소프트맥스로 확률로 바꾼 뒤 하나를 뽑아 붙이고, 이를 반복한다.",
+   "온도(T9)는 확률을 뾰족하게(낮게) 또는 평평하게(높게) 만든다. 상위 k는 확률이 높은 k개 안에서만 뽑아 엉뚱한 토큰을 막는다.",
+   "이 모델은 영어 글로 주로 학습해 한국어는 서툴다. 학습 데이터의 언어가 모델의 능력을 정한다.",
+   "내려받기가 크므로 교사 시연을 기본으로 하고, 학교 네트워크와 기기 사정에 따라 선택한다."
+  ],
+  "formula": "p_k=\\frac{e^{z_k/T}}{\\sum_j e^{z_j/T}}"
+ },
+ "toolbox": [
+  "model_pretrained",
+  "gen_llm",
+  "vis_next_token"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "smollm2_135m"
+   }
+  },
+  {
+   "type": "vis_next_token",
+   "fields": {
+    "PROMPT": "The capital of France is"
+   }
+  },
+  {
+   "type": "gen_llm",
+   "fields": {
+    "PROMPT": "Once upon a time",
+    "N": 30,
+    "TEMP": 0.7,
+    "TOPK": 40
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "지금까지 만든 언어 모델은 문장 600개로 학습한 아주 작은 모델이었다. 진짜 언어 모델은 무엇이 다를까? 원리는 같을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '미리 학습된 모델 [smollm2_135m]' → '[The capital of France is] 다음 토큰 확률 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_next_token"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "(교사 시연) 조립한 블록을 실행한다. 처음 한 번 모델을 내려받는다. 'The capital of France is' 다음 토큰 확률 막대 상위 10개를 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "가장 확률이 높은 토큰은? 두 번째, 세 번째는?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "' Paris'가 가장 높을 것으로 예상된다(실행으로 확인). 확률이 한 토큰에 몰려 있다."
+  },
+  {
+   "kind": "task",
+   "text": "'다음 토큰 [30]개 이어 쓰기 온도 [0.7] 상위 [40]'을 붙여 이야기를 만든다. 온도 0.1과 1.5, 상위 1과 200으로 바꿔 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "설정에 따라 글이 어떻게 바뀌나? 한국어 문장을 넣으면?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "온도 0.1·상위 1은 매번 같은 무난한 글, 온도 1.5·상위 200은 다양하지만 엉뚱한 글이 된다. 한국어는 어색하거나 영어로 바뀐다. 영어 중심으로 학습했기 때문이다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T31-q1",
+   "text": "상위 k = 1로 하면?",
+   "choices": [
+    "무작위",
+    "항상 확률이 가장 높은 토큰만 고른다",
+    "두 토큰",
+    "생성 안 됨"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T31-q2",
+   "text": "이 모델이 한국어를 잘 못하는 이유는?",
+   "choices": [
+    "모델이 작아서만",
+    "학습 데이터가 주로 영어라서",
+    "토큰이 없어서",
+    "온도가 높아서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T31-q3",
+   "text": "작은 모델을 기기 안에서 돌리면 좋은 점은?",
+   "choices": [
+    "더 똑똑하다",
+    "입력한 내용이 서버로 가지 않는다",
+    "데이터가 필요 없다",
+    "전기가 필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T31-q4",
+   "text": "언어 모델이 사실처럼 틀린 말을 하는 이유는?",
+   "choices": [
+    "거짓말하려고",
+    "사실 여부가 아니라 그럴듯한 다음 토큰을 고르도록 학습되었기 때문",
+    "온도가 0이라서",
+    "인터넷이 끊겨서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T31-c1",
+   "title": "시연 조립",
+   "text": "모델 불러오기 → 확률 막대 → 이어 쓰기를 3블록으로 조립하자.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 3
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "gen_llm",
+     "vis_next_token"
+    ]
+   },
+   "basis": "블록 구성만 채점"
+  }
+ ],
+ "ethics": "작은 공개 모델은 누구나 내려받아 쓸 수 있다. 공개 모델로 만든 서비스가 해로운 답을 하면 책임은 모델을 만든 곳과 서비스를 만든 곳 중 어디에 있을까?",
+ "showCode": true,
+ "teacherDemo": true,
+ "ethicsTeacherNote": "공개 모델의 라이선스(Apache 2.0)와 책임, 이 앱의 '오픈소스 고지' 화면.",
+ "solutionExpect": {
+  "note": "교사 시연. 내려받기 크기·첫 토큰 시간은 기기별 실측. 자동 테스트는 모델 로드 성공과 막대 표시만"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "학교 네트워크에서 여러 학생이 동시에 내려받음",
+   "message": "모델이 커서 동시에 받으면 네트워크가 느려져요. 교사 화면으로 함께 봐요."
+  }
+ ],
+ "glossary": [
+  "language_model",
+  "next_token_prediction",
+  "temperature",
+  "top_k"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "smollm2_135m"
+   }
+  },
+  {
+   "type": "vis_next_token",
+   "fields": {
+    "PROMPT": "The capital of France is"
+   }
+  }
+ ]
+}

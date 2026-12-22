@@ -1,0 +1,324 @@
+{
+ "id": "T36",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "Whisper",
+ "year": 2022,
+ "prerequisites": [
+  "T13",
+  "H9"
+ ],
+ "history": {
+  "before": "음성 인식은 소리를 음소 단위로 나누는 복잡한 단계와 언어마다 따로 만든 모델이 필요했다.",
+  "idea": "소리를 멜 스펙트로그램(시간 × 주파수 그림)으로 바꾸고, 인터넷의 음성-자막 68만 시간으로 학습한 트랜스포머가 그 그림을 보고 글자를 바로 쓴다.",
+  "after": "Whisper(2022, MIT 라이선스)는 여러 언어 받아쓰기·번역을 한 모델로 했고, 회의록·자막 자동 생성에 널리 쓰인다.",
+  "people": "알렉 래드퍼드 등 (OpenAI, 2022)"
+ },
+ "title": "음성 인식: 소리를 그림으로, 그림을 글로",
+ "minutes": 53,
+ "summary": "마이크로 낱말 몇 개를 녹음해 멜 스펙트로그램을 보고, H9처럼 낱말 분류기를 직접 학습한다. 선택으로 whisper-tiny(MIT, 수십 MB)를 교사 시연으로 받아쓰기한다.",
+ "goals": [
+  "소리를 멜 스펙트로그램으로 바꾸는 이유를 설명할 수 있다.",
+  "음성 인식을 '그림 보고 글 쓰기' 문제로 설명할 수 있다."
+ ],
+ "concepts": [
+  "mel_spectrogram",
+  "speech_recognition",
+  "transfer_learning"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "audio",
+  "config": {
+   "sampleRate": 16000,
+   "melBins": 40
+  }
+ },
+ "explanation": {
+  "title": "소리를 그림으로 바꾸면 그림 모델이 읽는다",
+  "body": [
+   "소리는 공기의 떨림을 1초에 1만 6천 번 잰 숫자 줄이다. 그대로는 다루기 어려우므로, 짧은 구간마다 어떤 높낮이(주파수)가 얼마나 센지 계산해 시간 × 주파수 그림(스펙트로그램)을 만든다.",
+   "사람 귀는 낮은 소리의 차이에 더 민감하다. 이를 흉내 내 주파수 축을 낮은 쪽은 촘촘히, 높은 쪽은 성기게 나눈 것이 멜 스펙트로그램이다.",
+   "이제 음성 인식은 '그림을 보고 글을 쓰는' 문제가 된다. Whisper는 이 그림을 트랜스포머 인코더로 읽고, 디코더가 글자 토큰을 하나씩 쓴다.",
+   "오늘은 낱말 3개(예: '예', '아니요', '다음')를 녹음해 작은 합성곱 분류기로 구분한다. 녹음은 기기 밖으로 나가지 않는다."
+  ],
+  "formula": "m=2595\\log_{10}\\!\\left(1+\\frac{f}{700}\\right)"
+ },
+ "toolbox": [
+  "data_mic",
+  "vis_mel",
+  "model_nn",
+  "layer_conv",
+  "layer_pool",
+  "layer_flatten",
+  "model_layer",
+  "train_epochs",
+  "eval_accuracy",
+  "vis_live",
+  "model_pretrained",
+  "asr_transcribe"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_mic",
+   "fields": {
+    "CLASS": "예"
+   }
+  },
+  {
+   "type": "data_mic",
+   "fields": {
+    "CLASS": "아니요"
+   }
+  },
+  {
+   "type": "data_mic",
+   "fields": {
+    "CLASS": "다음"
+   }
+  },
+  {
+   "type": "vis_mel"
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 8,
+       "SIZE": 3,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_flatten"
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 32,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_live"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "'예'와 '아니요'를 말할 때 소리는 어떻게 다를까? 소리를 눈으로 볼 수 있다면 구분할 수 있을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '마이크 소리 모으기 [예]' → '마이크 소리 모으기 [아니요]' → '멜 스펙트로그램 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_mel"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 마이크 탭에서 '예'와 '아니요'를 클래스마다 15번씩 녹음한다. 멜 스펙트로그램을 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "hint": "마이크 권한을 허용한다. 녹음은 기기 안에서만 쓴다."
+  },
+  {
+   "kind": "observe",
+   "text": "두 낱말의 그림은 어떻게 다른가? 같은 낱말을 다르게(크게·작게·빠르게) 말하면?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "'아니요'는 '예'보다 길고 밝은 띠가 여러 번 바뀐다. 같은 낱말은 크기·속도가 달라도 띠의 모양이 비슷하다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'다음' 클래스를 추가해 녹음하고, 신경망(합성곱 8 → 풀링 → 펼치기 → 층 32)을 넣어 20에폭 학습한다. '실시간 예측 막대'로 확인한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_live"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "선택(교사 시연): 'whisper-tiny 불러오기'와 '받아쓰기'로 짧은 한국어 문장을 받아쓴다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "hint": "처음 한 번 수십 MB를 내려받는다. 한국어 정확도는 낮을 수 있다."
+  },
+  {
+   "kind": "observe",
+   "text": "받아쓰기는 얼마나 정확한가? 사투리, 빠른 말, 잡음이 있으면?",
+   "minutes": 3,
+   "widget": null,
+   "check": null,
+   "answer": "또박또박 말한 짧은 문장은 대체로 맞지만, 작은 모델이라 한국어에서 틀리는 낱말이 많다. 사투리와 잡음이 있으면 더 틀린다. 학습 데이터에 그런 소리가 적었기 때문이다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T36-q1",
+   "text": "1초에 1만 6천 번 잰 소리 3초 분량은 숫자 몇 개인가?",
+   "choices": [
+    "16,000",
+    "48,000",
+    "3,000",
+    "160,000"
+   ],
+   "answer": 1,
+   "explain": "16,000 × 3 = 48,000개.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T36-q2",
+   "text": "멜 스펙트로그램의 가로축과 세로축은?",
+   "choices": [
+    "시간과 주파수",
+    "글자와 낱말",
+    "음량과 속도",
+    "x와 y 좌표"
+   ],
+   "answer": 0,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T36-q3",
+   "text": "음성 인식이 사투리를 잘 못 알아듣는 주된 이유는?",
+   "choices": [
+    "사투리가 틀려서",
+    "학습 데이터에 그 말소리가 적었기 때문",
+    "마이크가 나빠서",
+    "스펙트로그램이 없어서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T36-q4",
+   "text": "다른 사람 목소리를 동의 없이 녹음해 학습시키면?",
+   "choices": [
+    "괜찮다",
+    "개인정보·음성 도용(가짜 목소리) 문제가 생길 수 있다",
+    "정확도가 오른다",
+    "법적으로 아무 문제 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T36-c1",
+   "title": "세 낱말 구분",
+   "text": "낱말 3개를 녹음해 훈련 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_mic",
+     "vis_mel"
+    ]
+   },
+   "basis": "엔진 실측 v0.7 합성 소리(각 40개): 합성곱 분류기 5에폭 0.67, 10에폭부터 1.00. 자동 채점은 훈련 녹음 정확도"
+  }
+ ],
+ "ethics": "목소리 몇 초만 있으면 그 사람 목소리를 흉내 내는 AI가 있다. 가족 목소리를 흉내 낸 전화 사기를 막으려면 어떻게 해야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "음성 합성 사기(보이스피싱), 가족 확인 암호, 음성 데이터 보호.",
+ "solutionExpect": {
+  "note": "자동 테스트는 엔진 synthSpeech(예·아니요·다음 각 40개, 멜 40칸 × 98프레임)로 data_mic를 흉내 낸다. 10에폭부터 1.00, 멜 변환 약 4초. whisper-tiny는 교사 시연"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "클래스마다 녹음 수가 크게 다름",
+   "message": "클래스마다 비슷한 수(15번 이상)로 녹음해야 한쪽으로 치우치지 않아요."
+  }
+ ],
+ "glossary": [
+  "mel_spectrogram",
+  "speech_recognition",
+  "transfer_learning"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_mic",
+   "fields": {
+    "CLASS": "예"
+   }
+  },
+  {
+   "type": "data_mic",
+   "fields": {
+    "CLASS": "아니요"
+   }
+  },
+  {
+   "type": "vis_mel"
+  }
+ ]
+}

@@ -6,7 +6,9 @@
 import type { Dataset, ModelHandle, PixelDataset, SequenceDataset, StepInfo, TabularDataset } from '../engine/types';
 import { rawEngine } from '../engine';
 import type { PlanStep } from './plan';
-import type { TrackCtx, TrackHooks } from './track';
+import { countBoxes, showDet, type DetState, type TrackCtx, type TrackHooks } from './track';
+import type { Box } from '../engine/types';
+import type { MLEngine as MLEngineC, CaptionDataset, ShapeCaptionDataset, VideoDataset, SegmentationDataset, AudioClip, RagIndex, RagHit } from '../../engine/src/types';
 
 // ---------- 엔진 v0.5 모양 (engine/src/types.ts 의 필요한 부분만) ----------
 export interface WordCorpus { kind: 'words'; name: string; vocab: string[]; counts: number[]; sentences: number[][] }
@@ -39,6 +41,19 @@ type V05Model = ModelHandle & {
 
 /** 결과 패널에 더하는 칸 */
 export interface ModernResult {
+  seg?: { items: { image: number[]; truth: number[]; pred?: number[] }[]; w: number; h: number; classNames: string[]; title: string };
+  segScore?: { pixelAccuracy?: number; classIoU?: number[]; meanIoU?: number; classNames: string[] };
+  captions?: { items: { image: number[]; text: string; truth?: string }[]; w: number; h: number; title: string };
+  captionExamples?: { truth: string; caption: string }[];
+  retrieved?: { text: string; items: { image: number[]; score: number; label: string }[]; w: number; h: number };
+  video?: { videos: number[][]; w: number; h: number; frames: number; title: string };
+  spacetime?: { video: number[]; w: number; h: number; frames: number; patch: number; tpatch: number; count: number; grid: [number, number, number] };
+  rag?: { docs: number; question: string; hits: RagHit[]; prompt?: string };
+  ragEval?: { hitAtK: Record<string, number>; k: number; missed: { q: string; answer: string; top: string[] }[]; total: number };
+  cost?: { model: string; length: number; msPerSeq: number; accuracy?: number }[];
+  queries?: { items: { image: number[]; preds: QueryPred[] }[]; w: number; h: number; classNames: string[] };
+  mel?: { name: string; mel: number[][] }[];
+  micClasses?: string[];
   rlRewards?: { step: number; reward: number }[];
   patches?: { image: number[]; w: number; h: number; patch: number };
   vitAttn?: { image: number[]; w: number; h: number; grid: [number, number]; heads: number[][] };
@@ -65,7 +80,7 @@ export interface ModernResult {
   tokens?: { merges: BPEResult['merges']; vocabSize: number; avgTokens: number; avgChars: number; samples: { text: string; pieces: string[] }[] };
   scaling?: { rows: { dim: number; params: number; loss: number; valLoss?: number; ms: number }[]; epochs: number; running?: boolean };
   samples?: { data: number[][]; generated: number[][]; label: string };
-  diffusion?: { data: number[][]; T: number; generated?: number[][]; trajectory?: number[][][] };
+  diffusion?: { data: number[][]; T: number; generated?: number[][]; trajectory?: number[][][]; flow?: boolean };
   timing?: { rows: { epoch: number; ms: number; backend?: string }[]; backend?: string };
 }
 
@@ -83,6 +98,9 @@ export interface ModernCtx {
   prefs?: PreferencePair[];
   styleBefore?: { rate: number; samples: string[] };
   koGptVocab?: string[];
+  tpatch?: number;
+  rag?: RagIndex;
+  audio?: { classNames: string[]; clips: AudioClip[] };
   patch?: number;
   pretrainVocab?: string[];
   cond?: boolean;
@@ -97,6 +115,21 @@ export interface ModernCtx {
 const BASE = import.meta.env.BASE_URL;
 interface ParamCountsT { total: number; trainable: number; active: number; trainableRatio: number; activeRatio: number; loraRank: number }
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+
+type EngC = MLEngineC;
+const setM = (h: TrackHooks, m: unknown) => h.setModel(m as ModelHandle);
+function vc(h: TrackHooks, s: PlanStep): EngC {
+  const e = rawEngine() as EngC | null;
+  if (!e || typeof e.ragIndex !== 'function') h.fail(s, '이 블록은 새 엔진(v0.7)에서만 돌아가요. 주소에서 ?engine=mock 을 지우고 다시 열어 주세요.');
+  return e as EngC;
+}
+type QueryPred = { query: number; box: { x: number; y: number; w: number; h: number }; cls: number; label?: string; score: number; noObject?: number };
+/** 🎙 녹음 카드가 모은 소리 (낱말 → 녹음들) */
+export const micStore = new Map<string, AudioClip[]>();
+type Split<T> = { data: T; train?: T; test?: T };
+function capOf(t: TrackCtx) { const d = t.ot?.data as unknown as { kind?: string } | undefined; return d?.kind === 'captions' ? (t.ot as unknown as Split<CaptionDataset & ShapeCaptionDataset>) : undefined; }
+function segOf(t: TrackCtx) { const d = t.ot?.data as unknown as { kind?: string } | undefined; return d?.kind === 'segmentation' ? (t.ot as unknown as Split<SegmentationDataset>) : undefined; }
+function vidOf(t: TrackCtx) { const d = t.ot?.data as unknown as { kind?: string } | undefined; return d?.kind === 'video' ? (t.ot as unknown as Split<VideoDataset>) : undefined; }
 
 function v05(h: TrackHooks, s: PlanStep): V05Engine {
   const e = rawEngine() as V05Engine | null;
@@ -232,7 +265,7 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       const d = t.ot.data as unknown as Seq2SeqDataset | WordCorpus;
       const r = d.kind === 'seq2seq' ? await e.splitPairs(d, ratio, h.seed) : await e.splitAny(d, ratio, h.seed);
       t.ot = { data: t.ot.data, train: r.train as unknown as Dataset, ...(a.AS === 'val' ? { val: r.test as unknown as Dataset } : { test: r.test as unknown as Dataset }) };
-      const n = (x: unknown) => ((x as Seq2SeqDataset).pairs ?? (x as WordCorpus).sentences).length;
+      const n = (x: unknown) => ((x as Seq2SeqDataset).pairs ?? (x as WordCorpus).sentences ?? (x as { rows: unknown[] }).rows).length;
       h.preview(s.id, `훈련 ${n(r.train)} · ${a.AS === 'val' ? '검증' : '테스트'} ${n(r.test)}`);
       return true;
     }
@@ -264,7 +297,7 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     case 'diff_noise': {
       const T = Number(a.STEPS);
       md.diffSteps = T;
-      if (t.px) { h.preview(s.id, `T = ${T}`); return true; }
+      if (t.px || vidOf(t)) { h.preview(s.id, `T = ${T}`); return true; }
       const tab = need(h, s, h.table().train, '노이즈를 더할 점 데이터(또는 그림 데이터)를 먼저 만들어야 해요.');
       h.preview(s.id, `T = ${T}`);
       h.panel((p) => ({ ...p, diffusion: { data: points(tab), T }, focus: 'chart' }));
@@ -385,6 +418,15 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
         h.panel((p) => ({ ...p, latent: { points: xy.map(([x, y], i) => ({ x, y, label: sub.rows[i].y })), classNames: ds.classNames, title: '표현 지도 (이름표 없이 배운 표현을 2차원으로)' }, focus: 'chart' }));
         return true;
       }
+      if ((m.type as string) === 'clip') {
+        const c = need(h, s, capOf(t), '그림-설명 데이터가 없어요.');
+        const ds = c.test ?? c.data;
+        const rows = ds.rows.slice(0, 300);
+        const emb = await (m as V05Model & { imageEmbeddings(d: { x: ArrayLike<number> }[]): Promise<number[][]> }).imageEmbeddings(rows);
+        const xy = pca2(emb);
+        h.panel((p) => ({ ...p, latent: { points: xy.map(([x, y], i) => ({ x, y, label: rows[i].y })), classNames: ds.classNames, title: '그림 임베딩 지도 (같은 색 = 같은 숫자, 문장과 같은 공간)' }, focus: 'chart' }));
+        return true;
+      }
       const ins = await m.inspect() as unknown as { projection?: NonNullable<ModernResult['embedding']>['points'] };
       const pts = need(h, s, ins.projection, '낱말 벡터 모델을 학습한 다음에 놓아요.');
       h.panel((p) => ({ ...p, embedding: { points: pts }, focus: 'chart' }));
@@ -478,6 +520,14 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     }
     case 'diff_sample': {
       const m = model(h, s, '먼저 노이즈 예측 모델을 학습해야 해요.');
+      const vid = vidOf(t);
+      if (vid) {
+        const r = await (m as unknown as { sample(n: number, o?: { seed?: number }): Promise<{ videos: number[][]; motionScore: number; ms: number }> }).sample(Number(a.N), { seed: h.seed });
+        t.trackMetrics.motionScore = r.motionScore;
+        h.preview(s.id, `영상 ${r.videos.length}개 · 움직임 ${r.motionScore.toFixed(2)}`);
+        h.panel((p) => ({ ...p, video: { videos: r.videos, w: vid.data.width, h: vid.data.height, frames: vid.data.frames, title: `만든 영상 (움직임 일관성 ${r.motionScore.toFixed(2)})` }, focus: 'chart' }));
+        return true;
+      }
       const tab = need(h, s, h.table().train, '점 데이터가 없어요.');
       if (typeof m.sample !== 'function') h.fail(s, '되돌리기는 디퓨전(노이즈 예측) 모델에서 써요.');
       const r = await m.sample!(Number(a.N), { seed: h.seed });
@@ -601,6 +651,7 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       return true;
     }
     case 'model_pretrained': {
+      if (a.NAME === 'smollm2_135m' || a.NAME === 'sam_lite') h.fail(s, '이 모델은 큰 공개 모델을 내려받아 쓰는 교사 시연용이라 아직 준비 중이에요.');
       if (a.NAME !== 'ko_gpt') return false;
       const e = v05(h, s);
       h.preview(s.id, '모델 내려받는 중…');
@@ -790,6 +841,313 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       h.panel((p) => ({ ...p, probe: { accuracy: r.probeAccuracy, labels: r.labels, count: r.count }, focus: 'chart' }));
       return true;
     }
+    // ================= v0.7 묶음 C =================
+    case 'detect_propose': {
+      const px = need(h, s, t.px, '도형 장면 데이터가 있어야 해요.');
+      const e = vc(h, s);
+      const src = px.test ?? px.data;
+      const images = src.rows.slice(0, 24);
+      let ms = 0;
+      const boxes: Box[][] = [];
+      for (const img of images) {
+        const r = await e.proposeRegions({ x: img.x, width: src.width, height: src.height, channels: src.channels } as never, { max: Number(a.MAX), seed: h.seed });
+        boxes.push(r.boxes.map((b) => ({ ...b, score: 0 })) as Box[]);
+        ms += r.ms;
+      }
+      const det: DetState = { images, boxes, stage: [], classNames: src.classNames, width: src.width, height: src.height, ms, checked: Number(a.MAX) };
+      det.stage.push(`후보 영역 뽑기: 사진마다 최대 ${a.MAX}개, 모두 ${countBoxes(det)}개`);
+      t.det = det;
+      t.trackMetrics.windowsChecked = countBoxes(det) / Math.max(1, images.length);
+      h.preview(s.id, `사진당 ${t.trackMetrics.windowsChecked.toFixed(0)}개`);
+      showDet(h, det);
+      return true;
+    }
+    case 'detect_classify': {
+      const det = need(h, s, t.det, "먼저 '후보 영역 뽑기'로 후보 상자를 만들어야 해요.");
+      const m = need(h, s, h.getModel(), "영역을 분류할 모델(예: '도형 분류기')이 있어야 해요.");
+      const e = vc(h, s);
+      let ms = 0, per = 0;
+      const out: Box[][] = [];
+      for (let i = 0; i < det.images.length; i++) {
+        const r = await e.classifyRegions(m as never, { x: det.images[i].x, width: det.width, height: det.height, channels: 1 } as never, det.boxes[i] as never, { score: 0.5 });
+        out.push(r.boxes as Box[]);
+        ms += r.ms; per = r.perRegionMs;
+      }
+      const before = countBoxes(det);
+      det.boxes = out;
+      det.ms = (det.ms ?? 0) + ms;
+      det.stage.push(`영역마다 분류: ${before}개 → 배경 빼고 ${countBoxes(det)}개 (영역당 ${per.toFixed(1)}ms)`);
+      t.trackMetrics.detectMs = ms / Math.max(1, det.images.length);
+      h.preview(s.id, `사진당 ${t.trackMetrics.detectMs.toFixed(0)}ms`);
+      showDet(h, det);
+      return true;
+    }
+    case 'data_segment': {
+      const e = vc(h, s);
+      const ds = await e.generateSegmentation({ n: Number(a.N), seed: 13 });
+      h.clearTable();
+      Object.assign(t, { ot: { data: ds }, px: undefined, sq: undefined, det: undefined });
+      h.preview(s.id, `${ds.rows.length}장`);
+      h.panel((p) => ({ ...p, seg: { items: ds.rows.slice(0, 6).map((r) => ({ image: Array.from(r.x), truth: Array.from(r.mask) })), w: ds.width, h: ds.height, classNames: ds.classNames, title: '분할 데이터 (위 = 그림, 아래 = 픽셀마다 정답)' }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_unet': {
+      need(h, s, segOf(t), "U-Net 앞에 '분할 데이터'가 있어야 해요.");
+      setM(h, await vc(h, s).createModel('unet', { levels: Number(a.LEVELS), filters: Number(a.FILTERS), skip: a.SKIP !== 'off', seed: h.seed } as never));
+      return true;
+    }
+    case 'vis_segment': {
+      const m = model(h, s, '먼저 U-Net을 학습해야 해요.') as V05Model & { segment?(x: ArrayLike<number>): Promise<number[][] | number[]> };
+      const sg = need(h, s, segOf(t), '분할 데이터가 없어요.');
+      if (typeof m.segment !== 'function') h.fail(s, '분할 지도는 U-Net에서 볼 수 있어요.');
+      const ds = sg.test ?? sg.data;
+      const items: { image: number[]; truth: number[]; pred: number[] }[] = [];
+      for (const r of ds.rows.slice(0, 6)) items.push({ image: Array.from(r.x), truth: Array.from(r.mask), pred: ((await m.segment!(r.x)) as unknown[]).flat() as number[] });
+      h.panel((p) => ({ ...p, seg: { items, w: ds.width, h: ds.height, classNames: ds.classNames, title: '분할 지도 (그림 · 정답 · 모델)' }, focus: 'chart' }));
+      return true;
+    }
+    case 'eval_seg': {
+      const m = model(h, s, '먼저 U-Net을 학습해야 해요.');
+      const sg = need(h, s, segOf(t), '분할 데이터가 없어요.');
+      const r = await m.evaluate((sg.test ?? sg.data) as never) as unknown as { accuracy?: number; pixelAccuracy?: number; classIoU?: number[]; meanIoU?: number };
+      if (r.meanIoU !== undefined) t.trackMetrics.meanIoU = r.meanIoU;
+      const pa = r.pixelAccuracy ?? r.accuracy;
+      if (pa !== undefined) t.trackMetrics.pixelAccuracy = pa;
+      h.preview(s.id, r.meanIoU !== undefined ? `평균 IoU ${r.meanIoU.toFixed(2)}` : '');
+      h.panel((p) => ({ ...p, segScore: { pixelAccuracy: pa, classIoU: r.classIoU, meanIoU: r.meanIoU, classNames: sg.data.classNames }, focus: 'chart' }));
+      return true;
+    }
+    case 'data_caption_pairs': {
+      const e = vc(h, s);
+      let ds: CaptionDataset | ShapeCaptionDataset;
+      if (a.KIND === 'shapes') ds = await e.generateShapeCaptions({ n: 600, seed: 17 });
+      else ds = await e.captionPairs(await h.engine.loadPixels!('digits') as never, { seed: 17 });
+      h.clearTable();
+      Object.assign(t, { ot: { data: ds }, px: undefined, sq: undefined, det: undefined });
+      h.preview(s.id, `${ds.rows.length}쌍`);
+      h.panel((p) => ({ ...p, captions: { items: ds.rows.slice(0, 8).map((r) => ({ image: Array.from(r.x), text: r.caption })), w: ds.width, h: ds.height, title: '그림-설명 짝' }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_clip': {
+      need(h, s, capOf(t), "CLIP 앞에 '그림-설명 짝' 데이터가 있어야 해요.");
+      setM(h, await vc(h, s).createModel('clip', { dim: Number(a.DIM), seed: h.seed } as never));
+      return true;
+    }
+    case 'eval_retrieve': {
+      const m = model(h, s, '먼저 CLIP을 학습해야 해요.') as V05Model & { retrieve?(text: string, d: unknown, k: number): Promise<{ index: number; score: number; label?: number; y?: number }[]> };
+      const c = need(h, s, capOf(t), '그림-설명 데이터가 없어요.');
+      if (typeof m.retrieve !== 'function') h.fail(s, '문장으로 그림 찾기는 CLIP 모델에서 써요.');
+      const ds = c.test ?? c.data;
+      const text = String(a.TEXT);
+      const hits = await m.retrieve!(text, ds, 8);
+      try { const r = await m.evaluate(ds as never) as unknown as { retrievalAccuracy?: number }; if (r.retrievalAccuracy !== undefined) t.trackMetrics.retrievalAccuracy = r.retrievalAccuracy; } catch { /* */ }
+      h.preview(s.id, `${hits.length}장 찾음`);
+      h.panel((p) => ({ ...p, retrieved: { text, items: hits.map((x) => { const row = ds.rows[x.index]; return { image: Array.from(row.x), score: x.score, label: row.caption ?? ds.classNames[row.y] }; }), w: ds.width, h: ds.height }, focus: 'chart' }));
+      return true;
+    }
+    case 'eval_zero_shot': {
+      const m = model(h, s, '먼저 CLIP을 학습해야 해요.');
+      const c = need(h, s, capOf(t), '그림-설명 데이터가 없어요.');
+      const ds = c.test ?? c.data;
+      const r = await m.evaluate(ds as never) as unknown as { zeroShotAccuracy?: number; retrievalAccuracy?: number };
+      if (r.zeroShotAccuracy !== undefined) t.trackMetrics.zeroShotAccuracy = r.zeroShotAccuracy;
+      if (r.retrievalAccuracy !== undefined) t.trackMetrics.retrievalAccuracy = r.retrievalAccuracy;
+      h.preview(s.id, r.zeroShotAccuracy !== undefined ? `제로샷 ${pct(r.zeroShotAccuracy)}` : '');
+      h.panel((p) => ({ ...p, accuracy: { value: r.zeroShotAccuracy ?? 0, on: '테스트 (이름표 없이 문장과 비교)', count: ds.rows.length }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_flow': {
+      need(h, s, h.table().train, '흐름 매칭 모델 앞에 점 데이터가 있어야 해요.');
+      setM(h, await vc(h, s).createModel('flow', { hidden: Number(a.UNITS), seed: h.seed } as never));
+      return true;
+    }
+    case 'flow_sample': {
+      const m = model(h, s, '먼저 흐름 매칭 모델을 학습해야 해요.') as V05Model & { sample?(n: number, o: { steps?: number; keep?: number; seed?: number }): Promise<{ images: number[][]; paths?: number[][][]; ms: number }> };
+      const tab = need(h, s, h.table().train, '점 데이터가 없어요.');
+      if (typeof m.sample !== 'function') h.fail(s, '이 블록은 흐름 매칭 모델에서 써요.');
+      const steps = Number(a.STEPS);
+      const r = await m.sample!(Number(a.N), { steps, keep: 200, seed: h.seed });
+      const frames: number[][][] = [];
+      if (r.paths?.length) for (let k = 0; k < r.paths[0].length; k++) frames.push(r.paths.map((pth) => pth[k]));
+      t.trackMetrics.sampleSteps = steps;
+      try {
+        const ev = await (m.evaluate as (d: unknown, o: unknown) => Promise<{ sampleError?: number; coverageError?: number }>)(tab, { steps });
+        if (ev.coverageError !== undefined) t.trackMetrics.coverageError = ev.coverageError;
+        if (ev.sampleError !== undefined) t.trackMetrics.sampleError = ev.sampleError;
+      } catch { /* */ }
+      h.preview(s.id, `${steps}걸음 · ${Math.round(r.ms)}ms`);
+      h.panel((p) => ({ ...p, diffusion: { data: points(tab), T: steps, generated: r.images, trajectory: frames.length ? frames : undefined, flow: true }, samples: { data: points(tab), generated: r.images, label: `흐름 매칭 (${steps}걸음)` }, focus: 'chart' }));
+      return true;
+    }
+    case 'vis_paths': {
+      if (!t.trackMetrics.sampleSteps) h.warn(s, "'걸음으로 점 만들기' 다음에 놓으면 점이 지나간 길을 볼 수 있어요.");
+      h.panel((p) => ({ ...p, focus: 'chart' }));
+      return true;
+    }
+    case 'data_video': {
+      const e = vc(h, s);
+      const ds = await e.generateVideoShapes({ n: Number(a.N), frames: Number(a.FRAMES), seed: 21 });
+      h.clearTable();
+      Object.assign(t, { ot: { data: ds }, px: undefined, sq: undefined, det: undefined });
+      h.preview(s.id, `${ds.rows.length}개 · ${ds.width}×${ds.height}×${ds.frames}`);
+      h.panel((p) => ({ ...p, video: { videos: ds.rows.slice(0, 3).map((r) => Array.from(r.x)), w: ds.width, h: ds.height, frames: ds.frames, title: '움직이는 도형 영상' }, focus: 'chart' }));
+      return true;
+    }
+    case 'vis_spacetime': {
+      const v = need(h, s, vidOf(t), "먼저 '움직이는 도형 영상' 데이터가 있어야 해요.");
+      const d = v.data;
+      md.patch = Number(a.PATCH); md.tpatch = Number(a.TPATCH);
+      const r = await vc(h, s).spacetimePatches({ width: d.width, height: d.height, frames: d.frames, patch: md.patch, tpatch: md.tpatch });
+      t.trackMetrics.patchCount = r.patchCount;
+      h.preview(s.id, `패치 ${r.patchCount}개`);
+      h.panel((p) => ({ ...p, spacetime: { video: Array.from(d.rows[0].x), w: d.width, h: d.height, frames: d.frames, patch: md.patch!, tpatch: md.tpatch!, count: r.patchCount, grid: r.grid }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_video_denoiser': {
+      need(h, s, vidOf(t), "영상 노이즈 예측 모델 앞에 '움직이는 도형 영상' 데이터가 있어야 해요.");
+      setM(h, await vc(h, s).createModel('video_diffusion', { hidden: Number(a.UNITS), joint: a.JOINT !== 'off', timesteps: md.diffSteps ?? 50, ...(md.patch ? { patch: md.patch } : {}), ...(md.tpatch ? { tpatch: md.tpatch } : {}), seed: h.seed } as never));
+      return true;
+    }
+    case 'vis_video': {
+      h.panel((p) => ({ ...p, focus: 'chart' }));
+      return true;
+    }
+    case 'rag_index': {
+      const e = vc(h, s);
+      if (a.EMB && a.EMB !== 'tfidf_char2') h.warn(s, '문장 인코더는 아직 준비 중이라 글자 조각(TF-IDF)으로 만들었어요.');
+      const g = await (await fetch(`${BASE}content/high/glossary.json`)).json();
+      const docs = await e.glossaryDocs(g);
+      md.rag = await e.ragIndex(docs);
+      h.preview(s.id, `문단 ${docs.length}개`);
+      h.panel((p) => ({ ...p, rag: { docs: docs.length, question: '', hits: [] }, focus: 'chart' }));
+      return true;
+    }
+    case 'rag_search': {
+      const idx = need(h, s, md.rag, "먼저 '문단 사전 만들기'로 색인을 만들어야 해요.");
+      const e = vc(h, s);
+      const q = String(a.QUESTION ?? '').trim();
+      if (!q) h.fail(s, '질문을 적어 주세요.');
+      const k = Number(a.K);
+      const hits = await e.ragSearch(idx, q, k);
+      const ans = await e.ragAnswer(idx, q, k);
+      t.trackMetrics.topK = k;
+      h.preview(s.id, hits[0]?.title ? `1위 ${hits[0].title}` : '');
+      h.panel((p) => ({ ...p, rag: { docs: (p as ModernResult).rag?.docs ?? 0, question: q, hits, prompt: ans.prompt }, focus: 'chart' }));
+      return true;
+    }
+    case 'rag_eval': {
+      const idx = need(h, s, md.rag, "먼저 '문단 사전 만들기'로 색인을 만들어야 해요.");
+      const qs = await (await fetch(`${BASE}content/high/rag_questions.json`)).json() as { q: string; answer: string }[];
+      const k = Number(a.K);
+      const r = await vc(h, s).ragEval(idx, qs, [...new Set([1, 3, 5, k])].sort((x, y) => x - y));
+      const hk = (r.hitAtK as Record<string, number>)[k];
+      t.trackMetrics.hitAtK = hk;
+      t.trackMetrics.topK = k;
+      h.preview(s.id, `상위 ${k}개 안에 ${pct(hk)}`);
+      h.panel((p) => ({ ...p, ragEval: { hitAtK: r.hitAtK as Record<string, number>, k, missed: r.missed, total: qs.length }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_ssm': {
+      need(h, s, t.sq, "상태공간 모델 앞에 '기억 과제' 같은 순서 데이터가 있어야 해요.");
+      setM(h, await vc(h, s).createModel('ssm', { state: Number(a.STATE), selective: a.SELECTIVE !== 'off', seed: h.seed } as never));
+      return true;
+    }
+    case 'eval_cost': {
+      const m = model(h, s);
+      const sq = need(h, s, t.sq, '순서 데이터가 없어요.');
+      const ds = sq.test ?? sq.data;
+      const r = await m.evaluate(ds) as unknown as { msPerSeq?: number; accuracy?: number };
+      const t0 = performance.now();
+      if (r.msPerSeq === undefined) { await m.evaluate(ds); r.msPerSeq = (performance.now() - t0) / Math.max(1, ds.sequences.length); }
+      t.trackMetrics.msPerSeq = r.msPerSeq;
+      const name = m.type.toUpperCase();
+      h.preview(s.id, `문장당 ${r.msPerSeq.toFixed(2)}ms`);
+      h.panel((p) => ({ ...p, cost: [...((p as ModernResult).cost ?? []).filter((x) => x.model !== name), { model: name, length: Math.max(...ds.sequences.map((q) => q.length)), msPerSeq: r.msPerSeq!, accuracy: r.accuracy }], focus: 'chart' }));
+      return true;
+    }
+    case 'model_detr': {
+      const px = need(h, s, t.px, "DETR 앞에 '도형 장면' 데이터가 있어야 해요.");
+      if (!px.data.rows[0]?.boxes) h.fail(s, '정답 상자가 있는 도형 장면 데이터로 학습해요.');
+      setM(h, await vc(h, s).createModel('detr', { queries: Number(a.QUERIES), seed: h.seed } as never));
+      return true;
+    }
+    case 'vis_queries': {
+      const m = model(h, s, '먼저 DETR을 학습해야 해요.') as V05Model & { queryPredictions?(rows: { x: ArrayLike<number> }[]): Promise<QueryPred[][]> };
+      const px = need(h, s, t.px, '도형 장면 데이터가 없어요.');
+      if (typeof m.queryPredictions !== 'function') h.fail(s, '쿼리별 상자는 DETR 모델에서 볼 수 있어요.');
+      const src = px.test ?? px.data;
+      const rows = src.rows.slice(0, 4);
+      const preds = await m.queryPredictions!(rows);
+      h.panel((p) => ({ ...p, queries: { items: rows.map((r, i) => ({ image: Array.from(r.x), preds: preds[i] })), w: src.width, h: src.height, classNames: src.classNames }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_captioner': {
+      need(h, s, capOf(t), "그림 설명 모델 앞에 '그림-설명 짝 (도형 장면)' 데이터가 있어야 해요.");
+      setM(h, await vc(h, s).createModel('captioner', { tokens: Number(a.TOKENS), bridge: a.BRIDGE !== 'off', seed: h.seed } as never));
+      return true;
+    }
+    case 'gen_caption': {
+      const m = model(h, s, '먼저 그림 설명 모델을 학습해야 해요.') as V05Model & { caption?(rows: { x: ArrayLike<number> }[]): Promise<string[]> };
+      const c = need(h, s, capOf(t), '그림-설명 데이터가 없어요.');
+      if (typeof m.caption !== 'function') h.fail(s, '설명 쓰기는 그림 설명 모델에서 써요.');
+      const ds = c.test ?? c.data;
+      const rows = ds.rows.slice(0, 8);
+      const caps = await m.caption!(rows);
+      h.panel((p) => ({ ...p, captions: { items: rows.map((r, i) => ({ image: Array.from(r.x), text: caps[i], truth: r.caption })), w: ds.width, h: ds.height, title: '모델이 쓴 설명 (회색 = 정답)' }, focus: 'chart' }));
+      return true;
+    }
+    case 'eval_caption': {
+      const m = model(h, s, '먼저 그림 설명 모델을 학습해야 해요.');
+      const c = need(h, s, capOf(t), '그림-설명 데이터가 없어요.');
+      const ds = c.test ?? c.data;
+      const r = await m.evaluate(ds as never) as unknown as { captionAccuracy?: number; kindAccuracy?: number; examples?: { truth: string; caption: string }[] };
+      if (r.captionAccuracy !== undefined) t.trackMetrics.captionAccuracy = r.captionAccuracy;
+      if (r.kindAccuracy !== undefined) t.trackMetrics.kindAccuracy = r.kindAccuracy;
+      h.preview(s.id, r.captionAccuracy !== undefined ? `통째로 맞힘 ${pct(r.captionAccuracy)}` : '');
+      h.panel((p) => ({ ...p, accuracy: { value: r.captionAccuracy ?? 0, on: `테스트 설명 문장 (종류만 보면 ${r.kindAccuracy !== undefined ? pct(r.kindAccuracy) : '-'})`, count: ds.rows.length }, captionExamples: r.examples, focus: 'chart' }));
+      return true;
+    }
+    case 'data_mic': {
+      const e = vc(h, s);
+      const cls = String(a.CLASS ?? '').trim() || '소리';
+      const au = (md.audio ??= { classNames: [], clips: [] });
+      if (!au.classNames.includes(cls)) au.classNames.push(cls);
+      const label = au.classNames.indexOf(cls);
+      let clips = (micStore.get(cls) ?? []).map((c) => ({ ...c, label }));
+      if (clips.length < 4) {
+        clips = (await e.synthSpeech({ words: [cls], n: 24, seed: h.seed + label * 7 })).map((c) => ({ ...c, label }));
+        h.warn(s, `‘${cls}’ 녹음이 없어 합성한 소리 ${clips.length}개를 대신 썼어요.`);
+      }
+      au.clips = [...au.clips.filter((c) => c.label !== label), ...clips];
+      const ds = await e.audioToPixels(au.clips, { classNames: au.classNames, name: '마이크 소리 (멜 그림)' });
+      h.clearTable();
+      Object.assign(t, { px: { data: ds }, sq: undefined, ot: undefined, det: undefined });
+      h.preview(s.id, `${clips.length}개`);
+      h.panel((p) => ({ ...p, pixels: { ds, label: ds.name }, micClasses: [...au.classNames], focus: 'data' }));
+      return true;
+    }
+    case 'vis_mel': {
+      const au = need(h, s, md.audio, "먼저 '마이크 소리 모으기'가 있어야 해요.");
+      const e = vc(h, s);
+      const items: { name: string; mel: number[][] }[] = [];
+      for (let i = 0; i < au.classNames.length; i++) {
+        const c = au.clips.find((x) => x.label === i);
+        if (c) items.push({ name: au.classNames[i], mel: (await e.melSpectrogram(c)).mel });
+      }
+      h.panel((p) => ({ ...p, mel: items, focus: 'chart' }));
+      return true;
+    }
+    case 'vis_live': {
+      if (!md.audio) return false;
+      h.warn(s, '마이크로 실시간 듣기는 준비 중이에요. 지금은 모은 소리로 학습하고 평가만 해요.');
+      return true;
+    }
+    case 'gen_llm':
+    case 'vis_next_token':
+    case 'seg_prompt':
+    case 'asr_transcribe':
+      h.fail(s, '이 블록은 큰 공개 모델을 내려받아 쓰는 교사 시연용이라 아직 준비 중이에요.');
+      return true;
     case 'vis_scaling': {
       h.panel((p) => ({ ...p, focus: 'chart' }));
       return true;

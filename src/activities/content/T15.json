@@ -1,0 +1,337 @@
+{
+ "id": "T15",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "vision",
+ "lane": "language",
+ "model": "CLIP",
+ "year": 2021,
+ "prerequisites": [
+  "T11",
+  "T32"
+ ],
+ "history": {
+  "before": "이미지 분류기는 정해 둔 이름표(예: 1,000종)만 알았다. 새 종류를 알아보게 하려면 이름표 데이터를 모아 다시 학습해야 했다.",
+  "idea": "사진과 그 설명 문장 4억 쌍으로, 짝이 맞는 사진·문장의 임베딩은 가깝게, 안 맞는 짝은 멀게 학습한다(대조 학습). 그러면 '고양이 사진'이라는 문장과 가장 가까운 사진을 찾을 수 있다.",
+  "after": "문장으로 사진 찾기, 학습하지 않은 종류 분류(제로샷), 텍스트→이미지 모델(T19)의 문장 이해, 멀티모달 AI(T35)의 기반이 되었다.",
+  "people": "알렉 래드퍼드 등 (OpenAI, 2021)"
+ },
+ "title": "CLIP: 그림과 문장을 한 지도에",
+ "minutes": 55,
+ "summary": "숫자 그림과 '일곱을 쓴 그림' 같은 한국어 설명을 짝지어 초소형 CLIP을 학습하고, 문장으로 그림을 찾거나 이름표 없이 분류(제로샷)해 본다. 실제 CLIP은 수백 MB라 선택 교사 시연으로 둔다.",
+ "goals": [
+  "그림 인코더와 문장 인코더를 같은 공간에 맞추는 원리를 설명할 수 있다.",
+  "제로샷 분류의 뜻을 설명할 수 있다."
+ ],
+ "concepts": [
+  "clip",
+  "multimodal",
+  "contrastive_learning",
+  "zero_shot",
+  "embedding"
+ ],
+ "dataset": "digit_captions",
+ "engine": {
+  "type": "clip",
+  "config": {
+   "dim": 16
+  }
+ },
+ "explanation": {
+  "title": "짝 맞추기로 두 세계를 잇는다",
+  "body": [
+   "그림 인코더(작은 CNN)는 그림을, 문장 인코더(작은 트랜스포머)는 문장을 같은 크기의 벡터로 바꾼다.",
+   "한 묶음에 그림 N장과 문장 N개가 있으면 N×N 유사도 표가 생긴다. 대각선(제 짝)은 크게, 나머지는 작게 만드는 것이 학습 목표다(T32의 대조 학습을 두 종류 데이터에 적용).",
+   "학습 뒤에는 문장 '셋을 쓴 그림'의 벡터와 가장 가까운 그림을 찾을 수 있다. 반대로 그림 하나를 '영을 쓴 그림'~'아홉을 쓴 그림' 10개 문장과 비교해 가장 가까운 것을 고르면, 분류기를 따로 학습하지 않고 분류하는 셈이다(제로샷).",
+   "오늘 문장은 '칠', '일곱', '숫자 7' 등 여러 표현으로 만든다. 학습에 없던 표현으로도 찾아지는지 시험해 보자."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_caption_pairs",
+  "data_split",
+  "model_clip",
+  "train_epochs",
+  "vis_loss_curve",
+  "eval_retrieve",
+  "eval_zero_shot",
+  "vis_embedding"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_caption_pairs",
+   "fields": {
+    "KIND": "digits"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_clip",
+   "fields": {
+    "DIM": 16
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 10
+   }
+  },
+  {
+   "type": "eval_retrieve",
+   "fields": {
+    "TEXT": "일곱을 쓴 그림"
+   }
+  },
+  {
+   "type": "eval_zero_shot"
+  },
+  {
+   "type": "vis_embedding"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "사진 앱에서 '바닷가 노을'이라고 검색하면 그런 사진이 나온다. 사진에 이름표를 붙인 적이 없는데 어떻게 찾을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '그림-설명 짝 [손글씨 숫자]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → 'CLIP 모델 차원 [16]' → '[10]번 반복 학습'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "train_epochs"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 그림-문장 짝 몇 개를 보고 학습한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'[일곱을 쓴 그림] 문장으로 그림 찾기'를 붙여 가장 가까운 그림 8장을 본다. 문장을 바꿔 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_retrieve"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "찾은 그림 중 맞는 숫자는 몇 장인가? '숫자 7', '칠'처럼 다른 표현은?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서 '일곱을 쓴 그림'의 상위 8장은 모두 7이었다(쌍 1000개 기준 검색 정확도 1.00). 학습에 쓰인 여러 표현이 같은 그림과 짝지어져 있어 같은 자리로 모인다. 하지만 학습 때 한 번도 보지 못한 표현으로 찾으면 0.11로, 찍기(0.10)와 같았다. 쌍이 50개뿐이어도 0.44로 떨어진다. 실제 CLIP이 4억 쌍을 쓴 이유다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'이름표 없이 분류하기(제로샷)'를 붙여 시험 그림 정확도를 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_zero_shot"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "분류기를 학습하지 않았는데 어떻게 분류했나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "그림 벡터를 '영을 쓴 그림'~'아홉을 쓴 그림' 문장 벡터 10개와 비교해 가장 가까운 문장을 골랐다. 문장이 곧 이름표 역할을 한다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "선택: 교사 시연으로 실제 CLIP(영어 문장, 수백 MB)으로 교실 사진을 문장 검색해 본다.",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T15-q1",
+   "text": "CLIP 학습에서 크게 만드는 값은?",
+   "choices": [
+    "모든 그림-문장 쌍의 유사도",
+    "짝이 맞는 그림-문장 쌍의 유사도",
+    "그림끼리의 유사도",
+    "문장 길이"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T15-q2",
+   "text": "제로샷 분류란?",
+   "choices": [
+    "정확도 0",
+    "그 종류의 이름표로 따로 학습하지 않고, 이름(문장)과의 유사도로 분류하는 것",
+    "데이터가 0개",
+    "학습률 0"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T15-q3",
+   "text": "묶음에 그림 8장, 문장 8개면 유사도 표 칸 중 '짝이 맞는' 칸은?",
+   "choices": [
+    "1",
+    "8",
+    "16",
+    "64"
+   ],
+   "answer": 1,
+   "explain": "대각선 8칸, 나머지 56칸은 짝이 아니다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T15-q4",
+   "text": "인터넷의 사진-설명 쌍으로 학습한 모델의 위험은?",
+   "choices": [
+    "없다",
+    "설명 속 편견(직업과 성별 등)을 그대로 배워 검색·분류에 드러날 수 있다",
+    "사진이 바뀐다",
+    "문장을 못 읽는다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T15-c1",
+   "title": "문장으로 찾기",
+   "text": "문장 검색 상위 8장 정확도(retrievalAccuracy) 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "retrievalAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_clip",
+     "eval_retrieve"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 쌍 1000개 1.00, 200개 0.94, 50개 0.44"
+  },
+  {
+   "id": "T15-c2",
+   "title": "숫자 2개로 분류",
+   "text": "차원 2로 제로샷 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "zeroShotAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_zero_shot",
+     "model_clip"
+    ]
+   },
+   "basis": "엔진 실측 v0.7: 차원 2, 3에폭 0.90, 6에폭부터 0.99 / 차원 16 0.99",
+   "hint": "에폭을 늘려 보자."
+  }
+ ],
+ "ethics": "문장으로 사진을 찾는 기술로 '특정 사람과 닮은 사진'을 인터넷에서 찾아낼 수 있다. 어디까지 허용되어야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "이미지 검색과 신상 추적, 얼굴 검색 서비스 규제 사례.",
+ "solutionExpect": {
+  "retrievalAccuracy": 1.0,
+  "zeroShotAccuracy": 0.99,
+  "note": "엔진 v0.7 (5000장, 80/20, 차원 16, 10에폭, 약 9초). 쌍 200: 0.94/0.96, 50: 0.44/0.62. 학습에 없던 표현 0.11. 문장 표현은 엔진 생성(영~구 / 하나~아홉 / 숫자 0~9)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "학습 전 검색",
+   "message": "학습 전 인코더는 무작위라 검색 결과도 무작위예요."
+  }
+ ],
+ "glossary": [
+  "clip",
+  "multimodal",
+  "contrastive_learning",
+  "zero_shot",
+  "embedding"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_caption_pairs",
+   "fields": {
+    "KIND": "digits"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_clip",
+   "fields": {
+    "DIM": 16
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 10
+   }
+  }
+ ]
+}

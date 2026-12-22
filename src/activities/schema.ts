@@ -116,11 +116,14 @@ export function toPartsJson(stack: BlockNode[]) {
   const blocks: Record<string, unknown>[] = [{ type: 'flow_start', x: 30, y: 30 }];
   parts.forEach((p, i) => {
     const b: Record<string, unknown> = { type: p.type, x: 40 + (i % 2) * 24, y: 150 + i * 58 };
-    if (p.fields) b.fields = p.fields;
+    if (p.fields) b.fields = strFields(p.fields);
     blocks.push(b);
   });
   return { blocks: { languageVersion: 0, blocks } };
 }
+
+/** 드롭다운 값은 글자여야 해서 (예: 16 → '16') 모두 글자로 넘긴다. 숫자 칸도 글자를 받는다 */
+const strFields = (f: Record<string, string | number>) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, String(v)]));
 
 /** BlockNode[] → Blockly 직렬화 JSON */
 export function toWorkspaceJson(stack: BlockNode[], x = 30, y = 30) {
@@ -128,7 +131,7 @@ export function toWorkspaceJson(stack: BlockNode[], x = 30, y = 30) {
     if (!nodes.length) return undefined;
     const [head, ...rest] = nodes;
     const out: Record<string, unknown> = { type: head.type };
-    if (head.fields) out.fields = head.fields;
+    if (head.fields) out.fields = strFields(head.fields);
     if (head.inputs) {
       const inputs: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(head.inputs)) {

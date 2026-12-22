@@ -332,7 +332,7 @@
     "max": 0.6
    }
   },
-  "reference": "qa/history-reference-values.json → T10_remember_first (시뮬레이션) + 엔진 실측(훈련 2000, 은닉 16): 길이 20 RNN 2에폭 0.99·LSTM 2에폭 0.95, 길이 50 RNN 20에폭 0.25 근처·LSTM 13에폭 1.0. 과제 정의: 첫 글자 4종, 뒤 글자는 8종(첫 글자 4종 포함) 무작위"
+  "reference": "qa/history-reference-values.json → T10_remember_first (시뮬레이션) + 엔진 실측(훈련 2000, 은닉 16): 길이 20 고정 RNN 2에폭 0.99·LSTM 2에폭 0.95 (화면의 길이 섞인 데이터에서는 RNN 0.567: 거리 1~2만 0.94 이상, LSTM 4에폭부터 모든 거리 1.00), 길이 50 RNN 20에폭 0.25 근처·LSTM 13에폭 1.0. 과제 정의: 첫 글자 4종, 뒤 글자는 8종(첫 글자 4종 포함) 무작위"
  },
  "commonMistakes": [
   {

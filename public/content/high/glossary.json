@@ -1,0 +1,1615 @@
+{
+  "version": "0.1.0",
+  "level": "high",
+  "note": "C2 용어집. 활동 JSON 의 concepts·glossary 배열이 id 로 참조한다. formula 는 KaTeX 문자열.",
+  "terms": [
+    {
+      "id": "sample",
+      "ko": "샘플",
+      "en": "sample",
+      "unit": 1,
+      "definition": "데이터 표의 한 줄. 과일 데이터에서는 과일 한 개가 샘플 하나다.",
+      "formula": null
+    },
+    {
+      "id": "feature",
+      "ko": "특징",
+      "en": "feature",
+      "unit": 1,
+      "definition": "모델이 보고 판단하는 값. 무게, 당도처럼 샘플을 설명하는 숫자 열이다. 입력(x)이라고도 한다.",
+      "formula": null
+    },
+    {
+      "id": "label",
+      "ko": "레이블(정답)",
+      "en": "label",
+      "unit": 1,
+      "definition": "모델이 맞혀야 하는 값. 분류에서는 클래스 이름, 회귀에서는 숫자다. 출력(y)이라고도 한다.",
+      "formula": null
+    },
+    {
+      "id": "csv",
+      "ko": "CSV 파일",
+      "en": "comma-separated values",
+      "unit": 1,
+      "definition": "쉼표로 칸을 나눈 글자 파일. 첫 줄은 열 이름, 다음 줄부터 한 줄에 샘플 하나를 적는다. 스프레드시트에서 'CSV로 저장'하면 만들 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "scatter_plot",
+      "ko": "산점도",
+      "en": "scatter plot",
+      "unit": 1,
+      "definition": "특징 두 개를 가로축·세로축으로 놓고 샘플마다 점을 찍은 그림. 같은 클래스끼리 모여 있는지 한눈에 볼 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "train_test_split",
+      "ko": "훈련/테스트 분할",
+      "en": "train/test split",
+      "unit": 1,
+      "definition": "데이터를 학습용(훈련)과 평가용(테스트)으로 나누는 일. 테스트 데이터는 학습에 쓰지 않고 마지막 평가에만 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "validation_set",
+      "ko": "검증 데이터",
+      "en": "validation set",
+      "unit": 3,
+      "definition": "학습 중에 모델의 실력을 중간 점검하는 데이터. 학습에는 쓰지 않으며, 하이퍼파라미터를 고르거나 과적합을 찾는 데 쓴다. 최종 평가는 따로 둔 테스트 데이터로 한다.",
+      "formula": null
+    },
+    {
+      "id": "knn",
+      "ko": "K-최근접 이웃",
+      "en": "K-nearest neighbors, KNN",
+      "unit": 1,
+      "definition": "새 샘플과 가장 가까운 훈련 샘플 K개를 찾아 다수결로 예측하는 모델.",
+      "formula": null
+    },
+    {
+      "id": "distance",
+      "ko": "거리",
+      "en": "Euclidean distance",
+      "unit": 1,
+      "definition": "두 샘플이 얼마나 다른지를 나타내는 값. 특징별 차이를 제곱해 더한 뒤 제곱근을 씌운 유클리드 거리를 주로 쓴다.",
+      "formula": "d(a,b)=\\sqrt{\\sum_j (a_j-b_j)^2}"
+    },
+    {
+      "id": "decision_boundary",
+      "ko": "결정 경계",
+      "en": "decision boundary",
+      "unit": 1,
+      "definition": "특징 공간에서 모델의 예측 클래스가 바뀌는 경계선. 모델이 평면을 어떻게 나누는지 보여 준다.",
+      "formula": null
+    },
+    {
+      "id": "hyperparameter",
+      "ko": "하이퍼파라미터",
+      "en": "hyperparameter",
+      "unit": 1,
+      "definition": "학습 전에 사람이 정하는 설정값. KNN의 K, 학습률, 뉴런 수, 반복 횟수 등. 모델이 데이터에서 스스로 찾는 가중치와 구분한다.",
+      "formula": null
+    },
+    {
+      "id": "normalization",
+      "ko": "정규화(표준화)",
+      "en": "normalization, standardization",
+      "unit": 1,
+      "definition": "단위와 크기가 다른 특징을 비슷한 크기로 맞추는 일. 이 도구는 평균을 빼고 표준편차로 나눠 평균 0, 표준편차 1로 만든다.",
+      "formula": "z=\\frac{x-\\mu}{\\sigma}"
+    },
+    {
+      "id": "accuracy",
+      "ko": "정확도",
+      "en": "accuracy",
+      "unit": 1,
+      "definition": "전체 샘플 중 모델이 맞힌 샘플의 비율.",
+      "formula": "\\text{정확도}=\\frac{\\text{맞힌 개수}}{\\text{전체 개수}}"
+    },
+    {
+      "id": "linear_regression",
+      "ko": "선형회귀",
+      "en": "linear regression",
+      "unit": 2,
+      "definition": "입력과 출력의 관계를 직선(ŷ = w·x + b)으로 나타내 숫자를 예측하는 모델.",
+      "formula": "\\hat{y}=wx+b"
+    },
+    {
+      "id": "loss",
+      "ko": "손실",
+      "en": "loss",
+      "unit": 2,
+      "definition": "모델의 예측이 정답과 얼마나 다른지를 하나의 숫자로 나타낸 값. 학습은 손실을 줄이는 과정이다.",
+      "formula": null
+    },
+    {
+      "id": "mse",
+      "ko": "평균제곱오차",
+      "en": "mean squared error, MSE",
+      "unit": 2,
+      "definition": "오차(예측 − 정답)를 제곱해 평균 낸 손실. 회귀에서 주로 쓴다. 큰 오차에 더 큰 벌점을 준다.",
+      "formula": "L=\\frac{1}{n}\\sum_i(\\hat{y}_i-y_i)^2"
+    },
+    {
+      "id": "gradient",
+      "ko": "기울기(그래디언트)",
+      "en": "gradient",
+      "unit": 2,
+      "definition": "가중치를 조금 바꿀 때 손실이 얼마나, 어느 방향으로 변하는지를 나타내는 값. 손실을 각 가중치로 편미분한 값들의 묶음이다.",
+      "formula": "\\nabla L=\\left(\\frac{\\partial L}{\\partial w},\\frac{\\partial L}{\\partial b}\\right)"
+    },
+    {
+      "id": "gradient_descent",
+      "ko": "경사하강법",
+      "en": "gradient descent",
+      "unit": 2,
+      "definition": "기울기의 반대 방향으로 가중치를 조금씩 옮겨 손실을 줄이는 학습 방법.",
+      "formula": "w\\leftarrow w-\\eta\\frac{\\partial L}{\\partial w}"
+    },
+    {
+      "id": "learning_rate",
+      "ko": "학습률",
+      "en": "learning rate",
+      "unit": 2,
+      "definition": "경사하강법에서 한 걸음의 크기(η). 너무 작으면 느리고 너무 크면 발산한다.",
+      "formula": null
+    },
+    {
+      "id": "divergence",
+      "ko": "발산",
+      "en": "divergence",
+      "unit": 2,
+      "definition": "학습률이 너무 커서 걸음마다 손실이 오히려 커지고 가중치가 끝없이 커지는 현상.",
+      "formula": null
+    },
+    {
+      "id": "epoch",
+      "ko": "에폭",
+      "en": "epoch",
+      "unit": 2,
+      "definition": "훈련 데이터 전체를 한 바퀴 학습하는 단위. 이 도구의 신경망에서는 '한 걸음 학습' 한 번이 1에폭이다.",
+      "formula": null
+    },
+    {
+      "id": "neuron",
+      "ko": "뉴런",
+      "en": "neuron",
+      "unit": 3,
+      "definition": "입력에 가중치를 곱해 더하고 편향을 더한 뒤(가중합) 활성화 함수를 통과시켜 값 하나를 내는 신경망의 기본 단위.",
+      "formula": "a=f(w_1x_1+\\dots+w_nx_n+b)"
+    },
+    {
+      "id": "layer",
+      "ko": "층",
+      "en": "layer",
+      "unit": 3,
+      "definition": "같은 입력을 받는 뉴런들의 묶음. 입력층, 은닉층, 출력층이 있다.",
+      "formula": null
+    },
+    {
+      "id": "hidden_layer",
+      "ko": "은닉층",
+      "en": "hidden layer",
+      "unit": 3,
+      "definition": "입력층과 출력층 사이의 층. 은닉층이 있어야 곡선 경계를 만들 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "activation",
+      "ko": "활성화 함수",
+      "en": "activation function",
+      "unit": 3,
+      "definition": "뉴런의 가중합에 적용하는 비선형 함수. 이것이 없으면 층을 쌓아도 직선(선형) 모델과 같다.",
+      "formula": null
+    },
+    {
+      "id": "relu",
+      "ko": "ReLU",
+      "en": "rectified linear unit",
+      "unit": 3,
+      "definition": "0보다 작으면 0, 크면 그대로 내보내는 활성화 함수. 계산이 간단해 가장 많이 쓴다.",
+      "formula": "\\mathrm{ReLU}(z)=\\max(0,z)"
+    },
+    {
+      "id": "softmax",
+      "ko": "소프트맥스",
+      "en": "softmax",
+      "unit": 3,
+      "definition": "출력층의 값들을 0~1 사이, 합이 1인 확률로 바꾸는 함수.",
+      "formula": "p_k=\\frac{e^{z_k}}{\\sum_j e^{z_j}}"
+    },
+    {
+      "id": "cross_entropy",
+      "ko": "교차엔트로피",
+      "en": "cross-entropy",
+      "unit": 3,
+      "definition": "분류에서 쓰는 손실. 정답 클래스에 매긴 확률이 낮을수록 커진다.",
+      "formula": "L=-\\log p_{\\text{정답}}"
+    },
+    {
+      "id": "backpropagation",
+      "ko": "역전파",
+      "en": "backpropagation",
+      "unit": 3,
+      "definition": "출력층의 오차를 입력 쪽으로 거꾸로 전달하며 연쇄법칙으로 모든 가중치의 기울기를 구하는 방법.",
+      "formula": null
+    },
+    {
+      "id": "adam",
+      "ko": "Adam",
+      "en": "Adam optimizer",
+      "unit": 3,
+      "definition": "지난 기울기들의 평균과 크기를 기억해 가중치마다 걸음 크기를 알아서 조절하는 경사하강법의 한 종류. 신경망 학습에 널리 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "overfitting",
+      "ko": "과적합",
+      "en": "overfitting",
+      "unit": 3,
+      "definition": "모델이 훈련 데이터의 잡음까지 외워서 훈련 데이터는 잘 맞히지만 새 데이터는 잘 못 맞히는 상태.",
+      "formula": null
+    },
+    {
+      "id": "underfitting",
+      "ko": "과소적합",
+      "en": "underfitting",
+      "unit": 3,
+      "definition": "모델이 너무 단순하거나 덜 학습되어 훈련 데이터조차 잘 못 맞히는 상태.",
+      "formula": null
+    },
+    {
+      "id": "generalization",
+      "ko": "일반화",
+      "en": "generalization",
+      "unit": 3,
+      "definition": "처음 보는 데이터에서도 잘 맞히는 능력. 머신러닝의 진짜 목표다.",
+      "formula": null
+    },
+    {
+      "id": "model_capacity",
+      "ko": "모델 용량",
+      "en": "model capacity",
+      "unit": 3,
+      "definition": "모델이 표현할 수 있는 패턴의 복잡도. 층과 뉴런이 많을수록 크다. 데이터에 비해 너무 크면 과적합되기 쉽다.",
+      "formula": null
+    },
+    {
+      "id": "l2_regularization",
+      "ko": "L2 정규화(가중치 감쇠)",
+      "en": "L2 regularization, weight decay",
+      "unit": 3,
+      "definition": "손실에 가중치 제곱합 × λ를 더해 가중치가 커지는 것을 막는 방법. 과적합을 줄인다. (특징 정규화와는 다른 개념이다.)",
+      "formula": "L+\\lambda\\sum_j w_j^2"
+    },
+    {
+      "id": "early_stopping",
+      "ko": "조기 종료",
+      "en": "early stopping",
+      "unit": 3,
+      "definition": "검증 손실이 더 이상 줄지 않고 오르기 시작할 때 학습을 멈추는 방법.",
+      "formula": null
+    },
+    {
+      "id": "cnn",
+      "ko": "합성곱 신경망",
+      "en": "convolutional neural network, CNN",
+      "unit": 3,
+      "definition": "작은 필터를 사진 위에서 밀며 무늬를 찾는 층(합성곱층)을 쌓은 신경망. 사진 처리에 주로 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "pretrained_model",
+      "ko": "사전학습 모델",
+      "en": "pretrained model",
+      "unit": 3,
+      "definition": "큰 데이터로 미리 학습해 둔 모델. MobileNet은 사진 수백만 장으로 학습된 가벼운 CNN이다.",
+      "formula": null
+    },
+    {
+      "id": "feature_vector",
+      "ko": "특징 벡터",
+      "en": "feature vector, embedding",
+      "unit": 3,
+      "definition": "사진 같은 데이터를 모델이 다루기 쉬운 숫자 묶음으로 바꾼 것. 비슷한 사진은 비슷한 특징 벡터를 가진다.",
+      "formula": null
+    },
+    {
+      "id": "transfer_learning",
+      "ko": "전이학습",
+      "en": "transfer learning",
+      "unit": 3,
+      "definition": "한 문제에서 학습한 모델의 지식을 다른 문제에 옮겨 쓰는 방법. 특징 추출 부분은 그대로 두고 끝부분만 새로 학습한다.",
+      "formula": null
+    },
+    {
+      "id": "classification_head",
+      "ko": "분류 머리",
+      "en": "classification head",
+      "unit": 3,
+      "definition": "특징 벡터를 받아 클래스를 정하는, 사전학습 모델 위에 얹는 작은 신경망.",
+      "formula": null
+    },
+    {
+      "id": "data_bias",
+      "ko": "데이터 편향",
+      "en": "data bias",
+      "unit": 3,
+      "definition": "수집한 데이터가 한쪽으로 치우쳐 모델이 의도하지 않은 단서(배경, 집단 등)를 배우게 되는 문제.",
+      "formula": null
+    },
+    {
+      "id": "decision_tree",
+      "ko": "결정트리",
+      "en": "decision tree",
+      "unit": 1,
+      "definition": "'특징 ≤ 기준값?' 같은 예/아니오 질문을 이어 가며 데이터를 나누고, 도착한 잎의 다수 클래스로 예측하는 모델.",
+      "formula": null
+    },
+    {
+      "id": "node_leaf",
+      "ko": "노드·뿌리·잎",
+      "en": "node, root, leaf",
+      "unit": 1,
+      "definition": "트리의 각 상자가 노드다. 맨 위 노드가 뿌리(root), 더 나누지 않는 끝 노드가 잎(leaf)이다.",
+      "formula": null
+    },
+    {
+      "id": "gini",
+      "ko": "지니 불순도",
+      "en": "Gini impurity",
+      "unit": 1,
+      "definition": "한 노드 안에 여러 클래스가 섞인 정도. 한 클래스만 있으면 0이고 고르게 섞일수록 커진다.",
+      "formula": "G=1-\\sum_k p_k^2"
+    },
+    {
+      "id": "confusion_matrix",
+      "ko": "혼동행렬",
+      "en": "confusion matrix",
+      "unit": 1,
+      "definition": "행에 실제 정답, 열에 예측을 놓고 개수를 센 표. 대각선은 맞힌 개수, 나머지는 헷갈린 개수다.",
+      "formula": null
+    },
+    {
+      "id": "unsupervised_learning",
+      "ko": "비지도 학습",
+      "en": "unsupervised learning",
+      "unit": 1,
+      "definition": "정답 레이블 없이 데이터 안의 구조(묶음, 패턴)를 찾는 학습. 정답을 주고 배우는 것은 지도 학습이다.",
+      "formula": null
+    },
+    {
+      "id": "clustering",
+      "ko": "군집",
+      "en": "clustering",
+      "unit": 1,
+      "definition": "비슷한 데이터끼리 묶는 일. 묶음의 의미와 이름은 사람이 해석한다.",
+      "formula": null
+    },
+    {
+      "id": "kmeans",
+      "ko": "k-평균",
+      "en": "k-means",
+      "unit": 1,
+      "definition": "중심점 k개를 두고 '가장 가까운 중심에 할당 → 중심을 평균으로 이동'을 반복해 데이터를 k개 묶음으로 나누는 방법.",
+      "formula": null
+    },
+    {
+      "id": "centroid",
+      "ko": "중심점",
+      "en": "centroid",
+      "unit": 1,
+      "definition": "한 묶음에 속한 점들의 평균 위치.",
+      "formula": "\\mu_j=\\frac{1}{|C_j|}\\sum_{x\\in C_j}x"
+    },
+    {
+      "id": "inertia",
+      "ko": "관성",
+      "en": "inertia, within-cluster sum of squares",
+      "unit": 1,
+      "definition": "모든 점과 자기 묶음 중심 사이 거리 제곱의 합. 작을수록 묶음이 촘촘하다.",
+      "formula": "\\sum_i\\lVert x_i-\\mu_{c(i)}\\rVert^2"
+    },
+    {
+      "id": "elbow_method",
+      "ko": "엘보 방법",
+      "en": "elbow method",
+      "unit": 1,
+      "definition": "k를 늘리며 관성을 그래프로 그렸을 때 감소 폭이 갑자기 작아지는 '팔꿈치' 지점의 k를 고르는 방법.",
+      "formula": null
+    },
+    {
+      "id": "minmax_scaling",
+      "ko": "최소-최대 정규화",
+      "en": "min-max scaling",
+      "unit": 1,
+      "definition": "가장 작은 값을 0, 가장 큰 값을 1로 놓고 그 사이를 비례로 바꾸는 정규화. 이상값에 약하다.",
+      "formula": "x'=\\frac{x-x_{\\min}}{x_{\\max}-x_{\\min}}"
+    },
+    {
+      "id": "outlier",
+      "ko": "이상값",
+      "en": "outlier",
+      "unit": 1,
+      "definition": "다른 값들과 동떨어진 값. 측정 실수일 수도 있고 드물지만 진짜인 사례일 수도 있어 이유를 확인해야 한다.",
+      "formula": null
+    },
+    {
+      "id": "scale_invariance",
+      "ko": "스케일 불변",
+      "en": "scale invariance",
+      "unit": 1,
+      "definition": "특징에 같은 비율을 곱하거나 더해도 결과가 바뀌지 않는 성질. 결정트리가 그렇다.",
+      "formula": null
+    },
+    {
+      "id": "feature_engineering",
+      "ko": "특징 공학",
+      "en": "feature engineering",
+      "unit": 1,
+      "definition": "데이터에 대한 이해로 기존 특징을 조합·변형해 모델이 쓰기 좋은 새 특징을 만드는 일. 예: x₁×x₂.",
+      "formula": null
+    },
+    {
+      "id": "perceptron",
+      "ko": "퍼셉트론",
+      "en": "perceptron",
+      "unit": 2,
+      "definition": "1958년 로젠블랫이 만든 학습하는 인공 뉴런. 가중합이 0 이상이면 1, 아니면 0을 낸다.",
+      "formula": "\\hat{y}=[w_1x_1+w_2x_2+b\\ge 0]"
+    },
+    {
+      "id": "weight_bias",
+      "ko": "가중치와 편향",
+      "en": "weight, bias",
+      "unit": 2,
+      "definition": "가중치는 각 입력이 결과에 주는 영향의 크기와 방향, 편향은 뉴런이 얼마나 쉽게 켜지는지를 정하는 값.",
+      "formula": null
+    },
+    {
+      "id": "step_function",
+      "ko": "계단 함수",
+      "en": "step function",
+      "unit": 2,
+      "definition": "입력이 문턱 이상이면 1, 아니면 0을 내는 함수. 퍼셉트론의 활성화 함수다.",
+      "formula": null
+    },
+    {
+      "id": "perceptron_rule",
+      "ko": "퍼셉트론 학습 규칙",
+      "en": "perceptron learning rule",
+      "unit": 2,
+      "definition": "틀린 데이터를 만났을 때만 가중치를 학습률 × (정답 − 출력) × 입력만큼 고치는 규칙.",
+      "formula": "w_i\\leftarrow w_i+\\eta(y-\\hat{y})x_i"
+    },
+    {
+      "id": "linear_separability",
+      "ko": "선형 분리 가능",
+      "en": "linear separability",
+      "unit": 2,
+      "definition": "두 클래스를 직선(평면) 하나로 완벽히 나눌 수 있는 성질. AND·OR은 가능, XOR은 불가능하다.",
+      "formula": null
+    },
+    {
+      "id": "xor_problem",
+      "ko": "XOR 문제",
+      "en": "XOR problem",
+      "unit": 2,
+      "definition": "두 입력이 다를 때만 1인 XOR은 직선 하나로 나눌 수 없어 퍼셉트론 하나로는 풀 수 없다. 은닉층이 필요한 이유를 보여 준 대표적인 예다.",
+      "formula": null
+    },
+    {
+      "id": "logistic_regression",
+      "ko": "로지스틱 회귀",
+      "en": "logistic regression",
+      "unit": 2,
+      "definition": "직선 w·x + b를 시그모이드에 넣어 확률을 예측하는 이진 분류 모델.",
+      "formula": "p=\\sigma(wx+b)"
+    },
+    {
+      "id": "sigmoid",
+      "ko": "시그모이드",
+      "en": "sigmoid",
+      "unit": 2,
+      "definition": "어떤 수든 0~1 사이로 바꾸는 S자 함수. 0을 넣으면 0.5가 나온다.",
+      "formula": "\\sigma(z)=\\frac{1}{1+e^{-z}}"
+    },
+    {
+      "id": "probability_output",
+      "ko": "확률 출력",
+      "en": "probabilistic output",
+      "unit": 2,
+      "definition": "정답 하나만 말하는 대신 각 클래스일 가능성을 0~1 사이 확률로 내는 것. 판단의 확신 정도를 알 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "binary_cross_entropy",
+      "ko": "이진 교차엔트로피",
+      "en": "binary cross-entropy, log loss",
+      "unit": 2,
+      "definition": "확률을 예측하는 이진 분류의 손실. 확신하고 틀릴수록 벌점이 매우 커진다.",
+      "formula": "L=-[y\\log p+(1-y)\\log(1-p)]"
+    },
+    {
+      "id": "decision_threshold",
+      "ko": "판정 기준",
+      "en": "decision threshold",
+      "unit": 2,
+      "definition": "확률이 이 값 이상이면 1로 판정하는 기준. 낮추면 거짓 음성이 줄고 거짓 양성이 는다.",
+      "formula": null
+    },
+    {
+      "id": "precision_recall",
+      "ko": "정밀도와 재현율",
+      "en": "precision, recall",
+      "unit": 2,
+      "definition": "정밀도는 1이라고 예측한 것 중 진짜 1의 비율, 재현율은 진짜 1 중 1이라고 찾아낸 비율이다.",
+      "formula": "\\text{정밀도}=\\frac{TP}{TP+FP},\\ \\text{재현율}=\\frac{TP}{TP+FN}"
+    },
+    {
+      "id": "convolution",
+      "ko": "합성곱",
+      "en": "convolution",
+      "unit": 3,
+      "definition": "작은 필터를 사진 위에서 한 칸씩 밀며, 겹친 픽셀과 필터 값을 곱해 더하는 계산.",
+      "formula": "F_{i,j}=\\sum_{u,v} w_{u,v}x_{i+u,j+v}+b"
+    },
+    {
+      "id": "filter_kernel",
+      "ko": "필터(커널)",
+      "en": "filter, kernel",
+      "unit": 3,
+      "definition": "합성곱에 쓰는 작은 가중치 격자(예: 5×5). 학습으로 세로 획, 모서리 같은 무늬를 찾도록 바뀐다.",
+      "formula": null
+    },
+    {
+      "id": "feature_map",
+      "ko": "특징맵",
+      "en": "feature map",
+      "unit": 3,
+      "definition": "필터 하나로 사진 전체를 합성곱한 결과 지도. 필터가 찾는 무늬가 어디에 얼마나 있는지 보여 준다.",
+      "formula": null
+    },
+    {
+      "id": "pooling",
+      "ko": "풀링",
+      "en": "pooling",
+      "unit": 3,
+      "definition": "작은 칸(예: 2×2)마다 가장 큰 값(또는 평균)만 남겨 특징맵을 줄이는 층. 작은 위치 변화를 흡수한다.",
+      "formula": null
+    },
+    {
+      "id": "weight_sharing",
+      "ko": "가중치 공유",
+      "en": "weight sharing",
+      "unit": 3,
+      "definition": "같은 필터 가중치를 사진의 모든 위치에서 쓰는 것. 파라미터가 크게 줄고 어디서든 같은 무늬를 찾는다.",
+      "formula": null
+    },
+    {
+      "id": "translation_invariance",
+      "ko": "위치 불변성",
+      "en": "translation invariance",
+      "unit": 3,
+      "definition": "물체가 사진 속에서 옮겨져도 같은 결과를 내는 성질. 합성곱과 풀링이 일부 제공한다.",
+      "formula": null
+    },
+    {
+      "id": "data_augmentation",
+      "ko": "데이터 증강",
+      "en": "data augmentation",
+      "unit": 3,
+      "definition": "훈련 사진을 옮기기·뒤집기·밝기 바꾸기 등으로 변형해 데이터를 늘리는 방법. 모델이 변형에 강해진다.",
+      "formula": null
+    },
+    {
+      "id": "parameter_count",
+      "ko": "파라미터 수",
+      "en": "number of parameters",
+      "unit": 3,
+      "definition": "모델이 학습하는 가중치와 편향의 총 개수. 많을수록 표현력이 크지만 데이터와 계산도 더 필요하다.",
+      "formula": null
+    },
+    {
+      "id": "network_depth",
+      "ko": "망의 깊이",
+      "en": "network depth",
+      "unit": 3,
+      "definition": "입력에서 출력까지 거치는 층의 수.",
+      "formula": null
+    },
+    {
+      "id": "vanishing_gradient",
+      "ko": "기울기 소실",
+      "en": "vanishing gradient",
+      "unit": 3,
+      "definition": "역전파에서 기울기가 층(또는 시간)을 거슬러 갈수록 곱해져 0에 가까워지는 현상. 앞쪽 층(먼 과거)이 배우지 못한다.",
+      "formula": null
+    },
+    {
+      "id": "degradation_problem",
+      "ko": "성능 저하 문제",
+      "en": "degradation problem",
+      "unit": 3,
+      "definition": "층을 더 쌓았더니 훈련 정확도까지 떨어지는 현상. 과적합이 아니라 학습이 막힌 것이다.",
+      "formula": null
+    },
+    {
+      "id": "residual_connection",
+      "ko": "잔차 연결(지름길)",
+      "en": "residual connection, skip connection",
+      "unit": 3,
+      "definition": "층의 출력에 입력을 그대로 더하는 연결. 기울기가 지름길로 앞쪽 층까지 전달된다. ResNet의 핵심.",
+      "formula": "h_{l+1}=h_l+F(h_l)"
+    },
+    {
+      "id": "object_detection",
+      "ko": "객체 탐지",
+      "en": "object detection",
+      "unit": 3,
+      "definition": "사진 속 물체가 무엇이고 어디에 있는지(상자) 함께 찾는 일.",
+      "formula": null
+    },
+    {
+      "id": "bounding_box",
+      "ko": "경계 상자",
+      "en": "bounding box",
+      "unit": 3,
+      "definition": "물체를 감싸는 직사각형. 왼쪽 위 좌표와 너비·높이 [x, y, w, h]로 나타낸다.",
+      "formula": null
+    },
+    {
+      "id": "sliding_window",
+      "ko": "창 훑기",
+      "en": "sliding window",
+      "unit": 3,
+      "definition": "작은 창을 사진 위에서 옮겨 가며 창마다 분류기로 물체가 있는지 확인하는 탐지 방법.",
+      "formula": null
+    },
+    {
+      "id": "stride",
+      "ko": "간격(스트라이드)",
+      "en": "stride",
+      "unit": 3,
+      "definition": "창이나 필터를 한 번에 옮기는 칸 수. 작을수록 촘촘하지만 계산이 많다.",
+      "formula": null
+    },
+    {
+      "id": "iou",
+      "ko": "IoU",
+      "en": "intersection over union",
+      "unit": 3,
+      "definition": "두 상자가 겹친 넓이를 합친 넓이로 나눈 값. 1이면 완전히 같고 0이면 안 겹친다. 보통 0.5 이상을 정답으로 본다.",
+      "formula": "\\mathrm{IoU}=\\frac{|A\\cap B|}{|A\\cup B|}"
+    },
+    {
+      "id": "confidence_score",
+      "ko": "신뢰도",
+      "en": "confidence score",
+      "unit": 3,
+      "definition": "탐지한 상자에 물체가 있다고 모델이 확신하는 정도(0~1). 기준보다 낮은 상자는 버린다.",
+      "formula": null
+    },
+    {
+      "id": "nms",
+      "ko": "겹친 상자 정리(NMS)",
+      "en": "non-maximum suppression",
+      "unit": 3,
+      "definition": "신뢰도가 가장 높은 상자를 남기고, 그 상자와 IoU가 기준 이상으로 겹치는 상자를 지우는 과정.",
+      "formula": null
+    },
+    {
+      "id": "yolo",
+      "ko": "YOLO",
+      "en": "You Only Look Once",
+      "unit": 3,
+      "definition": "사진을 격자로 나누고 신경망 한 번 실행으로 모든 칸의 상자·신뢰도·클래스를 예측하는 실시간 탐지 방법(2015). 이 도구는 개량판 YOLOX(2021, Apache 2.0)를 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "grid_cell",
+      "ko": "격자 칸",
+      "en": "grid cell",
+      "unit": 3,
+      "definition": "YOLO가 사진을 S×S로 나눈 각 칸. 물체의 중심이 들어 있는 칸이 그 물체를 맡는다.",
+      "formula": null
+    },
+    {
+      "id": "realtime_inference",
+      "ko": "실시간 추론",
+      "en": "real-time inference",
+      "unit": 3,
+      "definition": "영상이 들어오는 속도(예: 초당 30장)에 맞춰 바로바로 예측하는 것.",
+      "formula": null
+    },
+    {
+      "id": "coco",
+      "ko": "COCO 데이터셋",
+      "en": "Common Objects in Context",
+      "unit": 3,
+      "definition": "사람, 자동차, 컵 등 80종 물체의 상자 정답이 달린 대표적인 탐지용 사진 데이터셋. 많은 사전학습 탐지 모델이 이것으로 학습되었다.",
+      "formula": null
+    },
+    {
+      "id": "rnn",
+      "ko": "순환 신경망",
+      "en": "recurrent neural network, RNN",
+      "unit": 3,
+      "definition": "같은 셀을 순서마다 되풀이해 쓰며 은닉 상태를 다음 순서로 넘기는 신경망. 문장·소리처럼 순서가 있는 데이터를 다룬다.",
+      "formula": "h_t=\\tanh(W_x x_t+W_h h_{t-1}+b)"
+    },
+    {
+      "id": "hidden_state",
+      "ko": "은닉 상태",
+      "en": "hidden state",
+      "unit": 3,
+      "definition": "RNN이 지금까지 읽은 내용을 요약해 들고 다니는 숫자 묶음.",
+      "formula": null
+    },
+    {
+      "id": "unrolling",
+      "ko": "시간으로 펼치기",
+      "en": "unrolling",
+      "unit": 3,
+      "definition": "순환 셀을 순서 길이만큼 옆으로 복사해 늘어놓은 그림. 같은 가중치를 쓰는 깊은 망처럼 볼 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "bptt",
+      "ko": "시간 역전파",
+      "en": "backpropagation through time, BPTT",
+      "unit": 3,
+      "definition": "펼친 순환망을 따라 시간을 거꾸로 거슬러 기울기를 구하는 방법.",
+      "formula": null
+    },
+    {
+      "id": "language_model",
+      "ko": "언어 모델",
+      "en": "language model",
+      "unit": 3,
+      "definition": "앞 내용을 보고 다음 글자(토큰)가 무엇일 확률을 예측하는 모델. 이를 반복해 글을 만든다.",
+      "formula": null
+    },
+    {
+      "id": "next_token_prediction",
+      "ko": "다음 토큰 예측",
+      "en": "next-token prediction",
+      "unit": 3,
+      "definition": "앞 토큰들로 다음 토큰의 확률 분포를 내는 학습 목표. 오늘날 대형 언어 모델의 기본 원리다.",
+      "formula": null
+    },
+    {
+      "id": "tokenization",
+      "ko": "토큰화",
+      "en": "tokenization",
+      "unit": 3,
+      "definition": "글을 모델이 다룰 단위(글자, 낱말, 낱말 조각)로 나누고 번호를 붙이는 일.",
+      "formula": null
+    },
+    {
+      "id": "temperature",
+      "ko": "온도",
+      "en": "temperature",
+      "unit": 3,
+      "definition": "생성할 때 점수를 나누는 값. 낮으면 가장 그럴듯한 것만, 높으면 다양하지만 엉뚱한 것도 고른다.",
+      "formula": "p_k=\\frac{e^{z_k/T}}{\\sum_j e^{z_j/T}}"
+    },
+    {
+      "id": "long_term_dependency",
+      "ko": "장기 의존성",
+      "en": "long-term dependency",
+      "unit": 3,
+      "definition": "멀리 떨어진 앞 내용이 지금의 답을 정하는 관계. RNN이 배우기 어렵다.",
+      "formula": null
+    },
+    {
+      "id": "lstm",
+      "ko": "LSTM",
+      "en": "long short-term memory",
+      "unit": 3,
+      "definition": "셀 상태와 입력·망각·출력 게이트로 무엇을 기억하고 지울지 정해 먼 앞 내용까지 기억하는 순환 셀(1997).",
+      "formula": "c_t=f_t\\odot c_{t-1}+i_t\\odot g_t"
+    },
+    {
+      "id": "cell_state",
+      "ko": "셀 상태",
+      "en": "cell state",
+      "unit": 3,
+      "definition": "LSTM의 기억 칸. 곱해서 다시 쓰는 대신 덧셈으로 이어져 기억과 기울기가 오래 유지된다.",
+      "formula": null
+    },
+    {
+      "id": "gates",
+      "ko": "게이트",
+      "en": "gates (input, forget, output)",
+      "unit": 3,
+      "definition": "0~1 값으로 정보의 흐름을 조절하는 장치. 입력 게이트는 새로 쓸 양, 망각 게이트는 남길 양, 출력 게이트는 꺼내 볼 양을 정한다.",
+      "formula": null
+    },
+    {
+      "id": "dropout",
+      "ko": "드롭아웃",
+      "en": "dropout",
+      "unit": 3,
+      "definition": "학습할 때마다 뉴런 일부를 무작위로 꺼서 특정 뉴런에 기대 외우는 것(과적합)을 막는 방법. 예측할 때는 모든 뉴런을 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "gpu",
+      "ko": "GPU (그래픽 처리 장치)",
+      "en": "graphics processing unit",
+      "unit": 3,
+      "definition": "작은 계산기 수천 개로 같은 종류의 곱셈·덧셈을 동시에 하는 장치. 신경망의 행렬 계산을 CPU보다 훨씬 빠르게 한다.",
+      "formula": null
+    },
+    {
+      "id": "imagenet",
+      "ko": "ImageNet",
+      "en": "ImageNet",
+      "unit": 3,
+      "definition": "약 1,400만 장의 사진에 2만여 종의 이름표를 붙인 데이터셋. 1,000종 분류 대회(ILSVRC)가 2010~2017년에 열렸다.",
+      "formula": null
+    },
+    {
+      "id": "embedding",
+      "ko": "임베딩",
+      "en": "embedding",
+      "unit": 3,
+      "definition": "낱말·토큰·그림 같은 대상을 뜻이나 쓰임이 비슷할수록 가까운 숫자 묶음(벡터)으로 바꾼 것.",
+      "formula": null
+    },
+    {
+      "id": "one_hot",
+      "ko": "원-핫 표현",
+      "en": "one-hot encoding",
+      "unit": 3,
+      "definition": "사전 크기만큼의 자리 중 자기 번호 자리만 1이고 나머지는 0인 벡터. 모든 낱말 사이의 거리가 같다.",
+      "formula": null
+    },
+    {
+      "id": "skip_gram",
+      "ko": "스킵그램",
+      "en": "skip-gram",
+      "unit": 3,
+      "definition": "가운데 낱말로 앞뒤 몇 낱말 안의 주변 낱말을 맞히게 학습하는 Word2Vec 방식.",
+      "formula": null
+    },
+    {
+      "id": "cosine_similarity",
+      "ko": "코사인 유사도",
+      "en": "cosine similarity",
+      "unit": 3,
+      "definition": "두 벡터 사이 각도의 코사인. 1이면 같은 방향, 0이면 무관, −1이면 반대.",
+      "formula": "\\cos\\theta=\\frac{\\mathbf a\\cdot\\mathbf b}{\\lVert\\mathbf a\\rVert\\lVert\\mathbf b\\rVert}"
+    },
+    {
+      "id": "negative_sampling",
+      "ko": "부정 표본",
+      "en": "negative sampling",
+      "unit": 3,
+      "definition": "모든 낱말의 확률을 계산하는 대신, 진짜 주변 낱말 하나와 무작위 가짜 낱말 몇 개만 구분하게 해 학습을 빠르게 하는 방법.",
+      "formula": null
+    },
+    {
+      "id": "encoder_decoder",
+      "ko": "인코더-디코더",
+      "en": "encoder-decoder",
+      "unit": 3,
+      "definition": "입력을 읽어 요약하는 부분(인코더)과 그 요약으로 출력을 만드는 부분(디코더)으로 이루어진 구조. 번역 모델의 기본 틀.",
+      "formula": null
+    },
+    {
+      "id": "attention",
+      "ko": "어텐션",
+      "en": "attention",
+      "unit": 3,
+      "definition": "출력을 만들 때마다 입력의 각 위치에 가중치(합 1)를 주어 지금 필요한 부분을 골라 보는 방법(2014).",
+      "formula": "c_t=\\sum_j\\alpha_{tj}\\bar h_j"
+    },
+    {
+      "id": "bottleneck",
+      "ko": "병목",
+      "en": "bottleneck",
+      "unit": 3,
+      "definition": "많은 정보를 작은 통로(예: 고정 크기 벡터 하나)로 통과시켜야 해서 정보가 사라지는 문제.",
+      "formula": null
+    },
+    {
+      "id": "self_attention",
+      "ko": "셀프 어텐션",
+      "en": "self-attention",
+      "unit": 3,
+      "definition": "같은 문장 안의 모든 위치가 서로를 보고 가중치를 매겨 정보를 섞는 어텐션. 트랜스포머의 핵심.",
+      "formula": "\\mathrm{softmax}(QK^\\top/\\sqrt{d_k})V"
+    },
+    {
+      "id": "qkv",
+      "ko": "쿼리·키·값",
+      "en": "query, key, value",
+      "unit": 3,
+      "definition": "셀프 어텐션에서 각 토큰이 만드는 세 벡터. 쿼리는 찾는 것, 키는 가진 것, 값은 전할 내용이다. 쿼리와 키의 내적이 점수가 된다.",
+      "formula": null
+    },
+    {
+      "id": "multi_head",
+      "ko": "멀티헤드 어텐션",
+      "en": "multi-head attention",
+      "unit": 3,
+      "definition": "서로 다른 쿼리·키·값을 가진 어텐션 여러 개(헤드)를 동시에 계산해 여러 종류의 관계를 함께 보는 방법.",
+      "formula": null
+    },
+    {
+      "id": "positional_encoding",
+      "ko": "위치 정보",
+      "en": "positional encoding",
+      "unit": 3,
+      "definition": "토큰이 몇 번째에 있는지 알려 주려고 각 토큰 벡터에 더하는 값. 셀프 어텐션은 그 자체로는 순서를 모른다.",
+      "formula": null
+    },
+    {
+      "id": "causal_mask",
+      "ko": "인과 마스크",
+      "en": "causal mask",
+      "unit": 3,
+      "definition": "다음 토큰을 예측하는 모델이 미래 토큰을 보지 못하게 어텐션 점수를 가리는 것.",
+      "formula": null
+    },
+    {
+      "id": "token",
+      "ko": "토큰",
+      "en": "token",
+      "unit": 3,
+      "definition": "언어 모델이 읽고 쓰는 단위. 글자, 낱말, 낱말 조각 중 토큰화 방법이 정한다.",
+      "formula": null
+    },
+    {
+      "id": "bpe",
+      "ko": "BPE",
+      "en": "byte pair encoding",
+      "unit": 3,
+      "definition": "가장 흔한 이웃 토큰 쌍을 하나로 합치는 일을 반복해 낱말 조각 사전을 만드는 토큰화 방법.",
+      "formula": null
+    },
+    {
+      "id": "vocab_size",
+      "ko": "사전 크기",
+      "en": "vocabulary size",
+      "unit": 3,
+      "definition": "모델이 아는 토큰의 종류 수. 크면 문장이 짧아지고, 작으면 문장이 길어진다.",
+      "formula": null
+    },
+    {
+      "id": "subword",
+      "ko": "하위 낱말",
+      "en": "subword",
+      "unit": 3,
+      "definition": "낱말보다 작고 글자보다 큰 조각(예: '에서'). 처음 보는 낱말도 조각으로 나눠 표현할 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "scaling_law",
+      "ko": "규모의 법칙",
+      "en": "scaling law",
+      "unit": 3,
+      "definition": "모델 크기·데이터·계산량을 늘릴 때 손실이 거듭제곱 꼴로 규칙적으로 줄어드는 경험 법칙(2020).",
+      "formula": "L(N)\\approx(N_c/N)^{\\alpha}"
+    },
+    {
+      "id": "parameters",
+      "ko": "파라미터 수",
+      "en": "number of parameters",
+      "unit": 3,
+      "definition": "모델이 학습으로 정하는 가중치와 편향의 개수. 모델 크기를 나타내는 대표 숫자다.",
+      "formula": null
+    },
+    {
+      "id": "compute",
+      "ko": "계산량",
+      "en": "compute",
+      "unit": 3,
+      "definition": "학습에 쓴 곱셈·덧셈의 총량. 대략 파라미터 수 × 학습 토큰 수에 비례한다.",
+      "formula": null
+    },
+    {
+      "id": "log_log",
+      "ko": "로그-로그 그래프",
+      "en": "log-log plot",
+      "unit": 3,
+      "definition": "가로·세로 축을 모두 로그로 그린 그래프. 거듭제곱 관계가 직선으로 보인다.",
+      "formula": null
+    },
+    {
+      "id": "generator",
+      "ko": "생성자",
+      "en": "generator",
+      "unit": 3,
+      "definition": "GAN에서 무작위 잡음을 받아 가짜 데이터를 만드는 망.",
+      "formula": null
+    },
+    {
+      "id": "discriminator",
+      "ko": "판별자",
+      "en": "discriminator",
+      "unit": 3,
+      "definition": "GAN에서 데이터 하나를 받아 진짜일 확률을 내는 망.",
+      "formula": null
+    },
+    {
+      "id": "adversarial",
+      "ko": "적대적 학습",
+      "en": "adversarial training",
+      "unit": 3,
+      "definition": "생성자와 판별자처럼 서로 반대 목표를 가진 두 모델을 번갈아 학습시키는 방법.",
+      "formula": "\\min_G\\max_D V(D,G)"
+    },
+    {
+      "id": "mode_collapse",
+      "ko": "모드 붕괴",
+      "en": "mode collapse",
+      "unit": 3,
+      "definition": "생성 모델이 데이터의 일부 종류만 반복해서 만들고 다양성을 잃는 실패.",
+      "formula": null
+    },
+    {
+      "id": "latent_noise",
+      "ko": "잠재 잡음",
+      "en": "latent noise",
+      "unit": 3,
+      "definition": "생성 모델의 입력으로 넣는 무작위 숫자 묶음. 값을 바꾸면 다른 결과가 나온다.",
+      "formula": null
+    },
+    {
+      "id": "diffusion",
+      "ko": "디퓨전 모델",
+      "en": "diffusion model",
+      "unit": 3,
+      "definition": "데이터에 노이즈를 단계적으로 더하는 과정을 거꾸로 되돌리도록 학습해, 잡음에서 데이터를 만드는 생성 모델.",
+      "formula": null
+    },
+    {
+      "id": "forward_process",
+      "ko": "정방향 과정",
+      "en": "forward (noising) process",
+      "unit": 3,
+      "definition": "정해진 일정표대로 데이터에 가우스 노이즈를 조금씩 더해 결국 잡음으로 만드는 과정. 학습이 필요 없다.",
+      "formula": "x_t=\\sqrt{\\bar\\alpha_t}x_0+\\sqrt{1-\\bar\\alpha_t}\\,\\epsilon"
+    },
+    {
+      "id": "denoising",
+      "ko": "노이즈 제거",
+      "en": "denoising",
+      "unit": 3,
+      "definition": "노이즈가 섞인 데이터에서 섞인 노이즈를 예측해 빼는 일. 디퓨전 모델이 단계마다 한다.",
+      "formula": null
+    },
+    {
+      "id": "noise_schedule",
+      "ko": "노이즈 일정표",
+      "en": "noise schedule",
+      "unit": 3,
+      "definition": "단계마다 노이즈를 얼마나 더할지(β) 정한 표. 예: 1e-4에서 0.02까지 선형으로 늘림.",
+      "formula": null
+    },
+    {
+      "id": "patch",
+      "ko": "패치",
+      "en": "patch",
+      "unit": 3,
+      "definition": "그림을 일정한 크기의 정사각형으로 자른 조각. ViT는 패치 하나를 토큰 하나로 다룬다.",
+      "formula": null
+    },
+    {
+      "id": "vit",
+      "ko": "비전 트랜스포머",
+      "en": "Vision Transformer, ViT",
+      "unit": 3,
+      "definition": "그림을 패치로 잘라 트랜스포머에 넣어 분류하는 모델(2020).",
+      "formula": null
+    },
+    {
+      "id": "inductive_bias",
+      "ko": "귀납적 편향",
+      "en": "inductive bias",
+      "unit": 3,
+      "definition": "모델 구조에 미리 넣어 둔 가정. 예: CNN의 '가까운 픽셀끼리 관련 있다'. 데이터가 적을 때 도움이 된다.",
+      "formula": null
+    },
+    {
+      "id": "pretraining",
+      "ko": "사전학습",
+      "en": "pretraining",
+      "unit": 3,
+      "definition": "이름표 없는 많은 데이터로 빈칸·다음 토큰 맞히기 같은 과제를 먼저 학습해 일반적인 능력을 익히는 단계.",
+      "formula": null
+    },
+    {
+      "id": "finetuning",
+      "ko": "미세조정",
+      "en": "fine-tuning",
+      "unit": 3,
+      "definition": "사전학습한 모델을 원하는 작업의 작은 데이터로 조금 더 학습하는 단계.",
+      "formula": null
+    },
+    {
+      "id": "masked_lm",
+      "ko": "빈칸 맞히기 학습",
+      "en": "masked language modeling",
+      "unit": 3,
+      "definition": "문장 토큰 일부를 가리고 앞뒤 문맥으로 맞히게 하는 사전학습 과제. BERT가 썼다.",
+      "formula": null
+    },
+    {
+      "id": "autoencoder",
+      "ko": "오토인코더",
+      "en": "autoencoder",
+      "unit": 3,
+      "definition": "입력을 작은 숫자 묶음으로 줄였다가(인코더) 다시 되살리도록(디코더) 학습하는 신경망.",
+      "formula": null
+    },
+    {
+      "id": "latent_space",
+      "ko": "잠재 공간",
+      "en": "latent space",
+      "unit": 3,
+      "definition": "인코더가 데이터를 줄여 놓는 숫자 공간. 비슷한 데이터가 가까이 놓인다.",
+      "formula": null
+    },
+    {
+      "id": "vae",
+      "ko": "VAE",
+      "en": "variational autoencoder",
+      "unit": 3,
+      "definition": "데이터를 잠재 공간의 확률 분포로 줄이고 KL 벌점으로 공간을 고르게 채워, 아무 점에서나 생성할 수 있게 한 오토인코더(2013).",
+      "formula": null
+    },
+    {
+      "id": "kl_divergence",
+      "ko": "KL 발산",
+      "en": "Kullback-Leibler divergence",
+      "unit": 3,
+      "definition": "두 확률 분포가 얼마나 다른지 재는 값. 같으면 0이다.",
+      "formula": null
+    },
+    {
+      "id": "reparameterization",
+      "ko": "재매개화",
+      "en": "reparameterization trick",
+      "unit": 3,
+      "definition": "무작위 뽑기 z ~ N(μ, σ²)를 z = μ + σ·ε로 바꿔 μ, σ로 기울기가 흐르게 하는 방법.",
+      "formula": "z=\\mu+\\sigma\\epsilon"
+    },
+    {
+      "id": "conditional_generation",
+      "ko": "조건부 생성",
+      "en": "conditional generation",
+      "unit": 3,
+      "definition": "이름표나 문장 같은 조건을 함께 넣어 원하는 것을 만들게 하는 생성.",
+      "formula": null
+    },
+    {
+      "id": "guidance",
+      "ko": "안내 강도",
+      "en": "classifier-free guidance",
+      "unit": 3,
+      "definition": "조건 있는 예측과 없는 예측의 차이를 w배로 키워 조건을 더 강하게 따르게 하는 방법. 크면 정확하지만 다양성이 준다.",
+      "formula": null
+    },
+    {
+      "id": "latent_diffusion",
+      "ko": "잠재 디퓨전",
+      "en": "latent diffusion",
+      "unit": 3,
+      "definition": "그림을 VAE로 작은 잠재 공간에 줄인 뒤 그 안에서 디퓨전을 돌려 빠르게 생성하는 방법(Stable Diffusion).",
+      "formula": null
+    },
+    {
+      "id": "lora",
+      "ko": "LoRA",
+      "en": "low-rank adaptation",
+      "unit": 3,
+      "definition": "원래 가중치를 얼리고 얇은 두 행렬의 곱(B·A)만 학습해 적은 파라미터로 미세조정하는 방법(2021).",
+      "formula": "W=W_0+BA"
+    },
+    {
+      "id": "low_rank",
+      "ko": "저랭크",
+      "en": "low rank",
+      "unit": 3,
+      "definition": "큰 행렬을 아주 얇은 두 행렬의 곱으로 나타낼 수 있는 성질. 랭크 r이 작을수록 숫자가 적다.",
+      "formula": null
+    },
+    {
+      "id": "freeze",
+      "ko": "가중치 얼리기",
+      "en": "freezing weights",
+      "unit": 3,
+      "definition": "학습 중 일부 가중치를 바꾸지 않고 고정하는 것.",
+      "formula": null
+    },
+    {
+      "id": "rlhf",
+      "ko": "RLHF",
+      "en": "reinforcement learning from human feedback",
+      "unit": 3,
+      "definition": "사람이 고른 답으로 보상 모델을 만들고, 언어 모델이 그 보상을 높이도록 강화학습하는 방법.",
+      "formula": null
+    },
+    {
+      "id": "dpo",
+      "ko": "DPO",
+      "en": "direct preference optimization",
+      "unit": 3,
+      "definition": "보상 모델 없이 고른 답의 확률은 올리고 버린 답의 확률은 내리는 손실로 바로 학습하는 선호 학습(2023).",
+      "formula": null
+    },
+    {
+      "id": "reward_model",
+      "ko": "보상 모델",
+      "en": "reward model",
+      "unit": 3,
+      "definition": "답 하나에 '사람이 얼마나 좋아할지' 점수를 매기도록 학습한 모델.",
+      "formula": null
+    },
+    {
+      "id": "preference_data",
+      "ko": "선호 데이터",
+      "en": "preference data",
+      "unit": 3,
+      "definition": "같은 입력에 대한 두 답과 어느 쪽이 나은지에 대한 선택을 모은 자료.",
+      "formula": null
+    },
+    {
+      "id": "alignment",
+      "ko": "정렬",
+      "en": "alignment",
+      "unit": 3,
+      "definition": "AI가 사람의 의도와 가치에 맞게 행동하도록 만드는 일. 무엇이 '맞는' 가치인지도 함께 논의한다.",
+      "formula": null
+    },
+    {
+      "id": "moe",
+      "ko": "전문가 혼합",
+      "en": "mixture of experts, MoE",
+      "unit": 3,
+      "definition": "여러 전문가 망 중 라우터가 토큰마다 일부만 골라 계산하게 해, 전체는 크지만 한 번에 쓰는 양은 작은 모델.",
+      "formula": null
+    },
+    {
+      "id": "router",
+      "ko": "라우터",
+      "en": "router (gating network)",
+      "unit": 3,
+      "definition": "MoE에서 토큰마다 어느 전문가에게 보낼지 점수를 매겨 고르는 작은 망.",
+      "formula": null
+    },
+    {
+      "id": "active_parameters",
+      "ko": "활성 파라미터",
+      "en": "active parameters",
+      "unit": 3,
+      "definition": "토큰 하나를 계산할 때 실제로 쓰이는 파라미터 수. MoE에서는 전체보다 훨씬 적다.",
+      "formula": null
+    },
+    {
+      "id": "load_balancing",
+      "ko": "부하 균형",
+      "en": "load balancing",
+      "unit": 3,
+      "definition": "MoE의 전문가들이 고르게 쓰이도록 학습에 더하는 벌점.",
+      "formula": null
+    },
+    {
+      "id": "chain_of_thought",
+      "ko": "생각의 사슬",
+      "en": "chain of thought",
+      "unit": 3,
+      "definition": "답 전에 중간 풀이 단계를 글로 쓰게 하는 방법. 여러 단계 계산의 정확도를 높인다.",
+      "formula": null
+    },
+    {
+      "id": "verifiable_reward",
+      "ko": "검증 가능한 보상",
+      "en": "verifiable reward",
+      "unit": 3,
+      "definition": "수학 답 일치, 코드 테스트 통과처럼 자동으로 맞고 틀림을 확인해 주는 보상.",
+      "formula": null
+    },
+    {
+      "id": "reinforcement_learning",
+      "ko": "강화학습",
+      "en": "reinforcement learning",
+      "unit": 3,
+      "definition": "행동의 결과로 받은 보상을 키우는 쪽으로 행동 방식(정책)을 고쳐 가는 학습.",
+      "formula": null
+    },
+    {
+      "id": "test_time_compute",
+      "ko": "추론 시간 계산",
+      "en": "test-time compute",
+      "unit": 3,
+      "definition": "답을 낼 때 더 많이 생각(토큰·계산)하게 해 정확도를 높이는 방식. 시간과 비용이 더 든다.",
+      "formula": null
+    },
+    {
+      "id": "quantization",
+      "ko": "양자화",
+      "en": "quantization",
+      "unit": 3,
+      "definition": "가중치를 8비트·4비트 정수 몇 단계로 반올림해 모델을 작고 빠르게 만드는 방법.",
+      "formula": "q=\\mathrm{round}(w/s)"
+    },
+    {
+      "id": "bit",
+      "ko": "비트",
+      "en": "bit",
+      "unit": 3,
+      "definition": "0 또는 1 하나를 저장하는 가장 작은 단위. 8비트 = 1바이트이고 256가지 값을 나타낸다.",
+      "formula": null
+    },
+    {
+      "id": "model_size",
+      "ko": "모델 크기",
+      "en": "model size",
+      "unit": 3,
+      "definition": "모델 저장에 드는 용량. 파라미터 수 × 비트 수 ÷ 8 바이트.",
+      "formula": null
+    },
+    {
+      "id": "on_device",
+      "ko": "온디바이스 AI",
+      "en": "on-device AI",
+      "unit": 3,
+      "definition": "서버로 보내지 않고 휴대폰·노트북 안에서 바로 모델을 돌리는 것.",
+      "formula": null
+    },
+    {
+      "id": "self_supervised",
+      "ko": "자기지도 학습",
+      "en": "self-supervised learning",
+      "unit": 3,
+      "definition": "데이터 자체에서 만든 과제(빈칸, 같은 그림의 변형 맞히기)로 이름표 없이 학습하는 방법.",
+      "formula": null
+    },
+    {
+      "id": "contrastive_learning",
+      "ko": "대조 학습",
+      "en": "contrastive learning",
+      "unit": 3,
+      "definition": "같은 것의 두 변형은 가깝게, 다른 것은 멀게 표현하도록 학습하는 방법.",
+      "formula": null
+    },
+    {
+      "id": "linear_probe",
+      "ko": "선형 평가",
+      "en": "linear probe",
+      "unit": 3,
+      "definition": "학습한 표현을 얼리고 그 위에 작은 선형 분류기만 학습해 표현의 좋음을 재는 방법.",
+      "formula": null
+    },
+    {
+      "id": "region_proposal",
+      "ko": "후보 영역",
+      "en": "region proposal",
+      "unit": 3,
+      "definition": "물체가 있을 법한 곳을 먼저 골라 낸 상자. 색·밝기가 뭉친 덩어리 등으로 찾는다.",
+      "formula": null
+    },
+    {
+      "id": "two_stage_detector",
+      "ko": "2단계 탐지기",
+      "en": "two-stage detector",
+      "unit": 3,
+      "definition": "후보 영역을 먼저 뽑고(1단계) 후보마다 분류·상자 보정을 하는(2단계) 탐지기. R-CNN 계열.",
+      "formula": null
+    },
+    {
+      "id": "segmentation",
+      "ko": "분할",
+      "en": "segmentation",
+      "unit": 3,
+      "definition": "픽셀 하나하나에 이름(클래스)을 붙여 물체의 정확한 윤곽을 찾는 일.",
+      "formula": null
+    },
+    {
+      "id": "unet",
+      "ko": "U-Net",
+      "en": "U-Net",
+      "unit": 3,
+      "definition": "줄이기 경로와 키우기 경로를 같은 크기끼리 건너 이어 U자 모양을 이룬 분할 신경망(2015).",
+      "formula": null
+    },
+    {
+      "id": "skip_connection",
+      "ko": "건너 잇기",
+      "en": "skip connection",
+      "unit": 3,
+      "definition": "앞쪽 층의 출력을 뒤쪽 층에 그대로 이어 주는 연결. U-Net은 이어 붙이고(concat), ResNet은 더한다.",
+      "formula": null
+    },
+    {
+      "id": "upsampling",
+      "ko": "업샘플링",
+      "en": "upsampling",
+      "unit": 3,
+      "definition": "작은 특징 지도를 키워 해상도를 되살리는 연산.",
+      "formula": null
+    },
+    {
+      "id": "clip",
+      "ko": "CLIP",
+      "en": "contrastive language-image pretraining",
+      "unit": 3,
+      "definition": "그림과 설명 문장을 같은 벡터 공간에 놓도록 대조 학습한 모델(2021). 문장으로 그림 찾기, 제로샷 분류에 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "multimodal",
+      "ko": "멀티모달",
+      "en": "multimodal",
+      "unit": 3,
+      "definition": "글, 그림, 소리처럼 여러 종류의 데이터를 함께 다루는 것.",
+      "formula": null
+    },
+    {
+      "id": "zero_shot",
+      "ko": "제로샷",
+      "en": "zero-shot",
+      "unit": 3,
+      "definition": "그 작업의 예시로 따로 학습하지 않고 바로 푸는 것. 예: 이름 문장과의 유사도로 분류하기.",
+      "formula": null
+    },
+    {
+      "id": "flow_matching",
+      "ko": "흐름 매칭",
+      "en": "flow matching",
+      "unit": 3,
+      "definition": "잡음 점과 데이터 점을 잇는 경로 위에서 '데이터 쪽 속도'를 맞히게 학습하는 생성 방법(2022). 곧은 경로면 적은 단계로 생성한다.",
+      "formula": "\\mathcal L=\\lVert v_\\theta(x_t,t)-(x_1-x_0)\\rVert^2"
+    },
+    {
+      "id": "velocity_field",
+      "ko": "속도장",
+      "en": "velocity field",
+      "unit": 3,
+      "definition": "공간의 모든 점에 '여기서는 이 방향으로 이만큼 움직여라'를 정해 둔 것.",
+      "formula": null
+    },
+    {
+      "id": "spacetime_patch",
+      "ko": "시공간 패치",
+      "en": "spacetime patch",
+      "unit": 3,
+      "definition": "영상을 가로·세로·시간으로 함께 잘라 만든 작은 덩어리. 영상 트랜스포머의 토큰이 된다.",
+      "formula": null
+    },
+    {
+      "id": "video_generation",
+      "ko": "영상 생성",
+      "en": "video generation",
+      "unit": 3,
+      "definition": "여러 프레임을 함께 만들어 움직임이 이어지는 영상을 생성하는 일.",
+      "formula": null
+    },
+    {
+      "id": "rag",
+      "ko": "검색 증강 생성",
+      "en": "retrieval-augmented generation, RAG",
+      "unit": 3,
+      "definition": "질문과 관련된 문단을 먼저 찾아 근거로 붙인 뒤 답을 쓰게 하는 방법(2020).",
+      "formula": null
+    },
+    {
+      "id": "retrieval",
+      "ko": "검색",
+      "en": "retrieval",
+      "unit": 3,
+      "definition": "질문 벡터와 문단 벡터의 유사도로 가장 관련 있는 문단을 찾아 오는 일.",
+      "formula": null
+    },
+    {
+      "id": "hallucination",
+      "ko": "환각",
+      "en": "hallucination",
+      "unit": 3,
+      "definition": "AI가 사실이 아닌 내용을 그럴듯하게 지어내는 것.",
+      "formula": null
+    },
+    {
+      "id": "state_space_model",
+      "ko": "상태공간 모델",
+      "en": "state space model, SSM",
+      "unit": 3,
+      "definition": "상태 h를 h ← A·h + B·x로 갱신하며 순서를 읽는 모델. Mamba는 A·B·C를 입력에 따라 바꾼다(2023).",
+      "formula": "h_t=\\bar A h_{t-1}+\\bar B x_t"
+    },
+    {
+      "id": "linear_time",
+      "ko": "선형 시간",
+      "en": "linear time",
+      "unit": 3,
+      "definition": "입력 길이가 2배가 되면 계산도 2배가 되는 것. 셀프 어텐션은 4배(제곱)다.",
+      "formula": null
+    },
+    {
+      "id": "top_k",
+      "ko": "상위 k 샘플링",
+      "en": "top-k sampling",
+      "unit": 3,
+      "definition": "확률이 가장 높은 k개 토큰 안에서만 다음 토큰을 뽑는 방법.",
+      "formula": null
+    },
+    {
+      "id": "detr",
+      "ko": "DETR",
+      "en": "detection transformer",
+      "unit": 3,
+      "definition": "쿼리 벡터마다 물체 하나를 맡겨 트랜스포머로 상자를 바로 내는 탐지기(2020). NMS가 필요 없다.",
+      "formula": null
+    },
+    {
+      "id": "object_query",
+      "ko": "물체 쿼리",
+      "en": "object query",
+      "unit": 3,
+      "definition": "DETR에서 물체 하나(또는 '없음')를 맡아 찾도록 학습되는 벡터.",
+      "formula": null
+    },
+    {
+      "id": "bipartite_matching",
+      "ko": "일대일 짝 맞추기",
+      "en": "bipartite (Hungarian) matching",
+      "unit": 3,
+      "definition": "예측과 정답을 한 쌍씩, 전체 비용이 가장 작게 짝짓는 방법. 헝가리안 알고리즘으로 푼다.",
+      "formula": null
+    },
+    {
+      "id": "promptable_segmentation",
+      "ko": "프롬프트 분할",
+      "en": "promptable segmentation",
+      "unit": 3,
+      "definition": "점·상자·낱말이 가리키는 물체를 분할하는 일. 클래스를 미리 정하지 않는다(SAM).",
+      "formula": null
+    },
+    {
+      "id": "foundation_model",
+      "ko": "기반 모델",
+      "en": "foundation model",
+      "unit": 3,
+      "definition": "거대한 데이터로 학습해 여러 작업에 두루 바탕으로 쓰이는 큰 모델.",
+      "formula": null
+    },
+    {
+      "id": "vlm",
+      "ko": "시각 언어 모델",
+      "en": "vision-language model, VLM",
+      "unit": 3,
+      "definition": "이미지 인코더와 언어 모델을 연결해 사진을 보고 설명하거나 질문에 답하는 모델.",
+      "formula": null
+    },
+    {
+      "id": "image_tokens",
+      "ko": "이미지 토큰",
+      "en": "image tokens",
+      "unit": 3,
+      "definition": "이미지 인코더가 사진을 바꾼 벡터 몇십 개. 언어 모델이 낱말 토큰처럼 읽는다.",
+      "formula": null
+    },
+    {
+      "id": "mel_spectrogram",
+      "ko": "멜 스펙트로그램",
+      "en": "mel spectrogram",
+      "unit": 3,
+      "definition": "소리를 시간 × 주파수 그림으로 바꾸되, 주파수 축을 사람 귀처럼 낮은 쪽을 촘촘히 나눈 것.",
+      "formula": "m=2595\\log_{10}(1+f/700)"
+    },
+    {
+      "id": "speech_recognition",
+      "ko": "음성 인식",
+      "en": "speech recognition",
+      "unit": 3,
+      "definition": "말소리를 글자로 바꾸는 일. Whisper는 멜 스펙트로그램을 보고 트랜스포머가 글자를 쓴다.",
+      "formula": null
+    }
+  ]
+}

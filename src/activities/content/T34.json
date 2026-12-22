@@ -1,0 +1,273 @@
+{
+ "id": "T34",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "detection",
+ "lane": "vision",
+ "model": "SAM 계열 (경량 공개 모델)",
+ "year": 2023,
+ "prerequisites": [
+  "T8"
+ ],
+ "history": {
+  "before": "분할 모델(T8)은 학습한 클래스(예: 사람, 자동차)만 분할했고, 새 종류마다 픽셀 정답을 만들어 다시 학습해야 했다.",
+  "idea": "사진 1,100만 장, 마스크 11억 개로 '점이나 상자가 가리키는 그 물체'를 분할하도록 학습한다. 클래스 이름 대신 사람이 찍은 점이 무엇을 분할할지 정한다(프롬프트).",
+  "after": "SAM(2023), 영상까지 다루는 SAM 2(2024), 낱말로 가리키는 SAM 3(2025)로 이어졌다. 사진 편집, 의료·위성 영상 정답 만들기에 쓰인다. 이 앱은 SAM 3 가중치 대신 Apache 2.0 경량 파생 모델을 쓴다.",
+  "people": "알렉산더 키릴로프 등 (메타, 2023)"
+ },
+ "title": "무엇이든 분할: 점 하나로",
+ "minutes": 55,
+ "summary": "경량 공개 분할 모델을 내려받아(교사 시연 선택), 사진 위에 점·상자를 찍어 물체를 분할하고, 점 위치와 개수에 따라 결과가 어떻게 바뀌는지 본다.",
+ "goals": [
+  "프롬프트 분할의 뜻을 설명할 수 있다.",
+  "점 하나가 애매할 때 생기는 문제와 해결(점 추가, 상자)을 설명할 수 있다."
+ ],
+ "concepts": [
+  "promptable_segmentation",
+  "segmentation",
+  "foundation_model"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "pretrained_seg",
+  "config": {
+   "model": "light SAM (Apache 2.0 확인본)"
+  }
+ },
+ "explanation": {
+  "title": "가리키면 잘라 준다",
+  "body": [
+   "SAM은 세 부분이다. 이미지 인코더(ViT, T4)가 사진을 한 번 특징으로 바꾸고, 프롬프트 인코더가 점·상자를 바꾸고, 가벼운 디코더가 둘을 합쳐 마스크를 낸다.",
+   "이미지 인코더는 사진마다 한 번만 실행하고, 점을 새로 찍을 때는 가벼운 디코더만 다시 돌아 바로바로 결과가 나온다.",
+   "점 하나는 애매할 수 있다. 셔츠 위의 점은 '셔츠'일까 '사람'일까? 그래서 SAM은 후보 마스크 몇 개를 함께 내고, 점을 더 찍거나 상자를 주면 애매함이 줄어든다.",
+   "많은 일에 두루 쓰이도록 거대한 데이터로 학습한 이런 모델을 '기반 모델(foundation model)'이라고 부른다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "model_pretrained",
+  "data_sample",
+  "data_webcam",
+  "seg_prompt",
+  "vis_segment"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "sam_lite"
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shapes"
+   }
+  },
+  {
+   "type": "seg_prompt",
+   "fields": {
+    "KIND": "box"
+   }
+  },
+  {
+   "type": "vis_segment"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "사진 편집 앱에서 사람을 손가락으로 톡 누르면 배경만 지울 수 있다. 앱은 어떻게 '이 사람'의 윤곽을 알까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '미리 학습된 모델 [sam_lite]' → '예제 데이터 불러오기 [도형 장면]' → '[point] 프롬프트로 분할' → '분할 지도 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_segment"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "(교사 시연 선택) 조립한 블록을 실행한다. 처음 한 번 모델을 내려받는다. 도형 장면에서 도형 하나를 눌러 분할한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "웹캠 사진(또는 교실 사진)으로 바꿔 물건·사람의 여러 곳을 눌러 본다.",
+   "minutes": 5,
+   "widget": "webcam",
+   "check": {
+    "type": "runs",
+    "count": 3
+   },
+   "hint": "얼굴 대신 물건을 찍자. 사진은 기기 밖으로 나가지 않는다."
+  },
+  {
+   "kind": "observe",
+   "text": "같은 물체의 다른 곳을 누르면 결과가 같은가? 애매한 경우는?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "대부분 같은 물체가 잡히지만, 셔츠 위를 누르면 셔츠만 또는 사람 전체가 잡히는 등 애매한 경우가 있다. 후보 마스크 중 고르거나 점을 더 찍으면 원하는 범위가 된다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "프롬프트를 '상자'로 바꿔 물체를 상자로 감싸 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "T34-q1",
+   "text": "SAM이 점을 새로 찍을 때 빠른 이유는?",
+   "choices": [
+    "사진이 작아서",
+    "무거운 이미지 인코더는 사진마다 한 번만 돌고, 가벼운 디코더만 다시 돌기 때문",
+    "인터넷 서버를 써서",
+    "점이 작아서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T34-q2",
+   "text": "T8 U-Net과 SAM의 가장 큰 차이는?",
+   "choices": [
+    "SAM은 그림을 못 본다",
+    "U-Net은 정해진 클래스만, SAM은 프롬프트가 가리키는 아무 물체나 분할한다",
+    "U-Net이 더 크다",
+    "차이 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T34-q3",
+   "text": "SAM 3 가중치를 이 앱에 넣지 않는 이유는?",
+   "choices": [
+    "성능이 나빠서",
+    "용도 제한 등 조건이 붙은 맞춤 라이선스라서",
+    "너무 작아서",
+    "영어만 돼서"
+   ],
+   "answer": 1,
+   "explain": "앱은 허용형(Apache 2.0·MIT) 라이선스만 넣는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T34-q4",
+   "text": "'기반 모델'의 뜻은?",
+   "choices": [
+    "작은 모델",
+    "거대한 데이터로 학습해 여러 작업에 두루 바탕으로 쓰이는 모델",
+    "학습 안 한 모델",
+    "분류 전용 모델"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T34-c1",
+   "title": "상자로 분할",
+   "text": "모델 불러오기 → 데이터 → 상자 프롬프트 → 분할 보기를 4블록으로 조립하자.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 4
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "seg_prompt",
+     "vis_segment"
+    ]
+   },
+   "basis": "블록 구성만 채점"
+  }
+ ],
+ "ethics": "점 하나로 사진 속 사람을 오려 내 다른 사진에 붙일 수 있다. 친구 사진을 오려 합성한 사진을 올리는 것은 어떤 문제가 될 수 있을까?",
+ "showCode": true,
+ "teacherDemo": true,
+ "ethicsTeacherNote": "초상권, 동의 없는 합성, 사이버 괴롭힘.",
+ "solutionExpect": {
+  "note": "교사 시연. 모델 크기·첫 인코딩 시간 실측. 자동 테스트는 도형 장면 상자 프롬프트 분할 IoU ≥ 0.8 (엔진 실측 후 확정)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "얼굴을 비춤",
+   "message": "웹캠으로는 물건을 찍어요. 다른 사람 얼굴은 동의 없이 찍지 않아요."
+  }
+ ],
+ "glossary": [
+  "promptable_segmentation",
+  "segmentation",
+  "foundation_model"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "sam_lite"
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shapes"
+   }
+  },
+  {
+   "type": "seg_prompt",
+   "fields": {
+    "KIND": "point"
+   }
+  },
+  {
+   "type": "vis_segment"
+  }
+ ]
+}

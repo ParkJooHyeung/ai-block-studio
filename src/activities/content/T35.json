@@ -1,0 +1,319 @@
+{
+ "id": "T35",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "VLM (Florence-2 등)",
+ "year": 2023,
+ "prerequisites": [
+  "T13",
+  "T15"
+ ],
+ "history": {
+  "before": "이미지 모델과 언어 모델은 따로 발전했다. 사진을 보고 자유롭게 설명하거나 질문에 답하는 것은 어려웠다.",
+  "idea": "사진을 이미지 인코더(ViT, T4)로 토큰 몇십 개로 바꾸고, 연결 층으로 언어 모델의 토큰 공간에 맞춘 뒤, 언어 모델이 그 토큰을 문장 앞에 붙여 읽고 설명을 쓰게 한다.",
+  "after": "Flamingo(2022), LLaVA·GPT-4V(2023) 이후 대부분의 대화형 AI가 사진을 함께 읽는다. 시각 장애인 보조, 문서 읽기 등에 쓰인다.",
+  "people": "딥마인드(Flamingo), 하오티안 류 등(LLaVA), 마이크로소프트(Florence-2, MIT 라이선스)"
+ },
+ "title": "이미지 설명 VLM: 사진을 말로",
+ "minutes": 55,
+ "summary": "도형 장면을 '세모 하나와 동그라미 둘'처럼 설명하는 초소형 '그림 인코더 + 연결 층 + 문장 생성' 원리판을 학습하고, 연결 층을 끄면 어떻게 되는지 본다. 실제 VLM은 개념 카드와 선택 교사 시연으로 소개한다.",
+ "goals": [
+  "이미지 인코더·연결 층·언어 모델의 역할을 설명할 수 있다.",
+  "이미지 토큰의 뜻을 설명할 수 있다."
+ ],
+ "concepts": [
+  "vlm",
+  "multimodal",
+  "image_tokens",
+  "language_model"
+ ],
+ "dataset": "shape_captions",
+ "engine": {
+  "type": "captioner",
+  "config": {
+   "encoder": "cnn",
+   "decoder": "transformer"
+  }
+ },
+ "explanation": {
+  "title": "사진을 낱말처럼 언어 모델에 먹이기",
+  "body": [
+   "이미지 인코더는 사진을 특징 벡터 몇 개(이미지 토큰)로 바꾼다. 하지만 이 벡터들은 언어 모델이 쓰는 낱말 벡터와 '말이 다르다'.",
+   "연결 층(작은 신경망)이 이미지 토큰을 언어 모델의 토큰 공간으로 옮긴다. 언어 모델은 이 토큰들을 문장 앞에 붙은 낱말처럼 읽고, 이어서 설명 문장을 쓴다.",
+   "원리판에서는 64×64 도형 장면과 '네모 하나와 세모 둘' 같은 설명 문장 짝으로 처음부터 학습한다. 실제 VLM은 큰 이미지 인코더와 언어 모델을 가져와 주로 연결 층부터 학습한다.",
+   "이미지 토큰 수는 계산량을 정한다. 토큰이 많으면 더 자세히 볼 수 있지만 계산이 늘어 느려진다. 장면이 단순하면 토큰을 늘려도 얻는 것이 없다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_caption_pairs",
+  "data_split",
+  "model_captioner",
+  "train_epochs",
+  "vis_loss_curve",
+  "gen_caption",
+  "eval_caption",
+  "model_pretrained"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_caption_pairs",
+   "fields": {
+    "KIND": "shapes"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_captioner",
+   "fields": {
+    "TOKENS": 16,
+    "BRIDGE": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "gen_caption"
+  },
+  {
+   "type": "eval_caption"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "앞을 보기 어려운 사람이 휴대폰으로 사진을 찍으면 '탁자 위에 컵 두 개가 있어요'라고 읽어 주는 앱이 있다. AI는 어떻게 사진을 말로 바꿀까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '그림-설명 짝 [도형 장면]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '그림 설명 모델 이미지 토큰 [16] 연결 층 [켬]' → '[20]번 반복 학습' → '설명 쓰기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "gen_caption"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 도형 장면 설명 모델을 학습하고 시험 그림 몇 장의 설명을 본다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'설명 채점 보기'를 붙여 도형 종류와 개수를 모두 맞힌 비율을 본다.",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_caption"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "어떤 설명을 자주 틀리나? 개수와 종류 중 무엇이 더 어렵나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측(토큰 16, 20에폭)에서 종류만 맞힌 비율은 0.90, 종류와 개수를 모두 맞힌 비율은 0.79였다. 개수 세기가 더 어렵다. 도형이 겹치거나 작을 때 자주 틀린다. 실제 VLM도 물건 개수 세기를 자주 틀린다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "연결 층을 '끔'으로 바꿔(이미지 토큰을 그대로 언어 부분에 넣음) 다시 학습한다. 이미지 토큰 수도 4와 64로 바꿔 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "연결 층을 끄면 어떻게 되었나? 이미지 토큰을 64개로 늘리면 더 좋아졌나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측: 연결 층 켬 0.79, 끔 0.63으로 연결 층 효과가 뚜렷하다. 토큰은 4개 0.78, 16개 0.79, 64개 0.73이었고 64개는 학습 시간이 15·17초에서 26초로 늘었다. 도형 3개 이하인 단순한 장면에는 4~16개로 충분하다. 토큰을 늘리면 계산은 반드시 늘지만 성적이 늘 좋아지지는 않는다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "선택: 교사 시연으로 Florence-2(MIT, 내려받기 큼)로 교실 사진을 설명해 본다. 설명이 틀린 곳이 있나?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T35-q1",
+   "text": "VLM의 연결 층이 하는 일은?",
+   "choices": [
+    "사진을 찍는다",
+    "이미지 특징을 언어 모델이 읽을 수 있는 토큰 공간으로 옮긴다",
+    "문장을 지운다",
+    "라이선스 확인"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T35-q2",
+   "text": "이미지 토큰을 늘리면?",
+   "choices": [
+    "계산이 늘어 느려지고, 장면이 단순하면 성적 이득이 없을 수도 있다",
+    "빨라진다",
+    "문장이 짧아진다",
+    "항상 정확해진다"
+   ],
+   "answer": 0,
+   "explain": "오늘 실측: 64개는 16개보다 느리고 조금 낮았다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T35-q3",
+   "text": "VLM이 사진에 없는 물건을 있다고 말하는 것을 무엇이라 하나?",
+   "choices": [
+    "과적합",
+    "환각",
+    "양자화",
+    "정규화"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T35-q4",
+   "text": "시각 장애인 보조 앱에서 VLM 오류가 위험한 이유는?",
+   "choices": [
+    "화면이 작아서",
+    "사용자가 직접 확인하기 어려워 틀린 설명(예: 약 이름, 신호등 색)을 그대로 믿을 수 있어서",
+    "느려서",
+    "없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T35-c1",
+   "title": "정확한 설명",
+   "text": "설명 정확도(captionAccuracy) 75%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "captionAccuracy",
+     "op": ">=",
+     "value": 0.75
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_captioner",
+     "eval_caption"
+    ]
+   },
+   "basis": "엔진 실측 v0.7 (20에폭): 토큰 16 켬 0.79, 4 켬 0.78, 64 켬 0.73, 16 끔 0.63",
+   "hint": "연결 층을 켜자."
+  }
+ ],
+ "ethics": "사진을 설명하는 AI에게 다른 사람이 나온 사진을 보여 주면 그 사람의 나이·기분·옷차림까지 말할 수 있다. 어디까지 말하게 해야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "사람 속성 추정의 편향과 프라이버시, 접근성 기술의 가치.",
+ "solutionExpect": {
+  "captionAccuracy": 0.79,
+  "note": "엔진 v0.7 (600장, 20에폭): 토큰 4/16/64 켬 0.78/0.79/0.73 (15/17/26초), 16 끔 0.63, 64 끔 0.67. kindAccuracy 16 켬 0.90"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "설명 문장 형식이 달라 채점 실패",
+   "message": "채점은 도형 종류와 개수만 봐요. 낱말 순서가 달라도 괜찮아요."
+  }
+ ],
+ "glossary": [
+  "vlm",
+  "multimodal",
+  "image_tokens",
+  "language_model",
+  "hallucination"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_caption_pairs",
+   "fields": {
+    "KIND": "shapes"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_captioner",
+   "fields": {
+    "TOKENS": 16,
+    "BRIDGE": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "gen_caption"
+  }
+ ]
+}

@@ -1,0 +1,309 @@
+{
+ "id": "T28",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "검색 증강 생성 (RAG)",
+ "year": 2020,
+ "prerequisites": [
+  "T11"
+ ],
+ "history": {
+  "before": "언어 모델은 학습 때 본 내용만 '기억'으로 답해서, 최신 정보나 특정 문서 내용은 모르거나 그럴듯하게 지어냈다(환각).",
+  "idea": "질문이 들어오면 먼저 문서 묶음에서 가까운 문단을 찾고(검색), 그 문단을 근거로 붙여 답하게 한다(생성). 근거를 함께 보여 줄 수 있다.",
+  "after": "검색 엔진·사내 문서 챗봇 등 대부분의 실무 AI 서비스가 RAG를 쓴다. 검색 품질이 답의 품질을 좌우한다.",
+  "people": "패트릭 루이스 등 (페이스북 AI 연구소, 2020)"
+ },
+ "title": "RAG: 찾아보고 답하기",
+ "minutes": 53,
+ "summary": "이 도구의 용어집 201개를 문단 사전으로 만들고, 질문과 가장 가까운 문단 k개를 찾아 근거로 보여 준다. 질문 20개로 검색 정확도를 잰다.",
+ "goals": [
+  "검색과 생성을 나눠 RAG의 흐름을 설명할 수 있다.",
+  "임베딩 유사도로 문단을 찾는 과정을 설명할 수 있다.",
+  "근거 표시가 환각을 줄이는 이유와 한계를 설명할 수 있다."
+ ],
+ "concepts": [
+  "rag",
+  "retrieval",
+  "hallucination",
+  "embedding",
+  "cosine_similarity"
+ ],
+ "dataset": "glossary",
+ "engine": {
+  "type": "retrieval",
+  "config": {
+   "embedding": "tfidf_char2"
+  }
+ },
+ "explanation": {
+  "title": "외워서 답하지 말고 찾아서 답하자",
+  "body": [
+   "문단 사전 만들기: 용어집의 용어마다 '이름 + 영어 + 정의'를 문단 하나로 두고, 각 문단을 벡터로 바꿔 저장한다.",
+   "검색: 질문도 같은 방식으로 벡터로 바꾸고, 코사인 유사도(T11)가 가장 큰 문단 k개를 고른다.",
+   "생성: 찾은 문단을 질문과 함께 언어 모델에 넣어 '이 문단을 근거로 답하라'고 한다. 오늘은 학생 기기에서 큰 언어 모델을 돌리지 않으므로, 찾은 문단을 근거로 그대로 보여 준다.",
+   "벡터로 바꾸는 방법은 두 가지다. 글자 조각(2글자) 겹침을 세는 TF-IDF는 가볍고 빠르지만 뜻이 같은 다른 낱말을 못 찾는다. 사전학습 문장 임베딩은 뜻으로 찾지만 내려받아야 하고 한국어 지원을 확인해야 한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "rag_index",
+  "rag_search",
+  "rag_eval",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "rag_index",
+   "fields": {
+    "SOURCE": "glossary",
+    "EMB": "tfidf"
+   }
+  },
+  {
+   "type": "rag_search",
+   "fields": {
+    "QUESTION": "학습할 때 뉴런 일부를 무작위로 끄는 이유가 뭐야?",
+    "K": 3
+   }
+  },
+  {
+   "type": "rag_eval",
+   "fields": {
+    "K": 3
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "시험 볼 때 교과서를 펴 볼 수 있다면(오픈북), 외운 것만으로 답할 때와 무엇이 달라질까? AI도 책을 펴 볼 수 있다면?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '[glossary]로 문단 사전 만들기 임베딩 [tfidf]' → '[학습할 때 뉴런 일부를 무작위로 끄는 이유가 뭐야?] 질문으로 문단 [3]개 찾기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "rag_search"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. 질문과 가장 가까운 문단 3개와 유사도를 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "1위 문단이 '드롭아웃'이다."
+  },
+  {
+   "kind": "task",
+   "text": "질문을 직접 바꿔 세 번 이상 검색한다. 용어 이름을 쓰지 않고 뜻으로 물어보자(예: '두 상자가 얼마나 겹치는지 재는 값').",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'질문 20개로 찾기 정확도 보기 (상위 [3])'를 붙여 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "rag_eval"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "상위 3개 안에 정답 문단이 든 비율은? 놓친 질문은 무엇이고 왜 놓쳤을까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "TF-IDF로 20문항 중 19개(0.95)를 찾는다(직접 계산). 놓친 질문은 '가짜를 만드는 망과 가려내는 망이 경쟁하는 학습'으로, 정답 '적대적 학습'의 정의보다 '생성자'·'판별자' 문단과 겹치는 글자가 많아서다. 글자 겹침은 뜻을 모른다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "선택: 임베딩을 '문장 인코더'로 바꿔(내려받기 필요) 같은 평가를 한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "hint": "교사 시연. 한국어 지원 모델이 선정된 뒤 쓸 수 있다."
+  },
+  {
+   "kind": "observe",
+   "text": "근거 문단을 함께 보여 주면 사용자에게 어떤 점이 좋은가? 그래도 남는 위험은?",
+   "minutes": 4,
+   "widget": null,
+   "check": null,
+   "answer": "답이 어디서 왔는지 확인할 수 있어 지어낸 답(환각)을 가려내기 쉽다. 하지만 엉뚱한 문단을 찾거나, 문단 자체가 틀렸거나, 언어 모델이 문단과 다른 말을 하면 여전히 틀릴 수 있다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T28-q1",
+   "text": "RAG의 두 단계는?",
+   "choices": [
+    "학습과 시험",
+    "검색과 생성",
+    "토큰화와 양자화",
+    "분류와 탐지"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T28-q2",
+   "text": "RAG가 환각을 줄이는 이유는?",
+   "choices": [
+    "모델이 커져서",
+    "답의 근거가 되는 문단을 찾아 함께 넣어 주기 때문",
+    "학습을 더 해서",
+    "질문이 짧아서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T28-q3",
+   "text": "글자 겹침(TF-IDF) 검색의 약점은?",
+   "choices": [
+    "너무 느리다",
+    "뜻은 같지만 다른 낱말로 쓴 질문을 잘 못 찾는다",
+    "한국어를 못 쓴다",
+    "문단이 필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T28-q4",
+   "text": "회사 내부 문서로 RAG 챗봇을 만들 때 주의할 점은?",
+   "choices": [
+    "없다",
+    "볼 권한이 없는 사람에게 비밀 문서 내용이 검색되어 나오지 않게 권한을 지켜야 한다",
+    "문서를 모두 공개해야 한다",
+    "문서를 지워야 한다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T28-c1",
+   "title": "다 찾기",
+   "text": "질문 20개 상위 3 정확도(hitAtK) 0.95 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "hitAtK",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rag_eval"
+    ]
+   },
+   "basis": "직접 계산 = 엔진 v0.7 실측 (상위 3개 20/20 일치): 글자 2-그램 TF-IDF, 용어집 201개, 상위 1·3·5 모두 0.95",
+   "hint": "k를 바꿔 보자."
+  },
+  {
+   "id": "T28-c2",
+   "title": "한 번에 맞히기",
+   "text": "상위 1개만으로 정확도 0.9 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "hitAtK",
+     "op": ">=",
+     "value": 0.9
+    },
+    {
+     "metric": "topK",
+     "op": "<=",
+     "value": 1
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rag_eval"
+    ]
+   },
+   "basis": "직접 계산: 상위 1 → 0.95"
+  }
+ ],
+ "ethics": "검색해서 답하는 AI도 출처 문서가 한쪽 주장만 담고 있으면 한쪽으로 치우친 답을 낸다. 문서 묶음을 누가 고르느냐가 왜 중요할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "검색 대상 선정의 편향, 출처 신뢰도, 저작권 있는 문서의 검색 활용.",
+ "solutionExpect": {
+  "hitAtK": 0.95,
+  "reference": "qa/modern-reference-values.json → T28_rag_tfidf (용어집 201개 기준. 용어집이 바뀌면 다시 계산)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "질문에 용어 이름을 그대로 씀",
+   "message": "이름을 그대로 쓰면 너무 쉽게 찾아요. 뜻으로 물어봐야 검색 실력을 알 수 있어요."
+  }
+ ],
+ "glossary": [
+  "rag",
+  "retrieval",
+  "hallucination",
+  "embedding",
+  "cosine_similarity"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "rag_index",
+   "fields": {
+    "SOURCE": "glossary",
+    "EMB": "tfidf"
+   }
+  },
+  {
+   "type": "rag_search",
+   "fields": {
+    "QUESTION": "학습할 때 뉴런 일부를 무작위로 끄는 이유가 뭐야?",
+    "K": 3
+   }
+  }
+ ]
+}

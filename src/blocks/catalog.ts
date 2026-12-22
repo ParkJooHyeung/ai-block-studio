@@ -276,7 +276,7 @@ export const BLOCKS: BlockSpec[] = [
   },
   {
     type: 'model_pretrained', category: 'model', message: '미리 학습된 모델 %1 %2',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['도형 분류기 (작은 조각 → 배경·동그라미·네모·세모)', 'shape_classifier'], ['YOLOX-nano 물체 탐지 (COCO 80종)', 'yolox_nano'], ['작은 한국어 GPT (반말 문장으로 학습)', 'ko_gpt']] }, PREVIEW()],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['도형 분류기 (작은 조각 → 배경·동그라미·네모·세모)', 'shape_classifier'], ['YOLOX-nano 물체 탐지 (COCO 80종)', 'yolox_nano'], ['작은 한국어 GPT (반말 문장으로 학습)', 'ko_gpt'], ['SmolLM2-135M (영어, 교사 시연)', 'smollm2_135m'], ['경량 분할 모델 (교사 시연)', 'sam_lite']] }, PREVIEW()],
     provides: ['model', 'trained'], preview: 'PREVIEW',
     help: '이미 학습을 마친 모델을 불러와요. 도형 분류기는 20×20 크기 창 조각이 원·네모·세모·배경 중 무엇인지 알려 주고, YOLOX-nano는 사진 속 사람·컵·의자 같은 물체 80종을 찾아요.',
   },
@@ -706,6 +706,167 @@ export const BLOCKS: BlockSpec[] = [
     type: 'eval_linear_probe', category: 'eval', message: '정답 %1 개로 분류기 붙여 보기 %2',
     args: [{"type": "field_number", "name": "N", "value": 100, "min": 10, "max": 5000, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
     help: '표현은 얼리고 이름표 N개로 작은 분류기만 학습해 시험 정확도를 보여 줍니다.',
+  },
+
+  // ---------- v0.7 현대 트랙 묶음 C ----------
+  {
+    type: 'detect_propose', category: 'eval', message: '후보 영역 %1 개 뽑기 %2',
+    args: [{"type": "field_number", "name": "MAX", "value": 30, "min": 1, "max": 300, "precision": 1}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '색·밝기가 뭉친 덩어리를 찾아 물체가 있을 법한 상자 후보를 크기 제각각으로 뽑습니다(R-CNN의 1단계).',
+  },
+  {
+    type: 'detect_classify', category: 'eval', message: '영역마다 분류하기 %1',
+    args: [PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '후보 영역마다 사진을 잘라 분류기에 넣고 ’배경’이 아닌 것만 상자로 남깁니다. 실행 횟수와 시간을 함께 보여 줍니다.',
+  },
+  {
+    type: 'data_segment', category: 'data', message: '분할 데이터 %1 장 %2',
+    args: [{"type": "field_number", "name": "N", "value": 400, "min": 20, "max": 2000, "precision": 1}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '64×64 도형 장면과, 픽셀마다 배경·동그라미·네모·세모를 적은 정답 지도를 만듭니다.',
+  },
+  {
+    type: 'model_unet', category: 'model', message: 'U-Net 단계 %1 필터 %2 건너 잇기 %3',
+    args: [{"type": "field_number", "name": "LEVELS", "value": 2, "min": 1, "max": 4, "precision": 1}, {"type": "field_number", "name": "FILTERS", "value": 8, "min": 2, "max": 64, "precision": 1}, {"type": "field_dropdown", "name": "SKIP", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '줄이기 경로와 키우기 경로로 픽셀마다 클래스를 예측합니다. 건너 잇기를 끄면 줄이기 단계의 특징을 키우기 단계에 넘기지 않습니다.',
+  },
+  {
+    type: 'vis_segment', category: 'vis', message: '분할 지도 보기', requires: ["trained"],
+    help: '사진, 예측 분할 지도, 정답 지도를 나란히 색으로 보여 줍니다.',
+  },
+  {
+    type: 'eval_seg', category: 'eval', message: '분할 채점 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '픽셀 정확도와 클래스별 IoU, 평균 IoU(meanIoU)를 보여 줍니다.',
+  },
+  {
+    type: 'data_caption_pairs', category: 'data', message: '그림-설명 짝 %1 %2',
+    args: [{"type": "field_dropdown", "name": "KIND", "options": [["손글씨 숫자 + 설명", "digits"], ["도형 장면 + 설명", "shapes"]]}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '그림과 한국어 설명 문장 짝을 만듭니다. digits: ’일곱을 쓴 그림’·’숫자 7’ 등, shapes: ’세모 하나와 동그라미 둘’ 등.',
+  },
+  {
+    type: 'model_clip', category: 'model', message: 'CLIP 모델 차원 %1',
+    args: [{"type": "field_number", "name": "DIM", "value": 16, "min": 2, "max": 128, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '그림 인코더(작은 CNN)와 문장 인코더(작은 트랜스포머)를 같은 차원으로 맞추고 짝 대조 학습을 합니다.',
+  },
+  {
+    type: 'eval_retrieve', category: 'eval', message: '%1 문장으로 그림 찾기 %2',
+    args: [{"type": "field_input", "name": "TEXT", "text": "일곱을 쓴 그림"}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '문장 벡터와 가장 가까운 시험 그림 8장을 보여 주고 맞는 비율(retrievalAccuracy)을 셉니다.',
+  },
+  {
+    type: 'eval_zero_shot', category: 'eval', message: '이름표 없이 분류하기 (제로샷) %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '그림 벡터를 클래스 이름 문장 벡터들과 비교해 가장 가까운 것으로 분류하고 정확도(zeroShotAccuracy)를 보여 줍니다.',
+  },
+  {
+    type: 'model_flow', category: 'model', message: '흐름 매칭 모델 뉴런 %1',
+    args: [{"type": "field_number", "name": "UNITS", "value": 64, "min": 4, "max": 512, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '직선 경로 위의 점과 시간 t를 받아 데이터 쪽 속도를 맞히는 작은 신경망입니다.',
+  },
+  {
+    type: 'flow_sample', category: 'eval', message: '%1 걸음으로 점 %2 개 만들기 %3',
+    args: [{"type": "field_number", "name": "STEPS", "value": 10, "min": 1, "max": 200, "precision": 1}, {"type": "field_number", "name": "N", "value": 500, "min": 10, "max": 2000, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '잡음 점에서 출발해 예측한 속도를 따라 정한 걸음 수만큼 이동해 새 점을 만듭니다. sampleError, 덮임 오차 coverageError(데이터 점마다 가장 가까운 생성 점까지의 평균 거리), sampleSteps를 기록합니다.',
+  },
+  {
+    type: 'vis_paths', category: 'vis', message: '이동 경로 보기',
+    help: '생성 점들이 잡음에서 데이터로 옮겨 간 경로를 선으로 그립니다.',
+  },
+  {
+    type: 'data_video', category: 'data', message: '움직이는 도형 영상 %1 개 %2 프레임 %3',
+    args: [{"type": "field_number", "name": "N", "value": 300, "min": 10, "max": 2000, "precision": 1}, {"type": "field_number", "name": "FRAMES", "value": 8, "min": 2, "max": 32, "precision": 1}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '16×16 그림 위에서 도형 하나가 일정한 방향으로 움직이는 짧은 영상을 만듭니다.',
+  },
+  {
+    type: 'vis_spacetime', category: 'vis', message: '시공간 패치 크기 %1 두께 %2 %3',
+    args: [{"type": "field_number", "name": "PATCH", "value": 4, "min": 1, "max": 16, "precision": 1}, {"type": "field_number", "name": "TPATCH", "value": 2, "min": 1, "max": 8, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '영상을 가로·세로 패치 크기, 시간 두께로 자른 격자를 보여 주고 패치 수(patchCount)를 셉니다.',
+  },
+  {
+    type: 'model_video_denoiser', category: 'model', message: '영상 노이즈 예측 모델 뉴런 %1 프레임 함께 %2',
+    args: [{"type": "field_number", "name": "UNITS", "value": 64, "min": 4, "max": 512, "precision": 1}, {"type": "field_dropdown", "name": "JOINT", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '시공간 패치를 받아 노이즈를 맞힙니다. ’프레임 함께’를 끄면 프레임마다 따로 예측합니다.',
+  },
+  {
+    type: 'vis_video', category: 'vis', message: '영상으로 보기',
+    help: '생성한 영상을 재생하고 움직임 일관성(motionScore)을 보여 줍니다.',
+  },
+  {
+    type: 'rag_index', category: 'data', message: '%1 로 문단 사전 만들기 임베딩 %2 %3',
+    args: [{"type": "field_dropdown", "name": "SOURCE", "options": [["용어집", "glossary"]]}, {"type": "field_dropdown", "name": "EMB", "options": [["글자 조각 (TF-IDF)", "tfidf"], ["문장 인코더", "sentence_encoder"]]}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '용어집의 용어마다 ’이름 + 영어 + 정의’를 문단으로 저장하고 벡터로 바꿉니다. tfidf는 글자 2개 조각 겹침, sentence_encoder는 사전학습 문장 임베딩입니다.',
+  },
+  {
+    type: 'rag_search', category: 'eval', message: '%1 질문으로 문단 %2 개 찾기 %3',
+    args: [{"type": "field_input", "name": "QUESTION", "text": "학습할 때 뉴런 일부를 무작위로 끄는 이유가 뭐야?"}, {"type": "field_number", "name": "K", "value": 3, "min": 1, "max": 10, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '질문 벡터와 코사인 유사도가 가장 큰 문단 K개를 근거로 보여 줍니다.',
+  },
+  {
+    type: 'rag_eval', category: 'eval', message: '질문 20개로 찾기 정확도 보기 (상위 %1 ) %2',
+    args: [{"type": "field_number", "name": "K", "value": 3, "min": 1, "max": 10, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '정답 문단이 정해진 질문 20개로 상위 K 안에 정답이 든 비율(hitAtK)을 셉니다.',
+  },
+  {
+    type: 'model_ssm', category: 'model', message: '상태공간 모델 상태 %1 선택 %2',
+    args: [{"type": "field_number", "name": "STATE", "value": 16, "min": 2, "max": 128, "precision": 1}, {"type": "field_dropdown", "name": "SELECTIVE", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '상태 h를 이어 가며 순서를 읽는 상태공간 층입니다. 선택을 켜면 입력에 따라 무엇을 남기고 잊을지 고르고(Mamba식), 끄면 모든 입력을 같은 비율로 섞습니다(고정형). 계산은 길이에 비례합니다.',
+  },
+  {
+    type: 'eval_cost', category: 'eval', message: '길이별 계산 시간 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '입력 길이를 늘려 가며 한 순서당 계산 시간(msPerSeq)을 그래프로 보여 줍니다.',
+  },
+  {
+    type: 'gen_llm', category: 'eval', message: '%1 다음 토큰 %2 개 이어 쓰기 온도 %3 상위 %4 %5',
+    args: [{"type": "field_input", "name": "PROMPT", "text": "Once upon a time"}, {"type": "field_number", "name": "N", "value": 30, "min": 1, "max": 200, "precision": 1}, {"type": "field_number", "name": "TEMP", "value": 0.7, "min": 0.1, "max": 2}, {"type": "field_number", "name": "TOPK", "value": 40, "min": 1, "max": 200, "precision": 1}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '사전학습 언어 모델로 다음 토큰 뽑기를 반복해 글을 이어 씁니다.',
+  },
+  {
+    type: 'vis_next_token', category: 'vis', message: '%1 다음 토큰 확률 보기',
+    args: [{"type": "field_input", "name": "PROMPT", "text": "The capital of France is"}], requires: ["model"],
+    help: '다음 토큰 확률 상위 10개를 막대로 보여 줍니다.',
+  },
+  {
+    type: 'model_detr', category: 'model', message: 'DETR 쿼리 %1 개',
+    args: [{"type": "field_number", "name": "QUERIES", "value": 8, "min": 1, "max": 32, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '작은 CNN과 트랜스포머 디코더로 쿼리마다 상자 하나와 클래스(또는 ’없음’)를 냅니다. 학습 때 일대일 짝 맞추기로 채점합니다.',
+  },
+  {
+    type: 'vis_queries', category: 'vis', message: '쿼리별 상자 보기',
+    help: '쿼리마다 다른 색으로 상자를 그리고 ’없음’을 낸 쿼리 수를 보여 줍니다.',
+  },
+  {
+    type: 'seg_prompt', category: 'eval', message: '%1 프롬프트로 분할 %2',
+    args: [{"type": "field_dropdown", "name": "KIND", "options": [["점", "point"], ["상자", "box"]]}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '사진 위에 점을 찍거나 상자를 그리면 사전학습 분할 모델이 가리킨 물체의 마스크를 냅니다.',
+  },
+  {
+    type: 'model_captioner', category: 'model', message: '그림 설명 모델 이미지 토큰 %1 연결 층 %2',
+    args: [{"type": "field_dropdown", "name": "TOKENS", "options": [["4", "4"], ["16", "16"], ["64", "64"]]}, {"type": "field_dropdown", "name": "BRIDGE", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '그림 인코더 → 연결 층 → 문장 디코더로 그림 설명을 쓰는 작은 VLM 원리판입니다.',
+  },
+  {
+    type: 'gen_caption', category: 'eval', message: '설명 쓰기', requires: ["trained"],
+    help: '시험 그림 몇 장에 대해 모델이 쓴 설명을 보여 줍니다.',
+  },
+  {
+    type: 'eval_caption', category: 'eval', message: '설명 채점 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '도형 종류와 개수를 모두 맞힌 설명의 비율(captionAccuracy)을 셉니다.',
+  },
+  {
+    type: 'data_mic', category: 'data', message: '마이크 소리 모으기 %1 %2',
+    args: [{"type": "field_input", "name": "CLASS", "text": "예"}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '1초짜리 소리를 클래스 이름으로 녹음해 모읍니다. 녹음은 기기 밖으로 나가지 않습니다.',
+  },
+  {
+    type: 'vis_mel', category: 'vis', message: '멜 스펙트로그램 보기', requires: ["data"],
+    help: '녹음한 소리를 시간 × 주파수 그림으로 바꿔 보여 줍니다. 이 그림이 신경망의 입력이 됩니다.',
+  },
+  {
+    type: 'asr_transcribe', category: 'eval', message: '받아쓰기 %1',
+    args: [PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '사전학습 음성 인식 모델(whisper-tiny)로 마이크 소리를 글자로 바꿉니다.',
   },
 
 ];
