@@ -195,6 +195,21 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
 U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
 
+## v0.8 사전학습 모델 시연 (Transformers.js v4)
+
+`import { loadLLM, loadSAM, loadASR, loadVLM, HF_MODELS, configureHf } from 'engine'` — 처음 부를 때 Hugging Face 에서 내려받는다 (huggingface.co, us.aws.cdn.hf.co 가 열려 있어야 함). `device` 기본: WebGPU 가 있으면 webgpu, 아니면 wasm.
+
+| 활동 | 함수 | 쓰는 법 | 내려받기 |
+|---|---|---|---|
+| T31 SmolLM2-135M | `loadLLM()` | `nextToken(prompt,k)` (vis_next_token), `generate(prompt,{maxNew,temperature,topK,onToken})` → `firstTokenMs`, `tokensPerSec` | 118MB, 교사 시연 |
+| T34 SlimSAM | `loadSAM()` | `segmentBox(img, box)`, `segmentPoint(img, pt)` → `mask[행][열]`, `encodeMs`(그림당 한 번), `decodeMs`. `maskIoU(a,b)` | 14MB |
+| T35 Florence-2 | `loadVLM()` | `describe(img,'<CAPTION>'\|'<DETAILED_CAPTION>'\|'<OD>')` (영어) | 215MB, 교사 시연 |
+| T36 whisper-tiny | `loadASR()` | `transcribe(samples, sampleRate, {language:'korean'})` | 41MB, 교사 시연 |
+
+- `onProgress({file, progress, loadedMB, totalMB})` 로 내려받기 진행을 보여 줄 수 있다.
+- SlimSAM 내보내기 파일은 상자 입력이 없어서, 상자를 "가운데 물체 점 + 네 모서리 물체 아님 점" 으로 바꾸고 상자 밖은 지운다.
+- SmolLM2 는 한국어를 거의 못 한다 (영어 질문으로 시연). whisper 는 말이 아닌 소리(합성 사인파)에는 엉뚱한 글을 지어낸다.
+
 ## v0.7 현대 트랙 묶음 C
 
 | 활동 | 엔진 | 쓰는 법 |

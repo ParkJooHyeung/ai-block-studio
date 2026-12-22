@@ -148,7 +148,7 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
   }
 
   return {
-    name: 'ml-engine 0.7 (worker)',
+    name: 'ml-engine 0.8 (worker)',
     loadSample: (n) => engineCall('loadSample', n),
     generate: (k, o) => engineCall('generate', k, o),
     parseCSV: (t, o) => engineCall('parseCSV', t, o),
