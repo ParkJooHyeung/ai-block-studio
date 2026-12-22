@@ -99,7 +99,7 @@ export interface LlmHandle {
   dtype: string;
   /** 다음 토큰 상위 k 개 (vis_next_token) */
   nextToken(prompt: string, k?: number): Promise<{ token: string; prob: number }[]>;
-  /** 생성 (gen_llm: PROMPT, N, TEMP, TOPK). firstTokenMs = 첫 토큰까지, tokensPerSec */
+  /** 생성 (gen_llm: PROMPT, N, TEMP, TOPK). 기본은 이어 쓰기 (chat: true 면 질문-답 대화 형식). text 는 프롬프트 뒤에 바로 붙일 수 있게 앞 띄어쓰기를 살린다. firstTokenMs = 첫 토큰까지 */
   generate(prompt: string, o?: { maxNew?: number; temperature?: number; topK?: number; chat?: boolean; onToken?: (t: string) => void }): Promise<{ text: string; tokens: number; firstTokenMs: number; ms: number; tokensPerSec: number }>;
   dispose(): Promise<void>;
 }
@@ -139,7 +139,7 @@ export async function loadLLM(o: HfOptions = {}): Promise<LlmHandle> {
       return top.map(([i, v]) => ({ token: tokenizer.decode([i]), prob: Math.exp(v - mx) / z }));
     },
     async generate(prompt, g = {}) {
-      const text = wrap(prompt, g.chat ?? true);
+      const text = wrap(prompt, g.chat ?? false);
       const inputs = tokenizer(text);
       const t1 = performance.now();
       let first = -1;
@@ -166,7 +166,11 @@ export async function loadLLM(o: HfOptions = {}): Promise<LlmHandle> {
       const promptLen = (inputs.input_ids as { dims: number[] }).dims[1];
       const newIds = all.slice(promptLen);
       const total = ms(t1);
-      return { text: tokenizer.decode(newIds, { skip_special_tokens: true }), tokens: newIds.length || n, firstTokenMs: first, ms: total, tokensPerSec: (newIds.length || n) / Math.max(0.001, total / 1000) };
+      // 새 토큰만 따로 풀면 앞 띄어쓰기가 사라져서, 전체를 풀고 프롬프트 부분을 뺀다
+      const full = tokenizer.decode(all, { skip_special_tokens: true });
+      const head = tokenizer.decode(all.slice(0, promptLen), { skip_special_tokens: true });
+      const cont = full.startsWith(head) ? full.slice(head.length) : tokenizer.decode(newIds, { skip_special_tokens: true });
+      return { text: cont, tokens: newIds.length || n, firstTokenMs: first, ms: total, tokensPerSec: (newIds.length || n) / Math.max(0.001, total / 1000) };
     },
     async dispose() {
       await model.dispose();

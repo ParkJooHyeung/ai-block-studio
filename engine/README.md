@@ -201,7 +201,7 @@ U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 
 
 | 활동 | 함수 | 쓰는 법 | 내려받기 |
 |---|---|---|---|
-| T31 SmolLM2-135M | `loadLLM()` | `nextToken(prompt,k)` (vis_next_token), `generate(prompt,{maxNew,temperature,topK,onToken})` → `firstTokenMs`, `tokensPerSec` | 118MB, 교사 시연 |
+| T31 SmolLM2-135M | `loadLLM()` | `nextToken(prompt,k)` (vis_next_token), `generate(prompt,{maxNew,temperature,topK,chat,onToken})` (기본 이어 쓰기, `chat:true` = 대화) → `text` (앞 띄어쓰기 포함), `firstTokenMs`, `tokensPerSec` | 118MB, 교사 시연 |
 | T34 SlimSAM | `loadSAM()` | `segmentBox(img, box)`, `segmentPoint(img, pt)` → `mask[행][열]`, `encodeMs`(그림당 한 번), `decodeMs`. `maskIoU(a,b)` | 14MB |
 | T35 Florence-2 | `loadVLM()` | `describe(img,'<CAPTION>'\|'<DETAILED_CAPTION>'\|'<OD>')` (영어) | 215MB, 교사 시연 |
 | T36 whisper-tiny | `loadASR()` | `transcribe(samples, sampleRate, {language:'korean'})` | 41MB, 교사 시연 |
