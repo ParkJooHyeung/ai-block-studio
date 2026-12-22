@@ -26,6 +26,8 @@ export interface ActivityStep {
   widget?: string | null;
   /** 다음 단계로 넘어가는 조건 (없거나 null 이면 학생이 '다음'을 누른다) */
   check?: StepCheck | null;
+  /** 흩어진 블록을 조립하는 단계 */
+  assemble?: boolean;
   /** quiz */
   choices?: string[];
   answer?: number;
@@ -90,6 +92,8 @@ export interface ActivityDef {
   history?: { before?: string; idea?: string; after?: string; people?: string };
   /** 모범 답안의 다른 부분 (예: T7 웹캠 탐지) */
   solutionParts?: Record<string, BlockNode[]>;
+  /** 조립 힌트용 완성 구조 */
+  assembleGuide?: BlockNode[];
 }
 
 /**

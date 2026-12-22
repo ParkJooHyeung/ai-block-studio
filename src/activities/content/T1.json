@@ -1,459 +1,508 @@
 {
-  "id": "T1",
-  "level": "high",
-  "unit": 3,
-  "tier": "advanced",
-  "track": "history",
-  "branch": "vision",
-  "model": "LeNet",
-  "year": 1998,
-  "prerequisites": [
-    "H5",
-    "H6"
+ "id": "T1",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "branch": "vision",
+ "model": "LeNet",
+ "year": 1998,
+ "prerequisites": [
+  "H5",
+  "H6"
+ ],
+ "history": {
+  "before": "다층 퍼셉트론(MLP)은 사진의 픽셀 784개를 한 줄로 펼쳐 입력받는다. 그래서 숫자가 몇 칸만 옮겨져도 전혀 다른 입력이 된다.",
+  "idea": "작은 필터를 사진 전체에 밀며 같은 무늬를 찾는 합성곱, 그리고 조금 옮겨져도 같은 값을 내는 풀링.",
+  "after": "LeNet-5는 미국 은행의 수표 숫자 인식에 실제로 쓰였고, 14년 뒤 AlexNet(2012)이 같은 구조를 훨씬 깊고 크게 키워 딥러닝 시대를 열었다.",
+  "people": "얀 르쿤(Yann LeCun) 등, 1989년 첫 버전, 1998년 LeNet-5 논문"
+ },
+ "title": "LeNet: 합성곱으로 숫자 읽기",
+ "minutes": 55,
+ "summary": "같은 손글씨풍 숫자 데이터로 MLP와 작은 LeNet을 학습시켜 비교한다. 숫자를 몇 픽셀 옮기면 MLP는 크게 무너지지만, 합성곱과 풀링을 쓴 LeNet은 덜 흔들린다는 것을 확인하고, 필터와 특징맵을 들여다본다.",
+ "goals": [
+  "합성곱 필터가 사진 위를 밀며 같은 무늬를 찾는다는 것을 설명할 수 있다.",
+  "풀링이 작은 위치 변화를 흡수한다는 것을 설명할 수 있다.",
+  "합성곱 층은 가중치를 공유해서 MLP보다 파라미터가 훨씬 적다는 것을 계산으로 보일 수 있다.",
+  "LeNet이 위치 변화에 완벽하지 않다는 한계를 보고, 데이터 증강으로 보완할 수 있음을 설명할 수 있다."
+ ],
+ "concepts": [
+  "cnn",
+  "convolution",
+  "filter_kernel",
+  "feature_map",
+  "pooling",
+  "weight_sharing",
+  "translation_invariance",
+  "data_augmentation",
+  "parameter_count"
+ ],
+ "dataset": "digits",
+ "engine": {
+  "type": "cnn",
+  "config": {
+   "optimizer": "adam",
+   "learningRate": 0.002,
+   "batchSize": 64
+  }
+ },
+ "explanation": {
+  "title": "작은 돋보기를 사진 전체에 밀어 보기",
+  "body": [
+   "MLP는 28×28 사진을 픽셀 784개짜리 한 줄로 펼쳐서 받는다. 첫 층 뉴런 하나하나가 784개 위치마다 다른 가중치를 가지므로, 숫자 '7'이 오른쪽으로 2칸만 가도 모델 입장에서는 처음 보는 입력이다.",
+   "합성곱(convolution) 층은 5×5 같은 작은 필터 하나를 사진의 왼쪽 위부터 오른쪽 아래까지 한 칸씩 밀면서, 각 위치에서 필터와 겹친 픽셀을 곱해 더한다. 결과로 나온 지도를 특징맵(feature map)이라 하며, '이 위치에 필터가 찾는 무늬(예: 세로 획)가 얼마나 있는가'를 보여 준다.",
+   "필터 하나는 사진의 모든 위치에서 같은 가중치를 쓴다(가중치 공유). 그래서 '세로 획 찾기'를 한 번만 배우면 어디서든 찾을 수 있고, 파라미터 수도 크게 준다. 5×5 필터 6개짜리 층의 가중치는 5×5×6 + 6 = 156개뿐이다.",
+   "풀링(pooling) 층은 2×2 칸마다 가장 큰 값 하나만 남겨 특징맵을 절반으로 줄인다. 무늬가 한 칸쯤 옮겨져도 같은 칸 안이면 결과가 같아서, 작은 위치 변화를 흡수한다.",
+   "LeNet은 '합성곱 → 풀링'을 두 번 반복해 획 → 획의 조합 → 숫자 모양으로 특징을 쌓은 뒤, 마지막에 펼쳐서(flatten) 완전연결 층으로 숫자를 고른다. 오늘 쓰는 작은 LeNet은 파라미터가 약 2만 개로, MLP(약 5만 개)보다 적다.",
+   "식 읽기: 특징맵의 (i, j) 위치 값은 필터 가중치 w와 사진의 해당 5×5 조각 x를 칸마다 곱해 모두 더하고 편향 b를 더한 뒤 ReLU를 통과시킨 값이다."
   ],
-  "history": {
-    "before": "다층 퍼셉트론(MLP)은 사진의 픽셀 784개를 한 줄로 펼쳐 입력받는다. 그래서 숫자가 몇 칸만 옮겨져도 전혀 다른 입력이 된다.",
-    "idea": "작은 필터를 사진 전체에 밀며 같은 무늬를 찾는 합성곱, 그리고 조금 옮겨져도 같은 값을 내는 풀링.",
-    "after": "LeNet-5는 미국 은행의 수표 숫자 인식에 실제로 쓰였고, 14년 뒤 AlexNet(2012)이 같은 구조를 훨씬 깊고 크게 키워 딥러닝 시대를 열었다.",
-    "people": "얀 르쿤(Yann LeCun) 등, 1989년 첫 버전, 1998년 LeNet-5 논문"
+  "formula": "F_{i,j} = \\mathrm{ReLU}\\Big(\\sum_{u=0}^{4}\\sum_{v=0}^{4} w_{u,v}\\, x_{i+u,\\,j+v} + b\\Big)"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "data_shift",
+  "model_nn",
+  "model_layer",
+  "layer_conv",
+  "layer_pool",
+  "layer_flatten",
+  "train_epochs",
+  "eval_accuracy",
+  "eval_confusion",
+  "vis_featuremaps",
+  "vis_filters",
+  "vis_mistakes",
+  "vis_network",
+  "vis_loss_curve",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
   },
-  "title": "LeNet: 합성곱으로 숫자 읽기",
-  "minutes": 50,
-  "summary": "같은 손글씨풍 숫자 데이터로 MLP와 작은 LeNet을 학습시켜 비교한다. 숫자를 몇 픽셀 옮기면 MLP는 크게 무너지지만, 합성곱과 풀링을 쓴 LeNet은 덜 흔들린다는 것을 확인하고, 필터와 특징맵을 들여다본다.",
-  "goals": [
-    "합성곱 필터가 사진 위를 밀며 같은 무늬를 찾는다는 것을 설명할 수 있다.",
-    "풀링이 작은 위치 변화를 흡수한다는 것을 설명할 수 있다.",
-    "합성곱 층은 가중치를 공유해서 MLP보다 파라미터가 훨씬 적다는 것을 계산으로 보일 수 있다.",
-    "LeNet이 위치 변화에 완벽하지 않다는 한계를 보고, 데이터 증강으로 보완할 수 있음을 설명할 수 있다."
-  ],
-  "concepts": [
-    "cnn",
-    "convolution",
-    "filter_kernel",
-    "feature_map",
-    "pooling",
-    "weight_sharing",
-    "translation_invariance",
-    "data_augmentation",
-    "parameter_count"
-  ],
-  "dataset": "digits",
-  "engine": {
-    "type": "cnn",
-    "config": {
-      "optimizer": "adam",
-      "learningRate": 0.002,
-      "batchSize": 64
-    }
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
   },
-  "explanation": {
-    "title": "작은 돋보기를 사진 전체에 밀어 보기",
-    "body": [
-      "MLP는 28×28 사진을 픽셀 784개짜리 한 줄로 펼쳐서 받는다. 첫 층 뉴런 하나하나가 784개 위치마다 다른 가중치를 가지므로, 숫자 '7'이 오른쪽으로 2칸만 가도 모델 입장에서는 처음 보는 입력이다.",
-      "합성곱(convolution) 층은 5×5 같은 작은 필터 하나를 사진의 왼쪽 위부터 오른쪽 아래까지 한 칸씩 밀면서, 각 위치에서 필터와 겹친 픽셀을 곱해 더한다. 결과로 나온 지도를 특징맵(feature map)이라 하며, '이 위치에 필터가 찾는 무늬(예: 세로 획)가 얼마나 있는가'를 보여 준다.",
-      "필터 하나는 사진의 모든 위치에서 같은 가중치를 쓴다(가중치 공유). 그래서 '세로 획 찾기'를 한 번만 배우면 어디서든 찾을 수 있고, 파라미터 수도 크게 준다. 5×5 필터 6개짜리 층의 가중치는 5×5×6 + 6 = 156개뿐이다.",
-      "풀링(pooling) 층은 2×2 칸마다 가장 큰 값 하나만 남겨 특징맵을 절반으로 줄인다. 무늬가 한 칸쯤 옮겨져도 같은 칸 안이면 결과가 같아서, 작은 위치 변화를 흡수한다.",
-      "LeNet은 '합성곱 → 풀링'을 두 번 반복해 획 → 획의 조합 → 숫자 모양으로 특징을 쌓은 뒤, 마지막에 펼쳐서(flatten) 완전연결 층으로 숫자를 고른다. 오늘 쓰는 작은 LeNet은 파라미터가 약 2만 개로, MLP(약 5만 개)보다 적다.",
-      "식 읽기: 특징맵의 (i, j) 위치 값은 필터 가중치 w와 사진의 해당 5×5 조각 x를 칸마다 곱해 모두 더하고 편향 b를 더한 뒤 ReLU를 통과시킨 값이다."
-    ],
-    "formula": "F_{i,j} = \\mathrm{ReLU}\\Big(\\sum_{u=0}^{4}\\sum_{v=0}^{4} w_{u,v}\\, x_{i+u,\\,j+v} + b\\Big)"
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
   },
-  "toolbox": [
-    "data_sample",
-    "data_split",
-    "data_shift",
-    "model_nn",
-    "model_layer",
-    "layer_conv",
-    "layer_pool",
-    "layer_flatten",
-    "train_epochs",
-    "eval_accuracy",
-    "eval_confusion",
-    "vis_featuremaps",
-    "vis_filters",
-    "vis_mistakes",
-    "vis_network",
-    "vis_loss_curve",
-    "vis_say"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "digits"
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "model_nn",
-      "inputs": {
-        "LAYERS": [
-          {
-            "type": "model_layer",
-            "fields": {
-              "UNITS": 64,
-              "ACT": "relu"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "type": "train_epochs",
-      "fields": {
-        "EPOCHS": 5
-      }
-    },
-    {
-      "type": "eval_accuracy"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "digits"
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "data_shift",
-      "fields": {
-        "PX": 3,
-        "ON": "test"
-      }
-    },
-    {
-      "type": "model_nn",
-      "inputs": {
-        "LAYERS": [
-          {
-            "type": "layer_conv",
-            "fields": {
-              "FILTERS": 6,
-              "SIZE": 5,
-              "ACT": "relu"
-            }
-          },
-          {
-            "type": "layer_pool",
-            "fields": {
-              "SIZE": 2
-            }
-          },
-          {
-            "type": "layer_conv",
-            "fields": {
-              "FILTERS": 16,
-              "SIZE": 5,
-              "ACT": "relu"
-            }
-          },
-          {
-            "type": "layer_pool",
-            "fields": {
-              "SIZE": 2
-            }
-          },
-          {
-            "type": "layer_flatten"
-          },
-          {
-            "type": "model_layer",
-            "fields": {
-              "UNITS": 64,
-              "ACT": "relu"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "type": "train_epochs",
-      "fields": {
-        "EPOCHS": 5
-      }
-    },
-    {
-      "type": "eval_accuracy"
-    },
-    {
-      "type": "vis_filters"
-    },
-    {
-      "type": "vis_featuremaps"
-    },
-    {
-      "type": "vis_mistakes"
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "스마트폰 카메라는 사진 속 얼굴이 가운데에 있든 구석에 있든 찾아낸다. 사람은 숫자 '3'이 종이 왼쪽에 쓰여 있든 오른쪽에 쓰여 있든 똑같이 읽는다. 컴퓨터에게 이것은 왜 어려울까?",
-      "minutes": 4,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "시작 블록(은닉층 하나인 MLP)을 실행하고 테스트 정확도와 학습 시간을 적는다. 결과 패널의 '파라미터 수'도 적는다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "ran"
-      },
-      "answer": "정확도는 99% 안팎으로 매우 높다. 파라미터는 784×64 + 64 + 64×10 + 10 = 50,890개다."
-    },
-    {
-      "kind": "task",
-      "text": "나누기 블록 아래에 '사진을 [3]픽셀 무작위로 옮기기 (테스트만)'을 넣고 다시 실행한다. 훈련 사진은 그대로이고 시험 사진만 조금 옮겨진다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "data_shift"
-      },
-      "hint": "'틀린 사진 보기'를 붙이면 어떤 사진을 틀렸는지 볼 수 있다."
-    },
-    {
-      "kind": "observe",
-      "text": "숫자를 3픽셀 이내로 옮겼을 뿐인데 정확도가 어떻게 되었나? 사람 눈에는 옮긴 사진이 읽기 어려운가?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "정확도가 40% 안팎으로 크게 떨어진다. 사람에게는 똑같이 쉬운 사진인데, MLP는 픽셀 위치마다 다른 가중치를 배웠기 때문에 옮겨진 숫자를 다른 입력으로 본다."
-    },
-    {
-      "kind": "task",
-      "text": "'신경망 만들기' 안을 LeNet으로 바꾼다: 합성곱(필터 6, 크기 5) → 풀링(2) → 합성곱(필터 16, 크기 5) → 풀링(2) → 펼치기 → 층(뉴런 64). 같은 조건으로 실행한다.",
-      "minutes": 8,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "layer_conv"
-      },
-      "hint": "합성곱·풀링 층은 펼치기보다 위에 있어야 한다. 펼친 뒤에는 완전연결 층만 올 수 있다."
-    },
-    {
-      "kind": "observe",
-      "text": "LeNet의 파라미터 수와 옮긴 시험 정확도를 MLP와 비교하자. 학습 시간은 어떻게 다른가?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "LeNet은 파라미터가 약 2만 개로 MLP의 절반도 안 되는데, 옮긴 시험 정확도는 55% 안팎으로 MLP(약 40%)보다 높다. 대신 위치마다 필터를 계산하느라 학습은 더 오래 걸린다. 1~2픽셀 이동에는 꽤 강하지만 3픽셀 넘게 옮기면 LeNet도 많이 틀린다. 풀링 두 번으로 흡수할 수 있는 이동이 몇 픽셀뿐이기 때문이다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "'필터 보기'와 '특징맵 보기'를 붙여 실행한다. 숫자 사진 하나를 골라 첫 합성곱 층의 특징맵 6장을 본다.",
-      "minutes": 6,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "vis_featuremaps"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "특징맵 6장은 각각 사진의 어떤 부분에서 밝게 빛나는가? 필터 모양과 어떤 관계가 있나?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "어떤 특징맵은 세로 획에서, 어떤 것은 가로 획이나 비스듬한 획, 획의 끝에서 밝다. 필터의 밝은 칸 배치가 찾는 무늬의 방향과 비슷하다. 이 필터들은 사람이 정해 준 것이 아니라 학습으로 생겼다."
-    },
-    {
-      "kind": "task",
-      "text": "옮기기 블록의 '테스트만'을 '전체'로 바꿔, 훈련 사진도 무작위로 옮기며 학습한다(데이터 증강). 옮긴 시험 정확도가 어떻게 되는지 확인한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 4
-      },
-      "answer": "훈련 때도 옮긴 사진을 보여 주면 옮긴 시험 정확도가 크게 오른다. MLP도 90% 넘게 올라간다. 모델 구조로 막지 못한 약점을 데이터로 보완하는 방법이다."
-    },
-    {
-      "kind": "quiz",
-      "id": "T1-q1",
-      "text": "5×5 필터 6개짜리 합성곱 층(흑백 입력)의 가중치와 편향 수는 모두 몇 개인가?",
-      "choices": [
-        "30",
-        "150",
-        "156",
-        "4,704"
-      ],
-      "answer": 2,
-      "explain": "필터 하나는 5×5 = 25개 가중치와 편향 1개. 6개면 (25 + 1) × 6 = 156개다. 사진 크기와 상관없다는 점이 MLP와 다르다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T1-q2",
-      "text": "28×28 사진에 5×5 필터를 한 칸씩 밀며(테두리 채우기 없이) 합성곱하면 특징맵 크기는?",
-      "choices": [
-        "28×28",
-        "24×24",
-        "23×23",
-        "14×14"
-      ],
-      "answer": 1,
-      "explain": "필터가 놓일 수 있는 위치는 가로·세로 각각 28 − 5 + 1 = 24곳이다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T1-q3",
-      "text": "2×2 최대 풀링이 숫자의 작은 위치 변화에 도움이 되는 이유는?",
-      "choices": [
-        "사진을 밝게 만들어서",
-        "2×2 칸 안에서 무늬가 조금 움직여도 가장 큰 값은 같게 남아서",
-        "필터 수를 늘려서",
-        "학습률을 줄여서"
-      ],
-      "answer": 1,
-      "explain": "풀링은 작은 칸 안의 최댓값만 남긴다. 무늬가 같은 칸 안에서 한 칸 움직여도 결과가 거의 같다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T1-q4",
-      "text": "MLP가 3픽셀 옮긴 숫자를 잘 못 읽은 가장 큰 이유는?",
-      "choices": [
-        "파라미터가 너무 적어서",
-        "픽셀 위치마다 다른 가중치를 배워서, 옮긴 숫자가 다른 입력이 되기 때문에",
-        "학습을 덜 해서",
-        "흑백 사진이라서"
-      ],
-      "answer": 1,
-      "explain": "MLP 첫 층은 위치마다 따로 가중치를 둔다. 합성곱은 같은 필터를 모든 위치에 써서 '어디에 있든 같은 무늬'를 찾는다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T1-q5",
-      "text": "LeNet(1998)과 AlexNet(2012)의 관계로 알맞은 것은?",
-      "choices": [
-        "AlexNet은 합성곱을 쓰지 않는다",
-        "AlexNet은 LeNet의 합성곱·풀링 구조를 훨씬 깊고 크게 키우고 ReLU·드롭아웃·GPU를 더했다",
-        "둘은 관계가 없다",
-        "LeNet이 AlexNet보다 크다"
-      ],
-      "answer": 1,
-      "explain": "AlexNet은 LeNet의 아이디어를 큰 컬러 사진 데이터(ImageNet)와 GPU로 확장해 이미지 인식 대회에서 큰 차이로 우승했다.",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "T1-c1",
-      "title": "옮겨도 읽는 모델",
-      "text": "3픽셀 옮긴 시험 사진에서 정확도 80%를 넘겨 보자.",
-      "goals": [
-        {
-          "metric": "shiftedAccuracy",
-          "op": ">=",
-          "value": 0.8
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "data_shift"
-        ]
-      },
-      "hint": "구조를 바꾸는 방법과 훈련 데이터를 바꾸는 방법이 있다. 둘 다 써 보자.",
-      "basis": "옮기기 테스트만: MLP 0.38, LeNet 0.56. 훈련도 옮기기(전체, ±3px): MLP 5에폭 0.972 (시뮬레이션)"
-    },
-    {
-      "id": "T1-c2",
-      "title": "작고 정확하게",
-      "text": "파라미터 2만 개 이하로 (옮기지 않은) 테스트 정확도 98%를 넘겨 보자.",
-      "goals": [
-        {
-          "metric": "params",
-          "op": "<=",
-          "value": 20000
-        },
-        {
-          "metric": "testAccuracy",
-          "op": ">=",
-          "value": 0.98
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "layer_conv"
-        ]
-      },
-      "hint": "완전연결 층의 뉴런 수가 파라미터를 가장 많이 차지한다.",
-      "basis": "모범 LeNet(6-16 필터, 뉴런 64) 19,670개, 5에폭 테스트 1.0"
-    }
-  ],
-  "ethics": "숫자 인식은 우편번호 분류나 수표 처리처럼 오래전부터 쓰였다. 기계가 손글씨를 잘못 읽어 돈이 다른 계좌로 가거나 우편물이 엉뚱한 곳으로 갔다면 책임은 누구에게 있을까? 사람의 확인은 언제 필요할까?",
-  "showCode": true,
-  "ethicsTeacherNote": "자동화된 판단에서 오류 비용이 큰 경우(돈, 의료, 법)에는 확신이 낮은 사례를 사람에게 넘기는 설계(사람 확인 단계)가 필요하다는 점을 다룬다. 정확도 99%여도 하루 수백만 건이면 수만 건이 틀린다.",
-  "solutionExpect": {
-    "testAccuracy": {
-      "min": 0.97
-    },
-    "params": 19670,
-    "shiftedAccuracy": {
-      "approx": 0.56,
-      "note": "옮기기 테스트만, ±3px"
-    },
-    "mlp": {
-      "params": 50890,
-      "shiftedAccuracy": 0.38
-    },
-    "reference": "qa/history-reference-values.json → T1_mlp_vs_lenet (5에폭 Adam 0.002: MLP 0.996 / 옮긴 시험 0.384, LeNet 1.0 / 0.557; 이동 거리별 MLP 1px 0.89·2px 0.39, LeNet 1px 0.97·2px 0.64; 훈련 데이터도 ±3px 옮기면 MLP 옮긴 시험 0.972)"
+  {
+   "type": "model_nn"
   },
-  "commonMistakes": [
+  {
+   "type": "model_layer",
+   "fields": {
+    "UNITS": 64,
+    "ACT": "relu"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_shift",
+   "fields": {
+    "PX": 3,
+    "ON": "test"
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 6,
+       "SIZE": 5,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 16,
+       "SIZE": 5,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_flatten"
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 64,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_filters"
+  },
+  {
+   "type": "vis_featuremaps"
+  },
+  {
+   "type": "vis_mistakes"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "스마트폰 카메라는 사진 속 얼굴이 가운데에 있든 구석에 있든 찾아낸다. 사람은 숫자 '3'이 종이 왼쪽에 쓰여 있든 오른쪽에 쓰여 있든 똑같이 읽는다. 컴퓨터에게 이것은 왜 어려울까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [손글씨 숫자]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '신경망 만들기' (안쪽에 '층 추가 뉴런 [64]개 활성화 [ReLU]') → '[5]번 반복 학습' → '정확도 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_accuracy"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(은닉층 하나인 MLP)을 실행하고 테스트 정확도와 학습 시간을 적는다. 결과 패널의 '파라미터 수'도 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "정확도는 99% 안팎으로 매우 높다. 파라미터는 784×64 + 64 + 64×10 + 10 = 50,890개다."
+  },
+  {
+   "kind": "task",
+   "text": "나누기 블록 아래에 '사진을 [3]픽셀 무작위로 옮기기 (테스트만)'을 넣고 다시 실행한다. 훈련 사진은 그대로이고 시험 사진만 조금 옮겨진다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "data_shift"
+   },
+   "hint": "'틀린 사진 보기'를 붙이면 어떤 사진을 틀렸는지 볼 수 있다."
+  },
+  {
+   "kind": "observe",
+   "text": "숫자를 3픽셀 이내로 옮겼을 뿐인데 정확도가 어떻게 되었나? 사람 눈에는 옮긴 사진이 읽기 어려운가?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "정확도가 40% 안팎으로 크게 떨어진다. 사람에게는 똑같이 쉬운 사진인데, MLP는 픽셀 위치마다 다른 가중치를 배웠기 때문에 옮겨진 숫자를 다른 입력으로 본다."
+  },
+  {
+   "kind": "task",
+   "text": "'신경망 만들기' 안을 LeNet으로 바꾼다: 합성곱(필터 6, 크기 5) → 풀링(2) → 합성곱(필터 16, 크기 5) → 풀링(2) → 펼치기 → 층(뉴런 64). 같은 조건으로 실행한다.",
+   "minutes": 8,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "layer_conv"
+   },
+   "hint": "합성곱·풀링 층은 펼치기보다 위에 있어야 한다. 펼친 뒤에는 완전연결 층만 올 수 있다."
+  },
+  {
+   "kind": "observe",
+   "text": "LeNet의 파라미터 수와 옮긴 시험 정확도를 MLP와 비교하자. 학습 시간은 어떻게 다른가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "LeNet은 파라미터가 약 2만 개로 MLP의 절반도 안 되는데, 옮긴 시험 정확도는 55% 안팎으로 MLP(약 40%)보다 높다. 대신 위치마다 필터를 계산하느라 학습은 더 오래 걸린다. 1~2픽셀 이동에는 꽤 강하지만 3픽셀 넘게 옮기면 LeNet도 많이 틀린다. 풀링 두 번으로 흡수할 수 있는 이동이 몇 픽셀뿐이기 때문이다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'필터 보기'와 '특징맵 보기'를 붙여 실행한다. 숫자 사진 하나를 골라 첫 합성곱 층의 특징맵 6장을 본다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_featuremaps"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "특징맵 6장은 각각 사진의 어떤 부분에서 밝게 빛나는가? 필터 모양과 어떤 관계가 있나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "어떤 특징맵은 세로 획에서, 어떤 것은 가로 획이나 비스듬한 획, 획의 끝에서 밝다. 필터의 밝은 칸 배치가 찾는 무늬의 방향과 비슷하다. 이 필터들은 사람이 정해 준 것이 아니라 학습으로 생겼다."
+  },
+  {
+   "kind": "task",
+   "text": "옮기기 블록의 '테스트만'을 '전체'로 바꿔, 훈련 사진도 무작위로 옮기며 학습한다(데이터 증강). 옮긴 시험 정확도가 어떻게 되는지 확인한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   },
+   "answer": "훈련 때도 옮긴 사진을 보여 주면 옮긴 시험 정확도가 크게 오른다. MLP도 90% 넘게 올라간다. 모델 구조로 막지 못한 약점을 데이터로 보완하는 방법이다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T1-q1",
+   "text": "5×5 필터 6개짜리 합성곱 층(흑백 입력)의 가중치와 편향 수는 모두 몇 개인가?",
+   "choices": [
+    "30",
+    "150",
+    "156",
+    "4,704"
+   ],
+   "answer": 2,
+   "explain": "필터 하나는 5×5 = 25개 가중치와 편향 1개. 6개면 (25 + 1) × 6 = 156개다. 사진 크기와 상관없다는 점이 MLP와 다르다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T1-q2",
+   "text": "28×28 사진에 5×5 필터를 한 칸씩 밀며(테두리 채우기 없이) 합성곱하면 특징맵 크기는?",
+   "choices": [
+    "28×28",
+    "24×24",
+    "23×23",
+    "14×14"
+   ],
+   "answer": 1,
+   "explain": "필터가 놓일 수 있는 위치는 가로·세로 각각 28 − 5 + 1 = 24곳이다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T1-q3",
+   "text": "2×2 최대 풀링이 숫자의 작은 위치 변화에 도움이 되는 이유는?",
+   "choices": [
+    "사진을 밝게 만들어서",
+    "2×2 칸 안에서 무늬가 조금 움직여도 가장 큰 값은 같게 남아서",
+    "필터 수를 늘려서",
+    "학습률을 줄여서"
+   ],
+   "answer": 1,
+   "explain": "풀링은 작은 칸 안의 최댓값만 남긴다. 무늬가 같은 칸 안에서 한 칸 움직여도 결과가 거의 같다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T1-q4",
+   "text": "MLP가 3픽셀 옮긴 숫자를 잘 못 읽은 가장 큰 이유는?",
+   "choices": [
+    "파라미터가 너무 적어서",
+    "픽셀 위치마다 다른 가중치를 배워서, 옮긴 숫자가 다른 입력이 되기 때문에",
+    "학습을 덜 해서",
+    "흑백 사진이라서"
+   ],
+   "answer": 1,
+   "explain": "MLP 첫 층은 위치마다 따로 가중치를 둔다. 합성곱은 같은 필터를 모든 위치에 써서 '어디에 있든 같은 무늬'를 찾는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T1-q5",
+   "text": "LeNet(1998)과 AlexNet(2012)의 관계로 알맞은 것은?",
+   "choices": [
+    "AlexNet은 합성곱을 쓰지 않는다",
+    "AlexNet은 LeNet의 합성곱·풀링 구조를 훨씬 깊고 크게 키우고 ReLU·드롭아웃·GPU를 더했다",
+    "둘은 관계가 없다",
+    "LeNet이 AlexNet보다 크다"
+   ],
+   "answer": 1,
+   "explain": "AlexNet은 LeNet의 아이디어를 큰 컬러 사진 데이터(ImageNet)와 GPU로 확장해 이미지 인식 대회에서 큰 차이로 우승했다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T1-c1",
+   "title": "옮겨도 읽는 모델",
+   "text": "3픽셀 옮긴 시험 사진에서 정확도 80%를 넘겨 보자.",
+   "goals": [
     {
-      "pattern": "펼치기 뒤에 합성곱",
-      "message": "펼치기를 하면 사진이 한 줄이 되어 더는 합성곱을 할 수 없어요. 합성곱·풀링을 모두 펼치기 위로 옮겨 주세요."
-    },
-    {
-      "pattern": "옮기기를 '전체'로 두고 비교",
-      "message": "MLP와 LeNet을 비교할 때는 '테스트만'으로 두어야 구조의 차이가 보여요. '전체'는 마지막 실험에서 써요."
-    },
-    {
-      "pattern": "필터 수를 크게 늘려 학습이 느려짐",
-      "message": "필터를 많이 늘리면 크롬북에서 학습이 오래 걸려요. 첫 층 6개, 둘째 층 16개로 시작해 보세요."
+     "metric": "shiftedAccuracy",
+     "op": ">=",
+     "value": 0.8
     }
-  ],
-  "glossary": [
-    "cnn",
-    "convolution",
-    "filter_kernel",
-    "feature_map",
-    "pooling",
-    "weight_sharing",
-    "translation_invariance",
-    "data_augmentation",
-    "parameter_count"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_shift"
+    ]
+   },
+   "hint": "구조를 바꾸는 방법과 훈련 데이터를 바꾸는 방법이 있다. 둘 다 써 보자.",
+   "basis": "옮기기 테스트만: MLP 0.38, LeNet 0.56. 훈련도 옮기기(전체, ±3px): MLP 5에폭 0.972 (시뮬레이션)"
+  },
+  {
+   "id": "T1-c2",
+   "title": "작고 정확하게",
+   "text": "파라미터 2만 개 이하로 (옮기지 않은) 테스트 정확도 98%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "params",
+     "op": "<=",
+     "value": 20000
+    },
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.98
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "layer_conv"
+    ]
+   },
+   "hint": "완전연결 층의 뉴런 수가 파라미터를 가장 많이 차지한다.",
+   "basis": "모범 LeNet(6-16 필터, 뉴런 64) 19,670개, 5에폭 테스트 1.0"
+  }
+ ],
+ "ethics": "숫자 인식은 우편번호 분류나 수표 처리처럼 오래전부터 쓰였다. 기계가 손글씨를 잘못 읽어 돈이 다른 계좌로 가거나 우편물이 엉뚱한 곳으로 갔다면 책임은 누구에게 있을까? 사람의 확인은 언제 필요할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "자동화된 판단에서 오류 비용이 큰 경우(돈, 의료, 법)에는 확신이 낮은 사례를 사람에게 넘기는 설계(사람 확인 단계)가 필요하다는 점을 다룬다. 정확도 99%여도 하루 수백만 건이면 수만 건이 틀린다.",
+ "solutionExpect": {
+  "testAccuracy": {
+   "min": 0.97
+  },
+  "params": 19670,
+  "shiftedAccuracy": {
+   "approx": 0.56,
+   "note": "옮기기 테스트만, ±3px"
+  },
+  "mlp": {
+   "params": 50890,
+   "shiftedAccuracy": 0.38
+  },
+  "reference": "qa/history-reference-values.json → T1_mlp_vs_lenet (5에폭 Adam 0.002: MLP 0.996 / 옮긴 시험 0.384, LeNet 1.0 / 0.557; 이동 거리별 MLP 1px 0.89·2px 0.39, LeNet 1px 0.97·2px 0.64; 훈련 데이터도 ±3px 옮기면 MLP 옮긴 시험 0.972)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "펼치기 뒤에 합성곱",
+   "message": "펼치기를 하면 사진이 한 줄이 되어 더는 합성곱을 할 수 없어요. 합성곱·풀링을 모두 펼치기 위로 옮겨 주세요."
+  },
+  {
+   "pattern": "옮기기를 '전체'로 두고 비교",
+   "message": "MLP와 LeNet을 비교할 때는 '테스트만'으로 두어야 구조의 차이가 보여요. '전체'는 마지막 실험에서 써요."
+  },
+  {
+   "pattern": "필터 수를 크게 늘려 학습이 느려짐",
+   "message": "필터를 많이 늘리면 크롬북에서 학습이 오래 걸려요. 첫 층 6개, 둘째 층 16개로 시작해 보세요."
+  }
+ ],
+ "glossary": [
+  "cnn",
+  "convolution",
+  "filter_kernel",
+  "feature_map",
+  "pooling",
+  "weight_sharing",
+  "translation_invariance",
+  "data_augmentation",
+  "parameter_count"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 64,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ]
 }

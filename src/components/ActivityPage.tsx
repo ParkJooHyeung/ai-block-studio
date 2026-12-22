@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Blockly from 'blockly/core';
-import type { ActivityDef, StepCheck } from '../activities/schema';
+import type { ActivityDef, BlockNode, StepCheck } from '../activities/schema';
 import { toPartsJson, toWorkspaceJson } from '../activities/schema';
 import { BLOCK_MAP, CATEGORY_MAP } from '../blocks/catalog';
 import { setOpenBlockHandler } from '../blocks/register';
@@ -80,6 +80,31 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   }, [activity.id, store, useSolution, showToast]);
 
   const progressRef = useRef(progress);
+  /** 다음에 붙일 블록 하나만 알려 준다: 작업대에 있으면 깜빡이고, 없으면 꾸러미 이름을 말한다 */
+  const assembleHint = useCallback((): string => {
+    const w = ws.current; const guide = activity.assembleGuide ?? activity.solution;
+    if (!w || !guide) return '';
+    const order: string[] = [];
+    const walk = (ns: BlockNode[]) => ns.forEach((n) => { if (n.type !== 'flow_start') order.push(n.type); Object.values(n.inputs ?? {}).forEach(walk); });
+    walk(guide);
+    const all = w.getAllBlocks(false);
+    const have: Record<string, number> = {};
+    all.filter((b) => b.getRootBlock().type === 'flow_start' && b.type !== 'flow_start').forEach((b) => { have[b.type] = (have[b.type] ?? 0) + 1; });
+    const need: Record<string, number> = {};
+    const next = order.find((t) => { need[t] = (need[t] ?? 0) + 1; return need[t] > (have[t] ?? 0); });
+    if (!next) return '필요한 블록이 모두 붙어 있어요. ▶ 실행을 눌러 보세요.';
+    const spec = BLOCK_MAP[next];
+    const name = (spec?.message ?? next).replace(/%\d/g, '…').replace(/\s+/g, ' ').trim();
+    const loose = all.find((b) => b.type === next && b.getRootBlock().type !== 'flow_start');
+    if (loose) {
+      (loose as Blockly.BlockSvg).select();
+      w.centerOnBlock(loose.id);
+      const el = (loose as Blockly.BlockSvg).getSvgRoot();
+      el.classList.add('ml-hint'); setTimeout(() => el.classList.remove('ml-hint'), 2400);
+      return `다음은 깜빡이는 '${name}' 블록이에요. 알맞은 자리에 끌어다 붙여 보세요.`;
+    }
+    return `다음은 왼쪽 '${spec ? CATEGORY_MAP[spec.category].name : ''}' 묶음의 '${name}' 블록이에요.`;
+  }, [activity]);
   progressRef.current = progress;
 
   // ---------- 실행 ----------
@@ -278,7 +303,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
         </div>
       </header>
       <div className="workspace-row">
-        <GuidePanel activity={activity} progress={progress} canNext={checkOk(activity.steps[progress.step]?.check)} onStep={goStep} onQuiz={answerQuiz}
+        <GuidePanel activity={activity} progress={progress} canNext={checkOk(activity.steps[progress.step]?.check)} onStep={goStep} onQuiz={answerQuiz} onAssembleHint={assembleHint}
           grades={grades} record={record} onComplete={completeActivity} />
         <main className="editor" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false); }}>
           {initial !== null && (

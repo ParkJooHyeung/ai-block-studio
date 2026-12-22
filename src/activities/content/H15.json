@@ -1,383 +1,409 @@
 {
-  "id": "H15",
-  "level": "high",
-  "unit": 2,
-  "tier": "advanced",
-  "title": "로지스틱 회귀와 확률",
-  "minutes": 50,
-  "summary": "공부 시간으로 합격 확률을 예측하는 로지스틱 회귀를 학습시키며, 시그모이드 곡선, 교차엔트로피 손실, 판정 기준 확률이 바꾸는 오답의 종류를 이해한다.",
-  "goals": [
-    "시그모이드 함수가 어떤 수든 0~1 사이 확률로 바꾼다는 것을 식과 그래프로 설명할 수 있다.",
-    "로지스틱 회귀가 '직선 모델 + 시그모이드'이고, 확률 0.5가 되는 지점이 결정 경계임을 설명할 수 있다.",
-    "이진 교차엔트로피가 '확신하고 틀릴수록 큰 벌점'을 주는 손실임을 설명할 수 있다.",
-    "판정 기준 확률을 바꾸면 거짓 양성과 거짓 음성이 서로 바뀐다는 것을 혼동행렬로 설명할 수 있다."
+ "id": "H15",
+ "level": "high",
+ "unit": 2,
+ "tier": "advanced",
+ "title": "로지스틱 회귀와 확률",
+ "minutes": 53,
+ "summary": "공부 시간으로 합격 확률을 예측하는 로지스틱 회귀를 학습시키며, 시그모이드 곡선, 교차엔트로피 손실, 판정 기준 확률이 바꾸는 오답의 종류를 이해한다.",
+ "goals": [
+  "시그모이드 함수가 어떤 수든 0~1 사이 확률로 바꾼다는 것을 식과 그래프로 설명할 수 있다.",
+  "로지스틱 회귀가 '직선 모델 + 시그모이드'이고, 확률 0.5가 되는 지점이 결정 경계임을 설명할 수 있다.",
+  "이진 교차엔트로피가 '확신하고 틀릴수록 큰 벌점'을 주는 손실임을 설명할 수 있다.",
+  "판정 기준 확률을 바꾸면 거짓 양성과 거짓 음성이 서로 바뀐다는 것을 혼동행렬로 설명할 수 있다."
+ ],
+ "concepts": [
+  "logistic_regression",
+  "sigmoid",
+  "probability_output",
+  "binary_cross_entropy",
+  "decision_threshold",
+  "confusion_matrix",
+  "precision_recall"
+ ],
+ "dataset": "study_pass",
+ "engine": {
+  "type": "logistic",
+  "config": {
+   "init": {
+    "w": 0,
+    "b": 0
+   },
+   "loss": "crossentropy",
+   "learningRate": 0.1,
+   "optimizer": "gd_fullbatch"
+  }
+ },
+ "explanation": {
+  "title": "'합격'이 아니라 '합격할 확률 80%'라고 말하기",
+  "body": [
+   "H4의 직선 모델은 점수 같은 숫자를 예측했다. 이번에는 합격(1)/불합격(0)처럼 둘 중 하나를 예측하되, 그냥 0 또는 1이 아니라 '합격할 확률'을 내고 싶다. 직선 w·x + b는 어떤 값이든 나올 수 있으므로, 이것을 0~1 사이로 눌러 주는 함수가 필요하다.",
+   "시그모이드(sigmoid) 함수 σ(z) = 1 / (1 + e^(−z))는 z가 아주 크면 1에, 아주 작으면 0에 가까워지고, z = 0이면 정확히 0.5인 S자 곡선이다. 로지스틱 회귀(logistic regression)는 p = σ(w·x + b)로 확률을 예측한다. 이름은 '회귀'지만 분류 모델이다.",
+   "확률이 0.5가 되는 곳은 w·x + b = 0, 즉 x = −b/w이다. 이 공부 시간보다 많으면 '합격'으로 판정한다. 이것이 로지스틱 회귀의 결정 경계다.",
+   "확률을 예측하는 모델에는 MSE 대신 이진 교차엔트로피(binary cross-entropy)를 쓴다. 정답이 합격인데 합격 확률을 0.9라 하면 벌점이 −log 0.9 ≈ 0.1로 작지만, 0.01이라고 확신하며 틀리면 −log 0.01 ≈ 4.6으로 매우 크다. 확신하고 틀린 예측을 강하게 고치게 된다.",
+   "판정 기준(threshold)은 꼭 0.5일 필요가 없다. 기준을 낮추면 합격으로 판정하는 학생이 늘어 '합격할 학생을 놓치는 일(거짓 음성)'은 줄지만 '불합격할 학생을 합격이라 하는 일(거짓 양성)'은 는다. 어떤 실수가 더 큰 문제인지에 따라 기준을 정한다.",
+   "식 읽기: 확률 p는 직선 값 z를 시그모이드에 넣은 값이다. 손실은 정답이 1이면 −log p, 정답이 0이면 −log(1 − p)이고, 이를 모든 학생에 대해 평균 낸다."
   ],
-  "concepts": [
-    "logistic_regression",
-    "sigmoid",
-    "probability_output",
-    "binary_cross_entropy",
-    "decision_threshold",
-    "confusion_matrix",
-    "precision_recall"
-  ],
-  "dataset": "study_pass",
-  "engine": {
-    "type": "logistic",
-    "config": {
-      "init": {
-        "w": 0,
-        "b": 0
-      },
-      "loss": "crossentropy",
-      "learningRate": 0.1,
-      "optimizer": "gd_fullbatch"
-    }
+  "formula": "p = \\sigma(wx + b) = \\frac{1}{1 + e^{-(wx+b)}}, \\quad L = -\\frac{1}{n}\\sum_i \\left[ y_i \\log p_i + (1 - y_i)\\log(1 - p_i) \\right]"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "model_logistic",
+  "model_linear",
+  "train_config",
+  "train_step",
+  "eval_accuracy",
+  "eval_confusion",
+  "vis_sigmoid",
+  "vis_scatter",
+  "vis_loss_curve",
+  "vis_say",
+  "flow_repeat",
+  "flow_every"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
   },
-  "explanation": {
-    "title": "'합격'이 아니라 '합격할 확률 80%'라고 말하기",
-    "body": [
-      "H4의 직선 모델은 점수 같은 숫자를 예측했다. 이번에는 합격(1)/불합격(0)처럼 둘 중 하나를 예측하되, 그냥 0 또는 1이 아니라 '합격할 확률'을 내고 싶다. 직선 w·x + b는 어떤 값이든 나올 수 있으므로, 이것을 0~1 사이로 눌러 주는 함수가 필요하다.",
-      "시그모이드(sigmoid) 함수 σ(z) = 1 / (1 + e^(−z))는 z가 아주 크면 1에, 아주 작으면 0에 가까워지고, z = 0이면 정확히 0.5인 S자 곡선이다. 로지스틱 회귀(logistic regression)는 p = σ(w·x + b)로 확률을 예측한다. 이름은 '회귀'지만 분류 모델이다.",
-      "확률이 0.5가 되는 곳은 w·x + b = 0, 즉 x = −b/w이다. 이 공부 시간보다 많으면 '합격'으로 판정한다. 이것이 로지스틱 회귀의 결정 경계다.",
-      "확률을 예측하는 모델에는 MSE 대신 이진 교차엔트로피(binary cross-entropy)를 쓴다. 정답이 합격인데 합격 확률을 0.9라 하면 벌점이 −log 0.9 ≈ 0.1로 작지만, 0.01이라고 확신하며 틀리면 −log 0.01 ≈ 4.6으로 매우 크다. 확신하고 틀린 예측을 강하게 고치게 된다.",
-      "판정 기준(threshold)은 꼭 0.5일 필요가 없다. 기준을 낮추면 합격으로 판정하는 학생이 늘어 '합격할 학생을 놓치는 일(거짓 음성)'은 줄지만 '불합격할 학생을 합격이라 하는 일(거짓 양성)'은 는다. 어떤 실수가 더 큰 문제인지에 따라 기준을 정한다.",
-      "식 읽기: 확률 p는 직선 값 z를 시그모이드에 넣은 값이다. 손실은 정답이 1이면 −log p, 정답이 0이면 −log(1 − p)이고, 이를 모든 학생에 대해 평균 낸다."
-    ],
-    "formula": "p = \\sigma(wx + b) = \\frac{1}{1 + e^{-(wx+b)}}, \\quad L = -\\frac{1}{n}\\sum_i \\left[ y_i \\log p_i + (1 - y_i)\\log(1 - p_i) \\right]"
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "study_pass"
+   }
   },
-  "toolbox": [
-    "data_sample",
-    "data_split",
-    "model_logistic",
-    "model_linear",
-    "train_config",
-    "train_step",
-    "eval_accuracy",
-    "eval_confusion",
-    "vis_sigmoid",
-    "vis_scatter",
-    "vis_loss_curve",
-    "vis_say",
-    "flow_repeat",
-    "flow_every"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
+  {
+   "type": "vis_scatter"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "study_pass"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_logistic"
+  },
+  {
+   "type": "train_config",
+   "fields": {
+    "LOSS": "crossentropy",
+    "LR": 1.0
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 200
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     },
+     {
+      "type": "flow_every",
       "fields": {
-        "NAME": "study_pass"
-      }
-    },
-    {
-      "type": "vis_scatter"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "study_pass"
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "model_logistic"
-    },
-    {
-      "type": "train_config",
-      "fields": {
-        "LOSS": "crossentropy",
-        "LR": 1.0
-      }
-    },
-    {
-      "type": "flow_repeat",
-      "fields": {
-        "TIMES": 200
+       "N": 20
       },
       "inputs": {
-        "DO": [
-          {
-            "type": "train_step"
-          },
-          {
-            "type": "flow_every",
-            "fields": {
-              "N": 20
-            },
-            "inputs": {
-              "DO": [
-                {
-                  "type": "vis_sigmoid"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "type": "vis_loss_curve"
-    },
-    {
-      "type": "eval_accuracy"
-    },
-    {
-      "type": "eval_confusion"
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "일기예보는 '내일 비가 온다'가 아니라 '비 올 확률 70%'라고 말한다. AI가 '합격' 대신 '합격할 확률 70%'라고 말하면 무엇이 더 좋을까?",
-      "minutes": 4,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "시작 블록을 실행해 산점도를 본다. 가로축은 공부 시간, 세로축은 결과(0 = 불합격, 1 = 합격)다. 공부 시간이 같아도 결과가 다른 학생이 있는지 확인한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "ran"
-      },
-      "answer": "점들이 0과 1 두 줄에만 있다. 1.5~2.5시간 근처에서는 공부 시간이 비슷해도 합격과 불합격이 섞여 있다. 그래서 '반드시 합격'보다 '합격 확률'로 말하는 것이 자연스럽다."
-    },
-    {
-      "kind": "task",
-      "text": "'훈련용 80% 나누기', '확률 예측 모델 만들기', '학습 설정 (교차엔트로피, 학습률 0.1)'을 붙이고, '200번 반복' 안에 '한 걸음 학습'과 '20의 배수마다 시그모이드 곡선 그리기'를 넣어 실행한다.",
-      "minutes": 8,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "vis_sigmoid"
-      },
-      "hint": "'확률 예측 모델'은 데이터가 둘 중 하나(0/1)일 때만 끼워진다."
-    },
-    {
-      "kind": "observe",
-      "text": "S자 곡선은 학습하면서 어떻게 변했는가? 곡선이 0.5를 지나는 공부 시간은 대략 몇 시간인가? 그 의미는?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "처음에는 0.5 높이의 평평한 선(w = b = 0)에서 시작해 점점 기울어지며 S자가 뚜렷해진다. 끝까지 학습하면 약 2시간에서 0.5를 지난다. 하루 2시간보다 많이 공부하는 학생은 합격 확률이 50%를 넘는다고 모델이 판단한다는 뜻이다."
-    },
-    {
-      "kind": "task",
-      "text": "학습률을 0.1, 1.0, 3.0으로 바꿔 각각 실행하고 손실 곡선과 200걸음 뒤 손실을 비교한다.",
-      "minutes": 6,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 3
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "학습률별 결과를 H4와 비교해 보자. 어떤 차이가 있나?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "0.1은 200걸음 뒤에도 손실이 약 0.43으로 아직 내려가는 중이다. 1.0이면 약 0.36으로 거의 바닥(약 0.36)에 닿는다. 3.0은 대개 더 빨리 내려가지만 나누기에 따라 손실 곡선이 위아래로 출렁이기도 한다. H4보다 훨씬 큰 학습률(1~2)이 잘 맞는 이유는, 시그모이드를 거친 기울기 (p − y)·x가 크기 제한을 받아 한 걸음이 덜 커지기 때문이다. 그래도 너무 크면 여기서도 출렁인다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "'정확도 보기'와 '혼동행렬 보기'를 붙여 실행한다. 혼동행렬에서 거짓 양성(실제 불합격인데 합격 예측)과 거짓 음성(실제 합격인데 불합격 예측)의 개수를 찾는다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "eval_confusion"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "결과 패널의 '판정 기준' 막대를 0.3, 0.5, 0.7로 옮겨 보며 혼동행렬을 비교하자. '합격 가능성이 있는 학생에게 보충 수업을 권하는' 데 쓴다면 어떤 기준이 좋을까?",
-      "minutes": 8,
-      "widget": "chart",
-      "check": null,
-      "answer": "기준 0.3: 합격 판정이 늘어 거짓 음성이 줄고(전체 80명 기준 3명) 거짓 양성이 는다(12명). 기준 0.7: 거짓 양성은 2명으로 줄지만 거짓 음성이 9명으로 는다. 정확도만 보면 0.5와 0.7이 비슷하다(약 86%). 보충 수업 추천처럼 '도움이 필요한 학생을 놓치지 않는 것'이 중요하면 불합격 쪽을 넓게 잡는 기준을 고른다. 이처럼 기준은 정확도가 아니라 어떤 실수가 더 해로운지로 정한다.",
-      "reflection": true
-    },
-    {
-      "kind": "quiz",
-      "id": "H15-q1",
-      "text": "σ(0)의 값은?",
-      "choices": [
-        "0",
-        "0.5",
-        "1",
-        "e"
-      ],
-      "answer": 1,
-      "explain": "σ(0) = 1 / (1 + e⁰) = 1 / 2 = 0.5.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H15-q2",
-      "text": "학습된 모델이 w = 2, b = −4이다. 합격 확률이 0.5가 되는 공부 시간은?",
-      "choices": [
-        "0.5시간",
-        "2시간",
-        "4시간",
-        "8시간"
-      ],
-      "answer": 1,
-      "explain": "w·x + b = 0 → 2x − 4 = 0 → x = 2. 이 지점에서 σ(0) = 0.5다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H15-q3",
-      "text": "정답이 '합격(1)'인 학생에게 모델이 합격 확률을 0.01이라고 예측했다. 이 학생의 교차엔트로피 손실에 대해 옳은 것은?",
-      "choices": [
-        "0.01로 아주 작다",
-        "−log 0.01 ≈ 4.6으로 크다",
-        "0이다",
-        "확률이 낮으면 손실도 낮다"
-      ],
-      "answer": 1,
-      "explain": "정답이 1이면 손실은 −log p다. 확신하고(0.01) 틀렸으므로 벌점이 매우 크다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H15-q4",
-      "text": "판정 기준 확률을 0.5에서 0.3으로 낮추면 일반적으로 어떻게 되는가?",
-      "choices": [
-        "거짓 양성과 거짓 음성이 모두 준다",
-        "거짓 음성은 줄고 거짓 양성은 는다",
-        "거짓 양성은 줄고 거짓 음성은 는다",
-        "아무것도 바뀌지 않는다"
-      ],
-      "answer": 1,
-      "explain": "확률 0.3만 넘어도 합격이라고 하므로 합격 판정이 늘어난다. 진짜 합격자를 놓치는 일(거짓 음성)은 줄지만, 불합격자를 합격이라 하는 일(거짓 양성)은 는다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H15-q5",
-      "text": "로지스틱 회귀가 '회귀'라는 이름인데도 분류 모델로 쓰이는 이유는?",
-      "choices": [
-        "사실 숫자를 예측하지 않기 때문에",
-        "직선 모델(회귀)의 출력을 시그모이드로 확률로 바꾼 뒤 기준값으로 판정하기 때문에",
-        "결정트리의 한 종류이기 때문에",
-        "학습률이 없기 때문에"
-      ],
-      "answer": 1,
-      "explain": "안쪽은 H4와 같은 직선 w·x + b이고, 그 값을 확률로 바꿔 '기준을 넘으면 1'로 분류한다.",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "H15-c1",
-      "title": "30걸음 안에 손실 0.40",
-      "text": "합격 확률 모델의 손실을 30걸음 안에 0.40 아래로 내려 보자.",
-      "goals": [
+       "DO": [
         {
-          "metric": "stepsToLoss",
-          "op": "<=",
-          "value": 30,
-          "threshold": 0.4
-        },
-        {
-          "metric": "diverged",
-          "op": "<=",
-          "value": 0
+         "type": "vis_sigmoid"
         }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "model_logistic"
-        ]
-      },
-      "hint": "H4보다 훨씬 큰 학습률이 필요하다. 하지만 너무 크면 출렁인다.",
-      "basis": "80% 무작위 분할 30회에서 30걸음 안 달성 횟수: lr 0.5→0, 1→11, 2→26, 3→20, 5→17"
-    },
-    {
-      "id": "H15-c2",
-      "title": "확률로 85%",
-      "text": "테스트 정확도 85%를 넘겨 보자. 데이터가 겹치는 구간이 있어 100%는 불가능하다.",
-      "goals": [
-        {
-          "metric": "testAccuracy",
-          "op": ">=",
-          "value": 0.85
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "model_logistic",
-          "data_split"
-        ]
-      },
-      "hint": "충분히 학습했는지 손실 곡선으로 확인하자.",
-      "basis": "전체 데이터 최적 모델의 정확도 0.863 (기준 0.5). 분할에 따라 0.75~0.94"
-    }
-  ],
-  "ethics": "학교가 이 모델로 '합격 확률 30% 미만' 학생을 골라 낸다면, 그 학생에게 '보충 수업을 더 주는 것'과 '심화 반에서 빼는 것'은 같은 예측을 쓰지만 결과가 아주 다르다. 같은 확률 예측도 어디에 쓰느냐에 따라 공정성이 어떻게 달라질까?",
-  "showCode": true,
-  "ethicsTeacherNote": "예측 자체보다 그 예측으로 내리는 결정(지원인가 배제인가)이 영향을 결정한다는 점, 판정 기준을 정하는 것은 기술적 선택이 아니라 가치 판단이라는 점, 예측을 받는 사람에게 설명하고 이의를 제기할 기회를 줘야 한다는 점을 다룬다.",
-  "solutionExpect": {
-    "loss": {
-      "max": 0.37
-    },
-    "w": {
-      "approx": 2.07,
-      "tol": 0.15
-    },
-    "b": {
-      "approx": -4.07,
-      "tol": 0.3
-    },
-    "testAccuracy": {
-      "min": 0.75
-    },
-    "reference": "qa/priority1-reference-values.json → H15_logistic_study_pass (전체 데이터 lr 1.0 200걸음 w 2.069, b −4.07, 손실 0.3585; 모범 답안은 80% 훈련 데이터라 조금 다를 수 있음)"
+       ]
+      }
+     }
+    ]
+   }
   },
-  "commonMistakes": [
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_confusion"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "일기예보는 '내일 비가 온다'가 아니라 '비 올 확률 70%'라고 말한다. AI가 '합격' 대신 '합격할 확률 70%'라고 말하면 무엇이 더 좋을까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [공부 시간과 합격]' → '산점도 그리기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_scatter"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 산점도를 본다. 가로축은 공부 시간, 세로축은 결과(0 = 불합격, 1 = 합격)다. 공부 시간이 같아도 결과가 다른 학생이 있는지 확인한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "점들이 0과 1 두 줄에만 있다. 1.5~2.5시간 근처에서는 공부 시간이 비슷해도 합격과 불합격이 섞여 있다. 그래서 '반드시 합격'보다 '합격 확률'로 말하는 것이 자연스럽다."
+  },
+  {
+   "kind": "task",
+   "text": "'훈련용 80% 나누기', '확률 예측 모델 만들기', '학습 설정 (교차엔트로피, 학습률 0.1)'을 붙이고, '200번 반복' 안에 '한 걸음 학습'과 '20의 배수마다 시그모이드 곡선 그리기'를 넣어 실행한다.",
+   "minutes": 8,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_sigmoid"
+   },
+   "hint": "'확률 예측 모델'은 데이터가 둘 중 하나(0/1)일 때만 끼워진다."
+  },
+  {
+   "kind": "observe",
+   "text": "S자 곡선은 학습하면서 어떻게 변했는가? 곡선이 0.5를 지나는 공부 시간은 대략 몇 시간인가? 그 의미는?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "처음에는 0.5 높이의 평평한 선(w = b = 0)에서 시작해 점점 기울어지며 S자가 뚜렷해진다. 끝까지 학습하면 약 2시간에서 0.5를 지난다. 하루 2시간보다 많이 공부하는 학생은 합격 확률이 50%를 넘는다고 모델이 판단한다는 뜻이다."
+  },
+  {
+   "kind": "task",
+   "text": "학습률을 0.1, 1.0, 3.0으로 바꿔 각각 실행하고 손실 곡선과 200걸음 뒤 손실을 비교한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "학습률별 결과를 H4와 비교해 보자. 어떤 차이가 있나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "0.1은 200걸음 뒤에도 손실이 약 0.43으로 아직 내려가는 중이다. 1.0이면 약 0.36으로 거의 바닥(약 0.36)에 닿는다. 3.0은 대개 더 빨리 내려가지만 나누기에 따라 손실 곡선이 위아래로 출렁이기도 한다. H4보다 훨씬 큰 학습률(1~2)이 잘 맞는 이유는, 시그모이드를 거친 기울기 (p − y)·x가 크기 제한을 받아 한 걸음이 덜 커지기 때문이다. 그래도 너무 크면 여기서도 출렁인다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'정확도 보기'와 '혼동행렬 보기'를 붙여 실행한다. 혼동행렬에서 거짓 양성(실제 불합격인데 합격 예측)과 거짓 음성(실제 합격인데 불합격 예측)의 개수를 찾는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_confusion"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "결과 패널의 '판정 기준' 막대를 0.3, 0.5, 0.7로 옮겨 보며 혼동행렬을 비교하자. '합격 가능성이 있는 학생에게 보충 수업을 권하는' 데 쓴다면 어떤 기준이 좋을까?",
+   "minutes": 8,
+   "widget": "chart",
+   "check": null,
+   "answer": "기준 0.3: 합격 판정이 늘어 거짓 음성이 줄고(전체 80명 기준 3명) 거짓 양성이 는다(12명). 기준 0.7: 거짓 양성은 2명으로 줄지만 거짓 음성이 9명으로 는다. 정확도만 보면 0.5와 0.7이 비슷하다(약 86%). 보충 수업 추천처럼 '도움이 필요한 학생을 놓치지 않는 것'이 중요하면 불합격 쪽을 넓게 잡는 기준을 고른다. 이처럼 기준은 정확도가 아니라 어떤 실수가 더 해로운지로 정한다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H15-q1",
+   "text": "σ(0)의 값은?",
+   "choices": [
+    "0",
+    "0.5",
+    "1",
+    "e"
+   ],
+   "answer": 1,
+   "explain": "σ(0) = 1 / (1 + e⁰) = 1 / 2 = 0.5.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H15-q2",
+   "text": "학습된 모델이 w = 2, b = −4이다. 합격 확률이 0.5가 되는 공부 시간은?",
+   "choices": [
+    "0.5시간",
+    "2시간",
+    "4시간",
+    "8시간"
+   ],
+   "answer": 1,
+   "explain": "w·x + b = 0 → 2x − 4 = 0 → x = 2. 이 지점에서 σ(0) = 0.5다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H15-q3",
+   "text": "정답이 '합격(1)'인 학생에게 모델이 합격 확률을 0.01이라고 예측했다. 이 학생의 교차엔트로피 손실에 대해 옳은 것은?",
+   "choices": [
+    "0.01로 아주 작다",
+    "−log 0.01 ≈ 4.6으로 크다",
+    "0이다",
+    "확률이 낮으면 손실도 낮다"
+   ],
+   "answer": 1,
+   "explain": "정답이 1이면 손실은 −log p다. 확신하고(0.01) 틀렸으므로 벌점이 매우 크다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H15-q4",
+   "text": "판정 기준 확률을 0.5에서 0.3으로 낮추면 일반적으로 어떻게 되는가?",
+   "choices": [
+    "거짓 양성과 거짓 음성이 모두 준다",
+    "거짓 음성은 줄고 거짓 양성은 는다",
+    "거짓 양성은 줄고 거짓 음성은 는다",
+    "아무것도 바뀌지 않는다"
+   ],
+   "answer": 1,
+   "explain": "확률 0.3만 넘어도 합격이라고 하므로 합격 판정이 늘어난다. 진짜 합격자를 놓치는 일(거짓 음성)은 줄지만, 불합격자를 합격이라 하는 일(거짓 양성)은 는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H15-q5",
+   "text": "로지스틱 회귀가 '회귀'라는 이름인데도 분류 모델로 쓰이는 이유는?",
+   "choices": [
+    "사실 숫자를 예측하지 않기 때문에",
+    "직선 모델(회귀)의 출력을 시그모이드로 확률로 바꾼 뒤 기준값으로 판정하기 때문에",
+    "결정트리의 한 종류이기 때문에",
+    "학습률이 없기 때문에"
+   ],
+   "answer": 1,
+   "explain": "안쪽은 H4와 같은 직선 w·x + b이고, 그 값을 확률로 바꿔 '기준을 넘으면 1'로 분류한다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H15-c1",
+   "title": "30걸음 안에 손실 0.40",
+   "text": "합격 확률 모델의 손실을 30걸음 안에 0.40 아래로 내려 보자.",
+   "goals": [
     {
-      "pattern": "손실을 평균제곱오차로 둠",
-      "message": "확률을 예측할 때는 교차엔트로피를 써요. 학습 설정의 손실을 바꿔 보세요."
+     "metric": "stepsToLoss",
+     "op": "<=",
+     "value": 30,
+     "threshold": 0.4
     },
     {
-      "pattern": "직선 예측 모델로 합격/불합격을 예측함",
-      "message": "직선 모델은 1보다 크거나 0보다 작은 값도 내요. '확률 예측 모델'로 바꿔 0~1 사이 확률로 말하게 해 보세요."
-    },
-    {
-      "pattern": "정확도만 보고 기준을 정함",
-      "message": "정확도가 같아도 틀리는 종류가 달라요. 혼동행렬에서 거짓 양성과 거짓 음성을 따로 보세요."
+     "metric": "diverged",
+     "op": "<=",
+     "value": 0
     }
-  ],
-  "glossary": [
-    "logistic_regression",
-    "sigmoid",
-    "probability_output",
-    "binary_cross_entropy",
-    "decision_threshold",
-    "confusion_matrix",
-    "precision_recall"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_logistic"
+    ]
+   },
+   "hint": "H4보다 훨씬 큰 학습률이 필요하다. 하지만 너무 크면 출렁인다.",
+   "basis": "80% 무작위 분할 30회에서 30걸음 안 달성 횟수: lr 0.5→0, 1→11, 2→26, 3→20, 5→17"
+  },
+  {
+   "id": "H15-c2",
+   "title": "확률로 85%",
+   "text": "테스트 정확도 85%를 넘겨 보자. 데이터가 겹치는 구간이 있어 100%는 불가능하다.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.85
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_logistic",
+     "data_split"
+    ]
+   },
+   "hint": "충분히 학습했는지 손실 곡선으로 확인하자.",
+   "basis": "전체 데이터 최적 모델의 정확도 0.863 (기준 0.5). 분할에 따라 0.75~0.94"
+  }
+ ],
+ "ethics": "학교가 이 모델로 '합격 확률 30% 미만' 학생을 골라 낸다면, 그 학생에게 '보충 수업을 더 주는 것'과 '심화 반에서 빼는 것'은 같은 예측을 쓰지만 결과가 아주 다르다. 같은 확률 예측도 어디에 쓰느냐에 따라 공정성이 어떻게 달라질까?",
+ "showCode": true,
+ "ethicsTeacherNote": "예측 자체보다 그 예측으로 내리는 결정(지원인가 배제인가)이 영향을 결정한다는 점, 판정 기준을 정하는 것은 기술적 선택이 아니라 가치 판단이라는 점, 예측을 받는 사람에게 설명하고 이의를 제기할 기회를 줘야 한다는 점을 다룬다.",
+ "solutionExpect": {
+  "loss": {
+   "max": 0.37
+  },
+  "w": {
+   "approx": 2.07,
+   "tol": 0.15
+  },
+  "b": {
+   "approx": -4.07,
+   "tol": 0.3
+  },
+  "testAccuracy": {
+   "min": 0.75
+  },
+  "reference": "qa/priority1-reference-values.json → H15_logistic_study_pass (전체 데이터 lr 1.0 200걸음 w 2.069, b −4.07, 손실 0.3585; 모범 답안은 80% 훈련 데이터라 조금 다를 수 있음)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "손실을 평균제곱오차로 둠",
+   "message": "확률을 예측할 때는 교차엔트로피를 써요. 학습 설정의 손실을 바꿔 보세요."
+  },
+  {
+   "pattern": "직선 예측 모델로 합격/불합격을 예측함",
+   "message": "직선 모델은 1보다 크거나 0보다 작은 값도 내요. '확률 예측 모델'로 바꿔 0~1 사이 확률로 말하게 해 보세요."
+  },
+  {
+   "pattern": "정확도만 보고 기준을 정함",
+   "message": "정확도가 같아도 틀리는 종류가 달라요. 혼동행렬에서 거짓 양성과 거짓 음성을 따로 보세요."
+  }
+ ],
+ "glossary": [
+  "logistic_regression",
+  "sigmoid",
+  "probability_output",
+  "binary_cross_entropy",
+  "decision_threshold",
+  "confusion_matrix",
+  "precision_recall"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "study_pass"
+   }
+  },
+  {
+   "type": "vis_scatter"
+  }
+ ]
 }

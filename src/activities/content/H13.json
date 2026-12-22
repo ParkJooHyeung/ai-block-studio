@@ -1,443 +1,495 @@
 {
-  "id": "H13",
-  "level": "high",
-  "unit": 1,
-  "tier": "advanced",
-  "title": "특징 스케일링",
-  "minutes": 50,
-  "summary": "이상값이 섞인 과일 데이터로 표준화와 최소-최대 정규화를 비교하고, 거리를 쓰는 KNN과 기준값을 쓰는 결정트리가 스케일에 어떻게 다르게 반응하는지 확인한 뒤, 두 특징을 곱한 새 특징으로 XOR 문제를 단순하게 만든다.",
-  "goals": [
-    "표준화와 최소-최대 정규화의 식을 쓰고 차이를 설명할 수 있다.",
-    "이상값이 최소-최대 정규화를 어떻게 망가뜨리는지 설명할 수 있다.",
-    "KNN은 스케일에 민감하고 결정트리는 둔감한 이유를 모델의 작동 방식으로 설명할 수 있다.",
-    "기존 특징을 조합해 새 특징을 만들면(특징 공학) 단순한 모델도 어려운 문제를 풀 수 있음을 보일 수 있다."
+ "id": "H13",
+ "level": "high",
+ "unit": 1,
+ "tier": "advanced",
+ "title": "특징 스케일링",
+ "minutes": 55,
+ "summary": "이상값이 섞인 과일 데이터로 표준화와 최소-최대 정규화를 비교하고, 거리를 쓰는 KNN과 기준값을 쓰는 결정트리가 스케일에 어떻게 다르게 반응하는지 확인한 뒤, 두 특징을 곱한 새 특징으로 XOR 문제를 단순하게 만든다.",
+ "goals": [
+  "표준화와 최소-최대 정규화의 식을 쓰고 차이를 설명할 수 있다.",
+  "이상값이 최소-최대 정규화를 어떻게 망가뜨리는지 설명할 수 있다.",
+  "KNN은 스케일에 민감하고 결정트리는 둔감한 이유를 모델의 작동 방식으로 설명할 수 있다.",
+  "기존 특징을 조합해 새 특징을 만들면(특징 공학) 단순한 모델도 어려운 문제를 풀 수 있음을 보일 수 있다."
+ ],
+ "concepts": [
+  "normalization",
+  "minmax_scaling",
+  "outlier",
+  "scale_invariance",
+  "feature_engineering",
+  "knn",
+  "decision_tree"
+ ],
+ "dataset": "fruit_outlier",
+ "engine": {
+  "type": "knn",
+  "config": {
+   "k": 5
+  }
+ },
+ "explanation": {
+  "title": "숫자의 크기를 맞추는 두 가지 방법",
+  "body": [
+   "H2에서 정규화(표준화)를 하면 KNN 정확도가 오르는 것을 봤다. 이번에는 '어떻게' 맞추는지를 비교한다. 표준화(standardization)는 평균을 빼고 표준편차로 나눠 평균 0, 표준편차 1로 만든다. 최소-최대 정규화(min-max scaling)는 가장 작은 값을 0, 가장 큰 값을 1로 놓고 그 사이를 비례로 줄인다.",
+   "실제 데이터에는 이상값(outlier)이 섞이곤 한다. 이 데이터에는 저울 단위를 잘못 눌러 3150g, 4120g처럼 기록된 과일이 있다. 최소-최대 정규화를 하면 최댓값이 4120이 되어, 진짜 과일들(60~450g)은 0~0.1 사이에 몰려 버린다. 무게 차이가 거의 사라지는 것이다. 표준화도 영향을 받지만 덜하다.",
+   "KNN과 k-평균은 거리를 쓰므로 특징의 크기에 민감하다. 반면 결정트리는 '무게 ≤ 165?'처럼 특징 하나를 기준값과 비교만 하므로, 특징 전체에 같은 비율을 곱하거나 더해도 나뉘는 방식이 같다. 그래서 트리는 정규화가 필요 없다(스케일 불변).",
+   "모델을 바꾸는 대신 특징을 바꿀 수도 있다. XOR 모양 데이터(x₁과 x₂의 부호가 같으면 0, 다르면 1)는 깊이 1의 트리로 x₁이나 x₂ 하나를 잘라서는 절반밖에 못 맞힌다. 하지만 새 특징 x₁×x₂를 만들면, 부호가 같을 때 양수·다를 때 음수가 되어 'x₁×x₂ ≤ 0?' 질문 하나로 풀린다. 이렇게 사람이 문제를 이해해 특징을 만드는 일을 특징 공학(feature engineering)이라고 한다.",
+   "식 읽기: 표준화는 값에서 평균을 빼고 표준편차로 나눈다. 최소-최대 정규화는 값에서 최솟값을 빼고 (최댓값 − 최솟값)으로 나눈다."
   ],
-  "concepts": [
-    "normalization",
-    "minmax_scaling",
-    "outlier",
-    "scale_invariance",
-    "feature_engineering",
-    "knn",
-    "decision_tree"
-  ],
-  "dataset": "fruit_outlier",
-  "engine": {
-    "type": "knn",
-    "config": {
-      "k": 5
-    }
+  "formula": "z = \\frac{x - \\mu}{\\sigma}, \\qquad x' = \\frac{x - x_{\\min}}{x_{\\max} - x_{\\min}}"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_generate",
+  "data_features",
+  "data_normalize",
+  "data_minmax",
+  "data_product",
+  "data_split",
+  "model_knn",
+  "model_tree",
+  "train_fit",
+  "eval_accuracy",
+  "eval_tree",
+  "vis_stats",
+  "vis_table",
+  "vis_scatter",
+  "vis_boundary",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
   },
-  "explanation": {
-    "title": "숫자의 크기를 맞추는 두 가지 방법",
-    "body": [
-      "H2에서 정규화(표준화)를 하면 KNN 정확도가 오르는 것을 봤다. 이번에는 '어떻게' 맞추는지를 비교한다. 표준화(standardization)는 평균을 빼고 표준편차로 나눠 평균 0, 표준편차 1로 만든다. 최소-최대 정규화(min-max scaling)는 가장 작은 값을 0, 가장 큰 값을 1로 놓고 그 사이를 비례로 줄인다.",
-      "실제 데이터에는 이상값(outlier)이 섞이곤 한다. 이 데이터에는 저울 단위를 잘못 눌러 3150g, 4120g처럼 기록된 과일이 있다. 최소-최대 정규화를 하면 최댓값이 4120이 되어, 진짜 과일들(60~450g)은 0~0.1 사이에 몰려 버린다. 무게 차이가 거의 사라지는 것이다. 표준화도 영향을 받지만 덜하다.",
-      "KNN과 k-평균은 거리를 쓰므로 특징의 크기에 민감하다. 반면 결정트리는 '무게 ≤ 165?'처럼 특징 하나를 기준값과 비교만 하므로, 특징 전체에 같은 비율을 곱하거나 더해도 나뉘는 방식이 같다. 그래서 트리는 정규화가 필요 없다(스케일 불변).",
-      "모델을 바꾸는 대신 특징을 바꿀 수도 있다. XOR 모양 데이터(x₁과 x₂의 부호가 같으면 0, 다르면 1)는 깊이 1의 트리로 x₁이나 x₂ 하나를 잘라서는 절반밖에 못 맞힌다. 하지만 새 특징 x₁×x₂를 만들면, 부호가 같을 때 양수·다를 때 음수가 되어 'x₁×x₂ ≤ 0?' 질문 하나로 풀린다. 이렇게 사람이 문제를 이해해 특징을 만드는 일을 특징 공학(feature engineering)이라고 한다.",
-      "식 읽기: 표준화는 값에서 평균을 빼고 표준편차로 나눈다. 최소-최대 정규화는 값에서 최솟값을 빼고 (최댓값 − 최솟값)으로 나눈다."
-    ],
-    "formula": "z = \\frac{x - \\mu}{\\sigma}, \\qquad x' = \\frac{x - x_{\\min}}{x_{\\max} - x_{\\min}}"
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_outlier"
+   }
   },
-  "toolbox": [
-    "data_sample",
-    "data_generate",
-    "data_features",
-    "data_normalize",
-    "data_minmax",
-    "data_product",
-    "data_split",
-    "model_knn",
-    "model_tree",
-    "train_fit",
-    "eval_accuracy",
-    "eval_tree",
-    "vis_stats",
-    "vis_table",
-    "vis_scatter",
-    "vis_boundary",
-    "vis_say"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "fruit_outlier"
-      }
-    },
-    {
-      "type": "data_features",
-      "fields": {
-        "F1": "무게(g)",
-        "F2": "당도(Brix)"
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "model_knn",
-      "fields": {
-        "K": 5
-      }
-    },
-    {
-      "type": "train_fit"
-    },
-    {
-      "type": "eval_accuracy"
-    },
-    {
-      "type": "vis_scatter"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_generate",
-      "fields": {
-        "KIND": "xor",
-        "N": 300,
-        "NOISE": 0.05
-      }
-    },
-    {
-      "type": "data_product",
-      "fields": {
-        "F1": "x1",
-        "F2": "x2"
-      }
-    },
-    {
-      "type": "data_features",
-      "fields": {
-        "F1": "x1×x2",
-        "F2": ""
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "model_tree",
-      "fields": {
-        "DEPTH": 1
-      }
-    },
-    {
-      "type": "train_fit"
-    },
-    {
-      "type": "eval_tree"
-    },
-    {
-      "type": "eval_accuracy"
-    }
-  ],
-  "solutionParts": {
-    "A_scaling": [
-      {
-        "type": "flow_start"
-      },
-      {
-        "type": "data_sample",
-        "fields": {
-          "NAME": "fruit_outlier"
-        }
-      },
-      {
-        "type": "data_features",
-        "fields": {
-          "F1": "무게(g)",
-          "F2": "당도(Brix)"
-        }
-      },
-      {
-        "type": "vis_stats"
-      },
-      {
-        "type": "data_normalize"
-      },
-      {
-        "type": "vis_stats"
-      },
-      {
-        "type": "data_split",
-        "fields": {
-          "RATIO": 80,
-          "AS": "test"
-        }
-      },
-      {
-        "type": "model_knn",
-        "fields": {
-          "K": 5
-        }
-      },
-      {
-        "type": "train_fit"
-      },
-      {
-        "type": "eval_accuracy"
-      },
-      {
-        "type": "vis_scatter"
-      }
-    ],
-    "B_feature": "solution 과 같음"
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "무게(g)",
+    "F2": "당도(Brix)"
+   }
   },
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "몸무게를 kg으로 적다가 한 명만 g으로 적었다(65가 아니라 65000). 이 실수 하나가 '가장 무거운 사람과 가장 가벼운 사람 사이를 0~1로 줄이기'에 어떤 영향을 줄까?",
-      "minutes": 4,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "시작 블록을 실행하고 데이터 표와 산점도에서 이상한 점 3개를 찾는다. KNN(정규화 없음)의 테스트 정확도를 적는다.",
-      "minutes": 4,
-      "widget": "data",
-      "check": {
-        "type": "ran"
-      },
-      "answer": "무게가 2780g, 3150g, 4120g인 과일 3개가 오른쪽 멀리 떨어져 있다. 정규화 없는 KNN 정확도는 약 80%다."
-    },
-    {
-      "kind": "task",
-      "text": "'특징 고르기' 다음에 '특징 크기 맞추기 (정규화)'를 넣어 실행하고, 그 블록을 '0~1로 맞추기 (최소-최대)'로 바꿔 다시 실행한다. 정규화 블록 앞뒤에 '특징 범위 보기'를 하나씩 두면 바뀌기 전후의 범위가 두 줄로 비교된다. 두 경우의 정확도와 범위를 비교한다.",
-      "minutes": 6,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "data_minmax"
-      },
-      "hint": "두 블록을 동시에 넣지 말고 하나씩 바꿔 끼운다."
-    },
-    {
-      "kind": "observe",
-      "text": "최소-최대 정규화 뒤 무게 축에서 보통 과일들은 0~1 중 어디에 모여 있는가? 왜 표준화보다 정확도가 낮을까? 이상값을 어떻게 처리하면 좋을까?",
-      "minutes": 6,
-      "widget": "chart",
-      "check": null,
-      "answer": "보통 과일의 무게가 0~0.1 근처에 몰려 무게 차이가 거의 사라진다. 그래서 거리 계산에서 무게가 제 역할을 못 해 표준화(약 88%)보다 낮다(약 86%). 이상값이 없는 원래 과일 데이터에서는 두 방법이 거의 같다(약 93%). 잘못 잰 값은 확인해서 고치거나 빼는 것이 먼저다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "모델을 '결정트리 (깊이 3)'으로 바꾸고, 정규화 없음 / 표준화 / 최소-최대 세 경우를 각각 실행해 정확도를 적는다.",
-      "minutes": 6,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 3
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "결정트리의 정확도는 정규화 방법에 따라 달라졌는가? KNN과 다른 이유는 무엇인가?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "세 경우 모두 약 91%로 거의 같다. 트리는 특징 하나씩 기준값과 크기만 비교하므로, 값을 늘리거나 줄여도 순서가 바뀌지 않아 같은 곳에서 나뉜다. KNN은 거리를 계산하므로 특징의 크기가 결과를 바꾼다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "새 작업대에서 '예제 데이터 만들기 [xor]'로 점 300개를 만들고, x1·x2 두 특징으로 '결정트리 (깊이 1)'을 학습한다. 정확도를 확인한 뒤 '특징 만들기 [x1] × [x2]'를 넣고 특징을 'x1×x2' 하나만 골라 다시 실행한다.",
-      "minutes": 7,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "data_product"
-      },
-      "hint": "곱한 특징은 이름이 'x1×x2'로 표 끝에 새 열로 생긴다."
-    },
-    {
-      "kind": "observe",
-      "text": "곱하기 전과 후 정확도는? 트리 그림의 질문은 무엇인가? x1×x2라는 특징을 떠올리려면 데이터의 어떤 점을 알아차려야 하나?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "곱하기 전에는 약 50%(찍기 수준), 곱한 뒤에는 약 98%다. 트리의 질문은 'x1×x2 ≤ 0 근처?' 하나다. 정답이 x1과 x2의 부호가 같은지 다른지로 정해진다는 것을 알아차리면, 부호가 같을 때 양수가 되는 곱을 떠올릴 수 있다.",
-      "reflection": true
-    },
-    {
-      "kind": "quiz",
-      "id": "H13-q1",
-      "text": "무게 값이 100, 200, 400일 때 최소-최대 정규화를 하면 200은 얼마가 되는가?",
-      "choices": [
-        "0.25",
-        "0.33",
-        "0.5",
-        "0.67"
-      ],
-      "answer": 1,
-      "explain": "(200 − 100) / (400 − 100) = 100/300 ≈ 0.33.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H13-q2",
-      "text": "이상값 하나(최댓값이 10배)가 섞였을 때 최소-최대 정규화의 문제는?",
-      "choices": [
-        "모든 값이 음수가 된다",
-        "나머지 값들이 0 근처의 좁은 범위로 몰린다",
-        "평균이 0이 된다",
-        "아무 문제 없다"
-      ],
-      "answer": 1,
-      "explain": "분모(최댓값 − 최솟값)가 이상값 때문에 매우 커져서 보통 값들의 차이가 아주 작아진다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H13-q3",
-      "text": "다음 중 정규화를 해도 결과가 거의 바뀌지 않는 모델은?",
-      "choices": [
-        "KNN",
-        "k-평균",
-        "결정트리",
-        "모두 크게 바뀐다"
-      ],
-      "answer": 2,
-      "explain": "결정트리는 특징 하나씩 기준값과 비교하므로 값의 순서만 같으면 같은 분할을 만든다. KNN과 k-평균은 거리를 써서 민감하다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H13-q4",
-      "text": "점 (0.5, −0.4)의 새 특징 x₁×x₂ 값과, 깊이 1 트리 'x₁×x₂ ≤ 0이면 1(주황)'의 예측은?",
-      "choices": [
-        "0.2, 파랑",
-        "−0.2, 주황",
-        "0.1, 주황",
-        "−0.9, 파랑"
-      ],
-      "answer": 1,
-      "explain": "0.5 × (−0.4) = −0.2 ≤ 0 이므로 주황(부호가 서로 다름)으로 예측한다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H13-q5",
-      "text": "'특징 공학'에 대한 설명으로 알맞은 것은?",
-      "choices": [
-        "모델의 층을 늘리는 것",
-        "데이터에 대한 이해로 기존 특징을 조합·변형해 새 특징을 만드는 것",
-        "데이터를 훈련용과 테스트용으로 나누는 것",
-        "학습률을 정하는 것"
-      ],
-      "answer": 1,
-      "explain": "좋은 특징을 만들면 단순한 모델로도 어려운 문제를 풀 수 있다. 딥러닝은 이런 특징을 층이 스스로 만들게 한 방법이라고 볼 수 있다(H6).",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "H13-c1",
-      "title": "질문 하나로 XOR",
-      "text": "XOR 데이터를 깊이 1 결정트리로 95% 넘게 맞혀 보자. 블록은 7개 이하.",
-      "goals": [
-        {
-          "metric": "testAccuracy",
-          "op": ">=",
-          "value": 0.95
-        },
-        {
-          "metric": "blocks",
-          "op": "<=",
-          "value": 7
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "data_product",
-          "model_tree"
-        ]
-      },
-      "hint": "x1과 x2의 부호가 같은지 다른지를 숫자 하나로 나타내 보자.",
-      "basis": "x1×x2 특징, 깊이 1: 평균 0.982"
-    },
-    {
-      "id": "H13-c2",
-      "title": "이상값을 이겨라",
-      "text": "이상값이 섞인 과일 데이터로 KNN 테스트 정확도 88%를 넘겨 보자.",
-      "goals": [
-        {
-          "metric": "testAccuracy",
-          "op": ">=",
-          "value": 0.88
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "model_knn"
-        ]
-      },
-      "hint": "어떤 정규화가 이상값에 덜 흔들릴까? 다른 특징을 써 보는 것도 방법이다.",
-      "basis": "fruit_outlier 무게·당도 K=5: 없음 0.805, 표준화 0.882, 최소-최대 0.865 (30회 평균). 당도·지름을 쓰면 무게 이상값을 피함(fruit 기준 0.92)"
-    }
-  ],
-  "ethics": "데이터의 이상값을 '틀린 값'이라며 지우는 것은 언제 괜찮고 언제 위험할까? 예를 들어 병원 데이터에서 아주 드문 증상을 가진 환자의 기록을 이상값으로 지운다면?",
-  "showCode": true,
-  "ethicsTeacherNote": "측정 오류(단위 실수)는 고치거나 지워도 되지만, 드물지만 진짜인 사례를 지우면 소수 집단이 모델에서 사라져 그들에게 더 자주 틀리는 모델이 된다는 점을 다룬다. 이상값을 처리할 때는 이유를 확인하고 기록해야 한다.",
-  "solutionExpect": {
-    "partA": {
-      "knn_none": 0.805,
-      "knn_standard": 0.882,
-      "knn_minmax": 0.865,
-      "tree3_any": 0.91,
-      "tolerance": 0.06
-    },
-    "partB": {
-      "tree1_x1x2": 0.49,
-      "tree1_product": {
-        "min": 0.93
-      }
-    },
-    "reference": "qa/priority1-reference-values.json → H13_scaling, H13_feature_product_xor (30회·20회 분할 평균)"
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
   },
-  "commonMistakes": [
-    {
-      "pattern": "표준화와 최소-최대를 동시에 넣음",
-      "message": "두 정규화를 연달아 하면 비교가 안 돼요. 한 번에 하나씩 바꿔 끼워 보세요."
-    },
-    {
-      "pattern": "곱한 특징을 고르지 않음",
-      "message": "'특징 만들기'는 새 열을 더할 뿐이에요. '특징 고르기'에서 'x1×x2'를 골라야 모델이 그 특징을 써요."
-    },
-    {
-      "pattern": "트리에도 정규화가 필요하다고 생각함",
-      "message": "트리 정확도가 정규화와 관계없이 같은지 직접 확인해 보세요."
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_scatter"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "xor",
+    "N": 300,
+    "NOISE": 0.05
+   }
+  },
+  {
+   "type": "data_product",
+   "fields": {
+    "F1": "x1",
+    "F2": "x2"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "x1×x2",
+    "F2": ""
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_tree"
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ],
+ "solutionParts": {
+  "A_scaling": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_sample",
+    "fields": {
+     "NAME": "fruit_outlier"
     }
+   },
+   {
+    "type": "data_features",
+    "fields": {
+     "F1": "무게(g)",
+     "F2": "당도(Brix)"
+    }
+   },
+   {
+    "type": "vis_stats"
+   },
+   {
+    "type": "data_normalize"
+   },
+   {
+    "type": "vis_stats"
+   },
+   {
+    "type": "data_split",
+    "fields": {
+     "RATIO": 80,
+     "AS": "test"
+    }
+   },
+   {
+    "type": "model_knn",
+    "fields": {
+     "K": 5
+    }
+   },
+   {
+    "type": "train_fit"
+   },
+   {
+    "type": "eval_accuracy"
+   },
+   {
+    "type": "vis_scatter"
+   }
   ],
-  "glossary": [
-    "normalization",
-    "minmax_scaling",
-    "outlier",
-    "scale_invariance",
-    "feature_engineering",
-    "knn",
-    "decision_tree"
-  ]
+  "B_feature": "solution 과 같음"
+ },
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "몸무게를 kg으로 적다가 한 명만 g으로 적었다(65가 아니라 65000). 이 실수 하나가 '가장 무거운 사람과 가장 가벼운 사람 사이를 0~1로 줄이기'에 어떤 영향을 줄까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [과일(이상값 포함)]' → '특징 [무게(g)], [당도(Brix)] 고르기' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '이웃 찾기 모델 K = [5]' → '학습하기' → '정확도 보기' → '산점도 그리기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_scatter"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행하고 데이터 표와 산점도에서 이상한 점 3개를 찾는다. KNN(정규화 없음)의 테스트 정확도를 적는다.",
+   "minutes": 4,
+   "widget": "data",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "무게가 2780g, 3150g, 4120g인 과일 3개가 오른쪽 멀리 떨어져 있다. 정규화 없는 KNN 정확도는 약 80%다."
+  },
+  {
+   "kind": "task",
+   "text": "'특징 고르기' 다음에 '특징 크기 맞추기 (정규화)'를 넣어 실행하고, 그 블록을 '0~1로 맞추기 (최소-최대)'로 바꿔 다시 실행한다. 정규화 블록 앞뒤에 '특징 범위 보기'를 하나씩 두면 바뀌기 전후의 범위가 두 줄로 비교된다. 두 경우의 정확도와 범위를 비교한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "data_minmax"
+   },
+   "hint": "두 블록을 동시에 넣지 말고 하나씩 바꿔 끼운다."
+  },
+  {
+   "kind": "observe",
+   "text": "최소-최대 정규화 뒤 무게 축에서 보통 과일들은 0~1 중 어디에 모여 있는가? 왜 표준화보다 정확도가 낮을까? 이상값을 어떻게 처리하면 좋을까?",
+   "minutes": 6,
+   "widget": "chart",
+   "check": null,
+   "answer": "보통 과일의 무게가 0~0.1 근처에 몰려 무게 차이가 거의 사라진다. 그래서 거리 계산에서 무게가 제 역할을 못 해 표준화(약 88%)보다 낮다(약 86%). 이상값이 없는 원래 과일 데이터에서는 두 방법이 거의 같다(약 93%). 잘못 잰 값은 확인해서 고치거나 빼는 것이 먼저다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "모델을 '결정트리 (깊이 3)'으로 바꾸고, 정규화 없음 / 표준화 / 최소-최대 세 경우를 각각 실행해 정확도를 적는다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "결정트리의 정확도는 정규화 방법에 따라 달라졌는가? KNN과 다른 이유는 무엇인가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "세 경우 모두 약 91%로 거의 같다. 트리는 특징 하나씩 기준값과 크기만 비교하므로, 값을 늘리거나 줄여도 순서가 바뀌지 않아 같은 곳에서 나뉜다. KNN은 거리를 계산하므로 특징의 크기가 결과를 바꾼다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "새 작업대에서 '예제 데이터 만들기 [xor]'로 점 300개를 만들고, x1·x2 두 특징으로 '결정트리 (깊이 1)'을 학습한다. 정확도를 확인한 뒤 '특징 만들기 [x1] × [x2]'를 넣고 특징을 'x1×x2' 하나만 골라 다시 실행한다.",
+   "minutes": 7,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "data_product"
+   },
+   "hint": "곱한 특징은 이름이 'x1×x2'로 표 끝에 새 열로 생긴다."
+  },
+  {
+   "kind": "observe",
+   "text": "곱하기 전과 후 정확도는? 트리 그림의 질문은 무엇인가? x1×x2라는 특징을 떠올리려면 데이터의 어떤 점을 알아차려야 하나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "곱하기 전에는 약 50%(찍기 수준), 곱한 뒤에는 약 98%다. 트리의 질문은 'x1×x2 ≤ 0 근처?' 하나다. 정답이 x1과 x2의 부호가 같은지 다른지로 정해진다는 것을 알아차리면, 부호가 같을 때 양수가 되는 곱을 떠올릴 수 있다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H13-q1",
+   "text": "무게 값이 100, 200, 400일 때 최소-최대 정규화를 하면 200은 얼마가 되는가?",
+   "choices": [
+    "0.25",
+    "0.33",
+    "0.5",
+    "0.67"
+   ],
+   "answer": 1,
+   "explain": "(200 − 100) / (400 − 100) = 100/300 ≈ 0.33.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H13-q2",
+   "text": "이상값 하나(최댓값이 10배)가 섞였을 때 최소-최대 정규화의 문제는?",
+   "choices": [
+    "모든 값이 음수가 된다",
+    "나머지 값들이 0 근처의 좁은 범위로 몰린다",
+    "평균이 0이 된다",
+    "아무 문제 없다"
+   ],
+   "answer": 1,
+   "explain": "분모(최댓값 − 최솟값)가 이상값 때문에 매우 커져서 보통 값들의 차이가 아주 작아진다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H13-q3",
+   "text": "다음 중 정규화를 해도 결과가 거의 바뀌지 않는 모델은?",
+   "choices": [
+    "KNN",
+    "k-평균",
+    "결정트리",
+    "모두 크게 바뀐다"
+   ],
+   "answer": 2,
+   "explain": "결정트리는 특징 하나씩 기준값과 비교하므로 값의 순서만 같으면 같은 분할을 만든다. KNN과 k-평균은 거리를 써서 민감하다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H13-q4",
+   "text": "점 (0.5, −0.4)의 새 특징 x₁×x₂ 값과, 깊이 1 트리 'x₁×x₂ ≤ 0이면 1(주황)'의 예측은?",
+   "choices": [
+    "0.2, 파랑",
+    "−0.2, 주황",
+    "0.1, 주황",
+    "−0.9, 파랑"
+   ],
+   "answer": 1,
+   "explain": "0.5 × (−0.4) = −0.2 ≤ 0 이므로 주황(부호가 서로 다름)으로 예측한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H13-q5",
+   "text": "'특징 공학'에 대한 설명으로 알맞은 것은?",
+   "choices": [
+    "모델의 층을 늘리는 것",
+    "데이터에 대한 이해로 기존 특징을 조합·변형해 새 특징을 만드는 것",
+    "데이터를 훈련용과 테스트용으로 나누는 것",
+    "학습률을 정하는 것"
+   ],
+   "answer": 1,
+   "explain": "좋은 특징을 만들면 단순한 모델로도 어려운 문제를 풀 수 있다. 딥러닝은 이런 특징을 층이 스스로 만들게 한 방법이라고 볼 수 있다(H6).",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H13-c1",
+   "title": "질문 하나로 XOR",
+   "text": "XOR 데이터를 깊이 1 결정트리로 95% 넘게 맞혀 보자. 블록은 7개 이하.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    },
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 7
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_product",
+     "model_tree"
+    ]
+   },
+   "hint": "x1과 x2의 부호가 같은지 다른지를 숫자 하나로 나타내 보자.",
+   "basis": "x1×x2 특징, 깊이 1: 평균 0.982"
+  },
+  {
+   "id": "H13-c2",
+   "title": "이상값을 이겨라",
+   "text": "이상값이 섞인 과일 데이터로 KNN 테스트 정확도 88%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.88
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_knn"
+    ]
+   },
+   "hint": "어떤 정규화가 이상값에 덜 흔들릴까? 다른 특징을 써 보는 것도 방법이다.",
+   "basis": "fruit_outlier 무게·당도 K=5: 없음 0.805, 표준화 0.882, 최소-최대 0.865 (30회 평균). 당도·지름을 쓰면 무게 이상값을 피함(fruit 기준 0.92)"
+  }
+ ],
+ "ethics": "데이터의 이상값을 '틀린 값'이라며 지우는 것은 언제 괜찮고 언제 위험할까? 예를 들어 병원 데이터에서 아주 드문 증상을 가진 환자의 기록을 이상값으로 지운다면?",
+ "showCode": true,
+ "ethicsTeacherNote": "측정 오류(단위 실수)는 고치거나 지워도 되지만, 드물지만 진짜인 사례를 지우면 소수 집단이 모델에서 사라져 그들에게 더 자주 틀리는 모델이 된다는 점을 다룬다. 이상값을 처리할 때는 이유를 확인하고 기록해야 한다.",
+ "solutionExpect": {
+  "partA": {
+   "knn_none": 0.805,
+   "knn_standard": 0.882,
+   "knn_minmax": 0.865,
+   "tree3_any": 0.91,
+   "tolerance": 0.06
+  },
+  "partB": {
+   "tree1_x1x2": 0.49,
+   "tree1_product": {
+    "min": 0.93
+   }
+  },
+  "reference": "qa/priority1-reference-values.json → H13_scaling, H13_feature_product_xor (30회·20회 분할 평균)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "표준화와 최소-최대를 동시에 넣음",
+   "message": "두 정규화를 연달아 하면 비교가 안 돼요. 한 번에 하나씩 바꿔 끼워 보세요."
+  },
+  {
+   "pattern": "곱한 특징을 고르지 않음",
+   "message": "'특징 만들기'는 새 열을 더할 뿐이에요. '특징 고르기'에서 'x1×x2'를 골라야 모델이 그 특징을 써요."
+  },
+  {
+   "pattern": "트리에도 정규화가 필요하다고 생각함",
+   "message": "트리 정확도가 정규화와 관계없이 같은지 직접 확인해 보세요."
+  }
+ ],
+ "glossary": [
+  "normalization",
+  "minmax_scaling",
+  "outlier",
+  "scale_invariance",
+  "feature_engineering",
+  "knn",
+  "decision_tree"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_outlier"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "무게(g)",
+    "F2": "당도(Brix)"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_scatter"
+  }
+ ]
 }

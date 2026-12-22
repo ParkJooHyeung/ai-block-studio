@@ -1,378 +1,425 @@
 {
-  "id": "T10",
-  "level": "high",
-  "unit": 3,
-  "tier": "advanced",
-  "track": "history",
-  "branch": "language",
-  "model": "LSTM",
-  "year": 1997,
-  "prerequisites": [
-    "H5",
-    "H6"
+ "id": "T10",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "branch": "language",
+ "model": "LSTM",
+ "year": 1997,
+ "prerequisites": [
+  "H5",
+  "H6"
+ ],
+ "history": {
+  "before": "RNN은 기울기가 시간을 거슬러 올라가며 계속 곱해져 금방 사라진다. 그래서 수십 글자 앞의 내용을 기억해야 하는 문제를 배우지 못했다.",
+  "idea": "곱셈 대신 덧셈으로 이어지는 기억 칸(셀 상태)을 두고, 게이트 세 개가 무엇을 쓰고(입력), 지우고(망각), 꺼내 볼지(출력)를 정한다.",
+  "after": "LSTM은 2010년대 음성 인식, 기계 번역, 휴대폰 자판 추천 등에 널리 쓰였다. 2017년 이후 트랜스포머가 긴 문장에서 더 잘하게 되었지만, 게이트 아이디어는 GRU 등으로 이어졌다.",
+  "people": "제프 호흐라이터(Sepp Hochreiter), 위르겐 슈미트후버(Jürgen Schmidhuber), 1997"
+ },
+ "title": "LSTM: 오래 기억하는 게이트",
+ "minutes": 55,
+ "summary": "'첫 글자 기억하기' 과제로 거리(글자 수)를 늘려 가며 RNN과 LSTM을 같은 조건에서 비교한다. 거리별 정확도 그래프로 RNN이 먼 앞 내용을 잊는 것을 보고, 게이트 값을 열어 LSTM이 무엇을 붙잡아 두는지 확인한다.",
+ "goals": [
+  "RNN이 먼 앞 내용을 잊는 이유를 기울기가 시간을 거슬러 곱해지는 것으로 설명할 수 있다.",
+  "LSTM의 셀 상태와 입력·망각·출력 게이트가 각각 무엇을 하는지 설명할 수 있다.",
+  "거리별 정확도 그래프로 두 모델의 기억 거리를 비교할 수 있다.",
+  "LSTM에도 한계가 있음을 실험으로 확인하고, 이후 모델(어텐션, 트랜스포머)이 나온 이유와 연결할 수 있다."
+ ],
+ "concepts": [
+  "lstm",
+  "cell_state",
+  "gates",
+  "vanishing_gradient",
+  "long_term_dependency",
+  "rnn",
+  "bptt"
+ ],
+ "dataset": "generate:first",
+ "engine": {
+  "type": "seq",
+  "config": {
+   "hidden": 16,
+   "optimizer": "adam",
+   "learningRate": 0.01,
+   "gradClip": 5,
+   "forgetBiasInit": 1
+  }
+ },
+ "explanation": {
+  "title": "덧셈으로 이어지는 기억 칸",
+  "body": [
+   "'첫 글자 기억하기' 과제는 '가' 같은 첫 글자 뒤에 무작위 글자가 여러 개 이어진 문자열을 끝까지 읽은 뒤, 맨 처음 글자를 맞히는 것이다. 중간 글자에도 '가·나·다·라'가 섞여 있어서 '처음' 것을 정확히 기억해야 한다. 길이가 50이면 49글자 동안 기억을 지켜야 한다.",
+   "RNN은 은닉 상태를 매 글자마다 tanh(W·h + …)로 통째로 다시 쓴다. 학습할 때 기울기는 시간을 거슬러 올라가며 이 계산을 한 번씩 거치는데, 매번 1보다 작은 수가 곱해지므로 50걸음 앞에는 거의 도착하지 않는다. (길이 20 정도는 RNN도 버틴다.) 그래서 첫 글자와 정답의 관계를 배우기 어렵다.",
+   "LSTM(long short-term memory)은 은닉 상태 옆에 셀 상태(cell state) c라는 기억 칸을 따로 둔다. 셀 상태는 매 글자 '지울 만큼 지우고(망각 게이트 f) 새로 쓸 만큼 더한다(입력 게이트 i)'. 곱하고 다시 쓰는 대신 덧셈으로 이어지므로, 망각 게이트가 1에 가까우면 기억과 기울기가 오래 그대로 전달된다.",
+   "출력 게이트 o는 셀 상태 중 지금 은닉 상태로 꺼내 볼 부분을 고른다. 게이트 세 개는 모두 0~1 사이 값(시그모이드)이라 '얼마나 열지'를 뜻하며, 그 값도 학습으로 정해진다.",
+   "LSTM도 무한히 기억하지는 못한다. 거리가 아주 멀면 학습이 오래 걸리거나 실패한다. 이 한계를 넘으려고 '필요한 위치를 직접 찾아보는' 어텐션(2014)과, 순환 없이 어텐션만 쓰는 트랜스포머(2017)가 나왔다.",
+   "식 읽기: 새 셀 상태는 망각 게이트 f만큼 남긴 예전 셀 상태에, 입력 게이트 i만큼 걸러 낸 새 내용 g를 더한 값이다. 은닉 상태는 출력 게이트 o만큼 셀 상태를 꺼낸 값이다."
   ],
-  "history": {
-    "before": "RNN은 기울기가 시간을 거슬러 올라가며 계속 곱해져 금방 사라진다. 그래서 수십 글자 앞의 내용을 기억해야 하는 문제를 배우지 못했다.",
-    "idea": "곱셈 대신 덧셈으로 이어지는 기억 칸(셀 상태)을 두고, 게이트 세 개가 무엇을 쓰고(입력), 지우고(망각), 꺼내 볼지(출력)를 정한다.",
-    "after": "LSTM은 2010년대 음성 인식, 기계 번역, 휴대폰 자판 추천 등에 널리 쓰였다. 2017년 이후 트랜스포머가 긴 문장에서 더 잘하게 되었지만, 게이트 아이디어는 GRU 등으로 이어졌다.",
-    "people": "제프 호흐라이터(Sepp Hochreiter), 위르겐 슈미트후버(Jürgen Schmidhuber), 1997"
+  "formula": "c_t = f_t \\odot c_{t-1} + i_t \\odot g_t, \\qquad h_t = o_t \\odot \\tanh(c_t)"
+ },
+ "toolbox": [
+  "data_seq_task",
+  "data_split",
+  "model_seq",
+  "train_epochs",
+  "eval_accuracy",
+  "eval_by_length",
+  "vis_gates",
+  "vis_hidden",
+  "vis_loss_curve",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
   },
-  "title": "LSTM: 오래 기억하는 게이트",
-  "minutes": 50,
-  "summary": "'첫 글자 기억하기' 과제로 거리(글자 수)를 늘려 가며 RNN과 LSTM을 같은 조건에서 비교한다. 거리별 정확도 그래프로 RNN이 먼 앞 내용을 잊는 것을 보고, 게이트 값을 열어 LSTM이 무엇을 붙잡아 두는지 확인한다.",
-  "goals": [
-    "RNN이 먼 앞 내용을 잊는 이유를 기울기가 시간을 거슬러 곱해지는 것으로 설명할 수 있다.",
-    "LSTM의 셀 상태와 입력·망각·출력 게이트가 각각 무엇을 하는지 설명할 수 있다.",
-    "거리별 정확도 그래프로 두 모델의 기억 거리를 비교할 수 있다.",
-    "LSTM에도 한계가 있음을 실험으로 확인하고, 이후 모델(어텐션, 트랜스포머)이 나온 이유와 연결할 수 있다."
-  ],
-  "concepts": [
-    "lstm",
-    "cell_state",
-    "gates",
-    "vanishing_gradient",
-    "long_term_dependency",
-    "rnn",
-    "bptt"
-  ],
-  "dataset": "generate:first",
-  "engine": {
-    "type": "seq",
-    "config": {
-      "hidden": 16,
-      "optimizer": "adam",
-      "learningRate": 0.01,
-      "gradClip": 5,
-      "forgetBiasInit": 1
-    }
+  {
+   "type": "data_seq_task",
+   "fields": {
+    "KIND": "first",
+    "LEN": 5
+   }
   },
-  "explanation": {
-    "title": "덧셈으로 이어지는 기억 칸",
-    "body": [
-      "'첫 글자 기억하기' 과제는 '가' 같은 첫 글자 뒤에 무작위 글자가 여러 개 이어진 문자열을 끝까지 읽은 뒤, 맨 처음 글자를 맞히는 것이다. 중간 글자에도 '가·나·다·라'가 섞여 있어서 '처음' 것을 정확히 기억해야 한다. 길이가 50이면 49글자 동안 기억을 지켜야 한다.",
-      "RNN은 은닉 상태를 매 글자마다 tanh(W·h + …)로 통째로 다시 쓴다. 학습할 때 기울기는 시간을 거슬러 올라가며 이 계산을 한 번씩 거치는데, 매번 1보다 작은 수가 곱해지므로 50걸음 앞에는 거의 도착하지 않는다. (길이 20 정도는 RNN도 버틴다.) 그래서 첫 글자와 정답의 관계를 배우기 어렵다.",
-      "LSTM(long short-term memory)은 은닉 상태 옆에 셀 상태(cell state) c라는 기억 칸을 따로 둔다. 셀 상태는 매 글자 '지울 만큼 지우고(망각 게이트 f) 새로 쓸 만큼 더한다(입력 게이트 i)'. 곱하고 다시 쓰는 대신 덧셈으로 이어지므로, 망각 게이트가 1에 가까우면 기억과 기울기가 오래 그대로 전달된다.",
-      "출력 게이트 o는 셀 상태 중 지금 은닉 상태로 꺼내 볼 부분을 고른다. 게이트 세 개는 모두 0~1 사이 값(시그모이드)이라 '얼마나 열지'를 뜻하며, 그 값도 학습으로 정해진다.",
-      "LSTM도 무한히 기억하지는 못한다. 거리가 아주 멀면 학습이 오래 걸리거나 실패한다. 이 한계를 넘으려고 '필요한 위치를 직접 찾아보는' 어텐션(2014)과, 순환 없이 어텐션만 쓰는 트랜스포머(2017)가 나왔다.",
-      "식 읽기: 새 셀 상태는 망각 게이트 f만큼 남긴 예전 셀 상태에, 입력 게이트 i만큼 걸러 낸 새 내용 g를 더한 값이다. 은닉 상태는 출력 게이트 o만큼 셀 상태를 꺼낸 값이다."
-    ],
-    "formula": "c_t = f_t \\odot c_{t-1} + i_t \\odot g_t, \\qquad h_t = o_t \\odot \\tanh(c_t)"
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
   },
-  "toolbox": [
-    "data_seq_task",
-    "data_split",
-    "model_seq",
-    "train_epochs",
-    "eval_accuracy",
-    "eval_by_length",
-    "vis_gates",
-    "vis_hidden",
-    "vis_loss_curve",
-    "vis_say"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_seq_task",
-      "fields": {
-        "KIND": "first",
-        "LEN": 5
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "model_seq",
-      "fields": {
-        "CELL": "rnn",
-        "HIDDEN": 16
-      }
-    },
-    {
-      "type": "train_epochs",
-      "fields": {
-        "EPOCHS": 10
-      }
-    },
-    {
-      "type": "eval_accuracy"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_seq_task",
-      "fields": {
-        "KIND": "first",
-        "LEN": 50
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "model_seq",
-      "fields": {
-        "CELL": "lstm",
-        "HIDDEN": 16
-      }
-    },
-    {
-      "type": "train_epochs",
-      "fields": {
-        "EPOCHS": 15
-      }
-    },
-    {
-      "type": "eval_accuracy"
-    },
-    {
-      "type": "eval_by_length"
-    },
-    {
-      "type": "vis_gates"
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "긴 문장 '어제 도서관에서 만난, 작년에 전학 간 그 친구는 … 정말 반가웠다'에서 '반가웠다'의 주인공을 알려면 문장 맨 앞까지 기억해야 한다. 한 글자씩 읽는 모델은 얼마나 앞까지 기억할 수 있을까?",
-      "minutes": 4,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "시작 블록(길이 5, RNN)을 실행해 정확도를 본다. 데이터 표에서 문자열 몇 개와 정답을 확인한다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "ran"
-      },
-      "answer": "길이 5에서는 RNN도 10에폭이면 거의 100% 맞힌다. 우연히 맞힐 확률은 25%(4가지 중 하나)다."
-    },
-    {
-      "kind": "task",
-      "text": "길이를 20으로 바꿔 RNN으로 실행해 본다. 그다음 길이를 50, 에폭을 15로 바꿔 다시 실행한다. '거리별 정확도 보기'도 붙인다. (길이 50은 한 번에 1~2분 걸린다.)",
-      "minutes": 6,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "eval_by_length"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "길이 20과 50에서 RNN의 정확도는? 우연(25%)과 비교하면 어떤가? 손실 곡선은 어떤 모양인가?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "길이 20은 RNN도 2~3에폭 만에 거의 100%를 맞힌다. 하지만 길이 50에서는 15에폭 내내 25% 근처, 즉 찍기 수준이다. 손실 곡선도 평평하게 머문다. 50걸음 앞까지는 기울기가 도착하지 못한다."
-    },
-    {
-      "kind": "task",
-      "text": "모델 블록의 셀을 'LSTM'으로 바꾸고 같은 조건(길이 50, 15에폭)으로 실행한다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 3
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "LSTM은 몇 에폭 만에 풀었나? 같은 은닉 크기 16인데 파라미터 수는 RNN의 몇 배인가?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "LSTM은 10에폭 정도까지 RNN처럼 헤매다가 12~13에폭에 갑자기 100% 가까이로 뛰어오른다. 파라미터는 게이트 세 개와 새 내용 계산까지 네 묶음이라 RNN의 약 4배다. 하지만 파라미터 수보다 '덧셈으로 이어지는 기억 칸'이라는 구조가 차이를 만든다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "'게이트 보기'를 붙여 문자열 하나를 넣고, 글자마다 입력·망각·출력 게이트 값을 본다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "vis_gates"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "첫 글자에서 입력 게이트는? 중간 글자들에서 망각 게이트는? 마지막 글자에서 출력 게이트는?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "첫 글자에서 일부 칸의 입력 게이트가 크게 열려 첫 글자를 기억 칸에 쓴다. 중간에는 그 칸들의 망각 게이트가 1 가까이 유지되어 기억을 지우지 않고, 입력 게이트는 거의 닫혀 중간 글자를 덮어쓰지 않는다. 마지막에 출력 게이트가 열려 기억을 꺼낸다."
-    },
-    {
-      "kind": "task",
-      "text": "과제를 '괄호 짝', 길이 20으로 바꿔 RNN과 LSTM을 15에폭씩 비교해 본다. 결과를 한 줄로 적는다.",
-      "minutes": 2,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 4
-      },
-      "answer": "괄호 짝 길이 20에서 RNN은 50%(찍기)에 머물고, LSTM은 약 9에폭에 100%가 된다. 열린 괄호 수를 오래 들고 있어야 하는 과제도 LSTM이 잘한다. 그래도 LSTM은 거리가 멀수록 오래 걸리고, 이 한계가 어텐션과 트랜스포머로 이어진다."
-    },
-    {
-      "kind": "quiz",
-      "id": "T10-q1",
-      "text": "RNN이 50글자 앞의 첫 글자를 배우기 어려운 가장 큰 이유는?",
-      "choices": [
-        "글자 종류가 많아서",
-        "기울기가 시간을 거슬러 갈수록 곱해져 거의 사라져서",
-        "은닉 크기가 커서",
-        "데이터가 너무 많아서"
-      ],
-      "answer": 1,
-      "explain": "시간 역전파에서 기울기는 글자마다 1보다 작은 수가 곱해져 50걸음 앞에는 거의 도착하지 않는다(기울기 소실).",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T10-q2",
-      "text": "LSTM의 망각 게이트 값이 계속 1에 가깝다면?",
-      "choices": [
-        "기억을 바로 지운다",
-        "셀 상태의 기억을 거의 그대로 유지한다",
-        "새 내용을 많이 쓴다",
-        "출력을 막는다"
-      ],
-      "answer": 1,
-      "explain": "c_t = f·c_{t−1} + i·g 에서 f ≈ 1이면 예전 기억이 그대로 남는다. 이름과 반대로 1이 '잊지 않음'이다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T10-q3",
-      "text": "은닉 크기가 같을 때 LSTM의 파라미터가 RNN의 약 4배인 이유는?",
-      "choices": [
-        "층이 4개라서",
-        "입력·망각·출력 게이트와 새 내용 g까지 네 묶음의 가중치가 있어서",
-        "글자를 4번 읽어서",
-        "학습률이 4배라서"
-      ],
-      "answer": 1,
-      "explain": "RNN은 은닉 계산 한 묶음, LSTM은 i, f, o, g 네 묶음의 가중치를 가진다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "T10-q4",
-      "text": "LSTM 이후 트랜스포머가 나온 이유로 알맞은 것은?",
-      "choices": [
-        "LSTM은 학습이 안 되어서",
-        "아주 먼 거리의 관계와 긴 문장을 다루기 어렵고, 글자를 하나씩 순서대로 처리해 병렬 계산이 어려워서",
-        "게이트가 없어서",
-        "이미지를 다룰 수 없어서"
-      ],
-      "answer": 1,
-      "explain": "LSTM도 거리가 아주 멀면 어렵고, 한 글자씩 차례로 계산해야 해 GPU로 한꺼번에 계산하기 어렵다. 트랜스포머는 어텐션으로 모든 위치를 한 번에 본다.",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "T10-c1",
-      "title": "50글자 기억하기",
-      "text": "첫 글자 기억 과제(길이 50)에서 15에폭 안에 테스트 정확도 95%를 넘겨 보자.",
-      "goals": [
-        {
-          "metric": "testAccuracy",
-          "op": ">=",
-          "value": 0.95
-        },
-        {
-          "metric": "steps",
-          "op": "<=",
-          "value": 15
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "model_seq",
-          "data_seq_task"
-        ]
-      },
-      "hint": "셀 종류가 열쇠다.",
-      "basis": "엔진 실측 길이 50, 은닉 16, 훈련 2000: LSTM 11에폭 0.35 → 12에폭 0.94 → 13에폭 1.0, RNN 20에폭 내내 0.25 근처"
-    },
-    {
-      "id": "T10-c2",
-      "title": "괄호 짝 판정기",
-      "text": "괄호 짝 맞추기 과제(길이 30)에서 테스트 정확도 90%를 넘겨 보자.",
-      "goals": [
-        {
-          "metric": "testAccuracy",
-          "op": ">=",
-          "value": 0.9
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "model_seq",
-          "data_seq_task"
-        ]
-      },
-      "hint": "열린 괄호 수를 세어 기억해야 한다. 어떤 셀이 숫자를 오래 들고 있기 좋을까?",
-      "basis": "엔진 실측 (1200개 중 80% 훈련, 은닉 16): 길이 30 LSTM 13에폭 0.93·14에폭 1.0, RNN 0.5. 길이 20 LSTM 9에폭 1.0"
-    }
-  ],
-  "ethics": "휴대폰 자판의 다음 낱말 추천은 내가 자주 쓰는 말을 기억해 더 잘 맞힌다. 이 기억은 어디에 저장되어야 할까? 내 휴대폰 안과 회사 서버는 무엇이 다를까?",
-  "showCode": true,
-  "ethicsTeacherNote": "기기 안 학습(온디바이스)과 서버 학습의 개인정보 차이, 연합학습처럼 데이터를 보내지 않고 모델을 개선하는 방법을 소개한다. 이 도구가 모든 학습을 브라우저 안에서 하는 이유와 연결한다.",
-  "solutionExpect": {
-    "testAccuracy": {
-      "min": 0.95
-    },
-    "rnnSameSetting": {
-      "testAccuracy": {
-        "max": 0.6
-      }
-    },
-    "reference": "qa/history-reference-values.json → T10_remember_first (시뮬레이션) + 엔진 실측(훈련 2000, 은닉 16): 길이 20 RNN 2에폭 0.99·LSTM 2에폭 0.95, 길이 50 RNN 20에폭 0.25 근처·LSTM 13에폭 1.0. 과제 정의: 첫 글자 4종, 뒤 글자는 8종(첫 글자 4종 포함) 무작위"
+  {
+   "type": "model_seq",
+   "fields": {
+    "CELL": "rnn",
+    "HIDDEN": 16
+   }
   },
-  "commonMistakes": [
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 10
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_seq_task",
+   "fields": {
+    "KIND": "first",
+    "LEN": 50
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_seq",
+   "fields": {
+    "CELL": "lstm",
+    "HIDDEN": 16
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 15
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_by_length"
+  },
+  {
+   "type": "vis_gates"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "긴 문장 '어제 도서관에서 만난, 작년에 전학 간 그 친구는 … 정말 반가웠다'에서 '반가웠다'의 주인공을 알려면 문장 맨 앞까지 기억해야 한다. 한 글자씩 읽는 모델은 얼마나 앞까지 기억할 수 있을까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: '기억 과제 만들기 [첫 글자 기억] 길이 [5]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '순환 모델 [RNN] 은닉 크기 [16]' → '[10]번 반복 학습' → '정확도 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_accuracy"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(길이 5, RNN)을 실행해 정확도를 본다. 데이터 표에서 문자열 몇 개와 정답을 확인한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "길이 5에서는 RNN도 10에폭이면 거의 100% 맞힌다. 우연히 맞힐 확률은 25%(4가지 중 하나)다."
+  },
+  {
+   "kind": "task",
+   "text": "길이를 20으로 바꿔 RNN으로 실행해 본다. 그다음 길이를 50, 에폭을 15로 바꿔 다시 실행한다. '거리별 정확도 보기'도 붙인다. (길이 50은 한 번에 1~2분 걸린다.)",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_by_length"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "길이 20과 50에서 RNN의 정확도는? 우연(25%)과 비교하면 어떤가? 손실 곡선은 어떤 모양인가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "길이 20은 RNN도 2~3에폭 만에 거의 100%를 맞힌다. 하지만 길이 50에서는 15에폭 내내 25% 근처, 즉 찍기 수준이다. 손실 곡선도 평평하게 머문다. 50걸음 앞까지는 기울기가 도착하지 못한다."
+  },
+  {
+   "kind": "task",
+   "text": "모델 블록의 셀을 'LSTM'으로 바꾸고 같은 조건(길이 50, 15에폭)으로 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "LSTM은 몇 에폭 만에 풀었나? 같은 은닉 크기 16인데 파라미터 수는 RNN의 몇 배인가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "LSTM은 10에폭 정도까지 RNN처럼 헤매다가 12~13에폭에 갑자기 100% 가까이로 뛰어오른다. 파라미터는 게이트 세 개와 새 내용 계산까지 네 묶음이라 RNN의 약 4배다. 하지만 파라미터 수보다 '덧셈으로 이어지는 기억 칸'이라는 구조가 차이를 만든다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'게이트 보기'를 붙여 문자열 하나를 넣고, 글자마다 입력·망각·출력 게이트 값을 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_gates"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "첫 글자에서 입력 게이트는? 중간 글자들에서 망각 게이트는? 마지막 글자에서 출력 게이트는?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "첫 글자에서 일부 칸의 입력 게이트가 크게 열려 첫 글자를 기억 칸에 쓴다. 중간에는 그 칸들의 망각 게이트가 1 가까이 유지되어 기억을 지우지 않고, 입력 게이트는 거의 닫혀 중간 글자를 덮어쓰지 않는다. 마지막에 출력 게이트가 열려 기억을 꺼낸다."
+  },
+  {
+   "kind": "task",
+   "text": "과제를 '괄호 짝', 길이 20으로 바꿔 RNN과 LSTM을 15에폭씩 비교해 본다. 결과를 한 줄로 적는다.",
+   "minutes": 2,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   },
+   "answer": "괄호 짝 길이 20에서 RNN은 50%(찍기)에 머물고, LSTM은 약 9에폭에 100%가 된다. 열린 괄호 수를 오래 들고 있어야 하는 과제도 LSTM이 잘한다. 그래도 LSTM은 거리가 멀수록 오래 걸리고, 이 한계가 어텐션과 트랜스포머로 이어진다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T10-q1",
+   "text": "RNN이 50글자 앞의 첫 글자를 배우기 어려운 가장 큰 이유는?",
+   "choices": [
+    "글자 종류가 많아서",
+    "기울기가 시간을 거슬러 갈수록 곱해져 거의 사라져서",
+    "은닉 크기가 커서",
+    "데이터가 너무 많아서"
+   ],
+   "answer": 1,
+   "explain": "시간 역전파에서 기울기는 글자마다 1보다 작은 수가 곱해져 50걸음 앞에는 거의 도착하지 않는다(기울기 소실).",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T10-q2",
+   "text": "LSTM의 망각 게이트 값이 계속 1에 가깝다면?",
+   "choices": [
+    "기억을 바로 지운다",
+    "셀 상태의 기억을 거의 그대로 유지한다",
+    "새 내용을 많이 쓴다",
+    "출력을 막는다"
+   ],
+   "answer": 1,
+   "explain": "c_t = f·c_{t−1} + i·g 에서 f ≈ 1이면 예전 기억이 그대로 남는다. 이름과 반대로 1이 '잊지 않음'이다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T10-q3",
+   "text": "은닉 크기가 같을 때 LSTM의 파라미터가 RNN의 약 4배인 이유는?",
+   "choices": [
+    "층이 4개라서",
+    "입력·망각·출력 게이트와 새 내용 g까지 네 묶음의 가중치가 있어서",
+    "글자를 4번 읽어서",
+    "학습률이 4배라서"
+   ],
+   "answer": 1,
+   "explain": "RNN은 은닉 계산 한 묶음, LSTM은 i, f, o, g 네 묶음의 가중치를 가진다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T10-q4",
+   "text": "LSTM 이후 트랜스포머가 나온 이유로 알맞은 것은?",
+   "choices": [
+    "LSTM은 학습이 안 되어서",
+    "아주 먼 거리의 관계와 긴 문장을 다루기 어렵고, 글자를 하나씩 순서대로 처리해 병렬 계산이 어려워서",
+    "게이트가 없어서",
+    "이미지를 다룰 수 없어서"
+   ],
+   "answer": 1,
+   "explain": "LSTM도 거리가 아주 멀면 어렵고, 한 글자씩 차례로 계산해야 해 GPU로 한꺼번에 계산하기 어렵다. 트랜스포머는 어텐션으로 모든 위치를 한 번에 본다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T10-c1",
+   "title": "50글자 기억하기",
+   "text": "첫 글자 기억 과제(길이 50)에서 15에폭 안에 테스트 정확도 95%를 넘겨 보자.",
+   "goals": [
     {
-      "pattern": "에폭을 크게 늘려 RNN과 비교",
-      "message": "에폭을 많이 늘리면 RNN도 가끔 풀어요. 두 셀을 같은 에폭(15)으로 비교해야 차이가 보여요."
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
     },
     {
-      "pattern": "길이를 바꾸고 데이터 블록을 다시 실행하지 않음",
-      "message": "길이를 바꾸면 처음부터 다시 실행해야 새 과제가 만들어져요."
-    },
-    {
-      "pattern": "망각 게이트 1을 '잊는다'로 해석",
-      "message": "망각 게이트 값은 '남기는 비율'이에요. 1이면 다 남기고, 0이면 다 지워요."
+     "metric": "steps",
+     "op": "<=",
+     "value": 15
     }
-  ],
-  "glossary": [
-    "lstm",
-    "cell_state",
-    "gates",
-    "vanishing_gradient",
-    "long_term_dependency",
-    "rnn",
-    "bptt"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_seq",
+     "data_seq_task"
+    ]
+   },
+   "hint": "셀 종류가 열쇠다.",
+   "basis": "엔진 실측 길이 50, 은닉 16, 훈련 2000: LSTM 11에폭 0.35 → 12에폭 0.94 → 13에폭 1.0, RNN 20에폭 내내 0.25 근처"
+  },
+  {
+   "id": "T10-c2",
+   "title": "괄호 짝 판정기",
+   "text": "괄호 짝 맞추기 과제(길이 30)에서 테스트 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_seq",
+     "data_seq_task"
+    ]
+   },
+   "hint": "열린 괄호 수를 세어 기억해야 한다. 어떤 셀이 숫자를 오래 들고 있기 좋을까?",
+   "basis": "엔진 실측 (1200개 중 80% 훈련, 은닉 16): 길이 30 LSTM 13에폭 0.93·14에폭 1.0, RNN 0.5. 길이 20 LSTM 9에폭 1.0"
+  }
+ ],
+ "ethics": "휴대폰 자판의 다음 낱말 추천은 내가 자주 쓰는 말을 기억해 더 잘 맞힌다. 이 기억은 어디에 저장되어야 할까? 내 휴대폰 안과 회사 서버는 무엇이 다를까?",
+ "showCode": true,
+ "ethicsTeacherNote": "기기 안 학습(온디바이스)과 서버 학습의 개인정보 차이, 연합학습처럼 데이터를 보내지 않고 모델을 개선하는 방법을 소개한다. 이 도구가 모든 학습을 브라우저 안에서 하는 이유와 연결한다.",
+ "solutionExpect": {
+  "testAccuracy": {
+   "min": 0.95
+  },
+  "rnnSameSetting": {
+   "testAccuracy": {
+    "max": 0.6
+   }
+  },
+  "reference": "qa/history-reference-values.json → T10_remember_first (시뮬레이션) + 엔진 실측(훈련 2000, 은닉 16): 길이 20 RNN 2에폭 0.99·LSTM 2에폭 0.95, 길이 50 RNN 20에폭 0.25 근처·LSTM 13에폭 1.0. 과제 정의: 첫 글자 4종, 뒤 글자는 8종(첫 글자 4종 포함) 무작위"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "에폭을 크게 늘려 RNN과 비교",
+   "message": "에폭을 많이 늘리면 RNN도 가끔 풀어요. 두 셀을 같은 에폭(15)으로 비교해야 차이가 보여요."
+  },
+  {
+   "pattern": "길이를 바꾸고 데이터 블록을 다시 실행하지 않음",
+   "message": "길이를 바꾸면 처음부터 다시 실행해야 새 과제가 만들어져요."
+  },
+  {
+   "pattern": "망각 게이트 1을 '잊는다'로 해석",
+   "message": "망각 게이트 값은 '남기는 비율'이에요. 1이면 다 남기고, 0이면 다 지워요."
+  }
+ ],
+ "glossary": [
+  "lstm",
+  "cell_state",
+  "gates",
+  "vanishing_gradient",
+  "long_term_dependency",
+  "rnn",
+  "bptt"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_seq_task",
+   "fields": {
+    "KIND": "first",
+    "LEN": 5
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_seq",
+   "fields": {
+    "CELL": "rnn",
+    "HIDDEN": 16
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 10
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ]
 }

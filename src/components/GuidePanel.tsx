@@ -2,6 +2,22 @@ import { useState } from 'react';
 import type { ActivityDef } from '../activities/schema';
 import type { ProgressRecord, SavedProject } from '../storage/store';
 import { goalText, type GradeResult } from '../challenges/grade';
+import type { BlockNode } from '../activities/schema';
+import { BLOCK_MAP } from '../blocks/catalog';
+
+/** 조립 힌트: 완성 구조를 들여쓰기한 블록 이름 목록으로 */
+function guideLines(nodes: BlockNode[], depth = 0, out: { d: number; t: string }[] = []) {
+  nodes.forEach((n) => {
+    if (n.type !== 'flow_start') {
+      const msg = BLOCK_MAP[n.type]?.message ?? n.type;
+      const vals = Object.values(n.fields ?? {}).map(String);
+      let k = 0;
+      out.push({ d: depth, t: msg.replace(/%\d/g, () => vals[k++] ?? '…').replace(/\s+/g, ' ').trim() });
+    }
+    Object.values(n.inputs ?? {}).forEach((c) => guideLines(c, n.type === 'flow_start' ? depth : depth + 1, out));
+  });
+  return out;
+}
 
 const KIND: Record<string, string> = { intro: '생각 열기', task: '해 보기', observe: '관찰하기', quiz: '정리 퀴즈' };
 
@@ -11,15 +27,17 @@ interface Props {
   canNext: boolean;
   onStep(i: number): void;
   onQuiz(step: number, choice: number): void;
+  onAssembleHint?(): string;
   grades: Record<string, GradeResult>;
   record: ProgressRecord | null;
   onComplete(): void;
 }
 
 /** 활동 플레이어(F2)의 안내 단계 */
-export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, grades, record, onComplete }: Props) {
+export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, onAssembleHint, grades, record, onComplete }: Props) {
   const [open, setOpen] = useState(true);
   const [showExp, setShowExp] = useState(false);
+  const [hintMsg, setHintMsg] = useState('');
   const i = Math.min(progress.step, activity.steps.length - 1);
   const s = activity.steps[i];
   if (!open) return <button className="guide-tab" onClick={() => setOpen(true)} aria-label="안내 열기">안내 ›</button>;
@@ -47,6 +65,14 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, grades
           <div className="kind">{KIND[s.kind] ?? s.kind}{s.minutes ? ` · ${s.minutes}분` : ''}</div>
           <p>{s.text}</p>
           {s.hint && <details><summary>힌트</summary><p>{s.hint}</p></details>}
+          {s.assemble && onAssembleHint && (
+            <div className="assemble-next"><button className="btn small" onClick={() => setHintMsg(onAssembleHint!())}>💡 다음 블록 하나만 알려 줘</button>{hintMsg && <p className="small">{hintMsg}</p>}</div>
+          )}
+          {s.assemble && activity.assembleGuide && (
+            <details className="assemble-guide"><summary>막히면: 완성 순서 보기</summary>
+              <ol>{guideLines(activity.assembleGuide).map((l, k) => <li key={k} style={{ marginLeft: l.d * 14 }}>{l.t}</li>)}</ol>
+            </details>
+          )}
           {s.kind === 'quiz' && s.choices && (
             <div className="choices">
               {s.choices.map((c, k) => (
@@ -69,7 +95,7 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, grades
           {!canNext && <p className="muted small">이 단계의 블록을 완성하면 '다음'이 열려요.</p>}
         </section>
       )}
-      {i <= 1 && <p className="assemble-tip small">🧩 오른쪽 작업대에 흩어진 블록을 <b>▶ 실행하면</b> 아래로 끌어다 순서대로 이어 붙여요. 필요한 블록이 더 있으면 왼쪽 묶음에서 꺼내요. 붙지 않으면 순서가 맞지 않는다는 뜻이에요.</p>}
+      {(s?.assemble || (i <= 1 && !activity.steps.some((x) => x.assemble))) && <p className="assemble-tip small">🧩 가운데 작업대에 흩어진 블록을 <b>▶ 실행하면</b> 아래로 끌어다 순서대로 이어 붙여요. 필요한 블록이 더 있으면 왼쪽 묶음에서 꺼내요. 붙지 않으면 순서가 맞지 않는다는 뜻이에요.</p>}
       {activity.history && (
         <details className="history-card" open={i === 0}>
           <summary>🕰 {activity.model ?? '모델'}{activity.year ? ` (${activity.year})` : ''} 이야기</summary>
