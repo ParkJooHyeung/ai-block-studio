@@ -82,6 +82,8 @@ export interface ActivityDef {
   showCode?: boolean;
   /** v0.3 모델 역사 트랙 (T1~T15): 연표에 놓일 자리 */
   track?: 'history';
+  /** 문제 은행의 조립 문제를 활동 화면으로 열 때 */
+  problem?: { activity: string; difficulty: number };
   lane?: 'vision' | 'language';
   year?: number;
   model?: string;

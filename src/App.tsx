@@ -3,6 +3,8 @@ import { getActivity } from './activities';
 import { ActivityPage } from './components/ActivityPage';
 import { Home } from './components/Home';
 import { HistoryTrack } from './components/HistoryTrack';
+import { ProblemBank, QuizProblem } from './components/ProblemBank';
+import { getProblem, problemToActivity } from './problems';
 
 function useHash() {
   const [h, setH] = useState(window.location.hash);
@@ -19,5 +21,12 @@ export function App() {
     if (a) return <ActivityPage key={hash} activity={a} useSolution={!!m[2]} />;
   }
   if (/^#history$/i.test(hash)) return <HistoryTrack />;
+  if (/^#problems$/i.test(hash)) return <ProblemBank />;
+  const pm = hash.match(/^#(P\d+)(-solution)?$/i);
+  if (pm) {
+    const p = getProblem(pm[1].toUpperCase());
+    if (p?.kind === 'build') return <ActivityPage key={hash} activity={problemToActivity(p)} useSolution={!!pm[2]} />;
+    if (p) return <QuizProblem key={hash} problem={p} />;
+  }
   return <Home />;
 }

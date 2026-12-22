@@ -285,7 +285,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   return (
     <div className="activity">
       <header className="toolbar">
-        <a href={activity.track === 'history' ? '#history' : '#'} className="back" aria-label="활동 목록으로">←</a>
+        <a href={activity.problem ? '#problems' : activity.track === 'history' ? '#history' : '#'} className="back" aria-label="활동 목록으로">←</a>
         <div className="title"><span className="aid">{activity.id}</span> {activity.title}</div>
         <div className="run-controls" role="group" aria-label="실행">
           <button className="btn run" onClick={() => run(false)} disabled={status === 'running'} title="실행 (Ctrl+Enter)">▶ {status === 'paused' || status === 'stepping' ? '이어서' : '실행'}</button>

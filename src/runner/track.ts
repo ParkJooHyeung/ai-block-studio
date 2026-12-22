@@ -230,6 +230,7 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
         h.panel((p) => ({ ...p, pixels: { ds: moved, label: `${px.test ? '테스트' : '검증'} 데이터 (±${n}px 밀림)` }, focus: 'data' }));
       } else {
         for (const k of ['data', 'train', 'test', 'val'] as const) if (px[k]) px[k] = await e.shiftPixels!(px[k]!, n, h.seed + 2);
+        if (px.test || px.val) t.shifted = n > 0;
         h.panel((p) => ({ ...p, pixels: { ds: px.train ?? px.data, label: `모든 데이터 (±${n}px 밀림)` }, focus: 'data' }));
       }
       h.preview(s.id, `±${n}px`);
