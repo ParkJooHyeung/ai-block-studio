@@ -31,17 +31,40 @@ for (const c of Object.values(contentFiles)) {
 }
 
 export const ACTIVITIES: ActivityDef[] = [...byId.values()].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
-export const MVP_IDS = ['H1', 'H2', 'H4', 'H6', 'H7', 'H9'];
+export type Tier = 'basic' | 'advanced' | 'challenge';
+export const TIER_NAMES: Record<Tier, string> = { basic: '기초', advanced: '심화', challenge: '도전' };
 
-/** 기획서의 전체 12개 활동 (MVP 밖은 '준비 중'으로 표시) */
-export const ALL_TITLES: { id: string; unit: number; title: string }[] = [
-  { id: 'H1', unit: 1, title: '블록 작업대와 데이터' }, { id: 'H2', unit: 1, title: '가까운 이웃과 결정 경계' },
-  { id: 'H3', unit: 1, title: '결정트리와 모델 채점' }, { id: 'H10', unit: 1, title: '비슷한 것끼리' },
-  { id: 'H4', unit: 2, title: '손실의 산 내려가기' }, { id: 'H5', unit: 2, title: '퍼셉트론 스위치' },
-  { id: 'H6', unit: 3, title: '신경망 놀이터' }, { id: 'H7', unit: 3, title: '외우기 vs 이해하기' },
-  { id: 'H8', unit: 3, title: 'CNN 들여다보기' }, { id: 'H9', unit: 3, title: '전이학습 이미지 분류' },
-  { id: 'H11', unit: 4, title: '편향을 숫자로' }, { id: 'H12', unit: 4, title: '데이터 과학 프로젝트' },
+/** 기획서의 단원 × 단계 지도. 정의가 있는 활동만 열 수 있고, 나머지는 '준비 중' */
+export const ALL_TITLES: { id: string; unit: number; tier: Tier; title: string }[] = [
+  { id: 'H1', unit: 1, tier: 'basic', title: '블록 작업대와 데이터' }, { id: 'H2', unit: 1, tier: 'basic', title: '가까운 이웃과 결정 경계' },
+  { id: 'H3', unit: 1, tier: 'basic', title: '결정트리와 모델 채점' }, { id: 'H10', unit: 1, tier: 'basic', title: '비슷한 것끼리' },
+  { id: 'H13', unit: 1, tier: 'advanced', title: '특징 스케일링' }, { id: 'H14', unit: 1, tier: 'advanced', title: '교차검증과 값 찾기' },
+  { id: 'H22', unit: 1, tier: 'challenge', title: '반 안 미니 대회' },
+  { id: 'H4', unit: 2, tier: 'basic', title: '손실의 산 내려가기' }, { id: 'H5', unit: 2, tier: 'basic', title: '퍼셉트론 스위치' },
+  { id: 'H15', unit: 2, tier: 'advanced', title: '로지스틱 회귀와 확률' }, { id: 'H16', unit: 2, tier: 'advanced', title: '옵티마이저 경주' },
+  { id: 'H6', unit: 3, tier: 'basic', title: '신경망 놀이터' }, { id: 'H7', unit: 3, tier: 'basic', title: '외우기 vs 이해하기' },
+  { id: 'H9', unit: 3, tier: 'basic', title: '전이학습 이미지 분류' },
+  { id: 'H8', unit: 3, tier: 'advanced', title: 'CNN 들여다보기' }, { id: 'H17', unit: 3, tier: 'advanced', title: '역전파 한 걸음씩' },
+  { id: 'H18', unit: 3, tier: 'advanced', title: '데이터 증강과 드롭아웃' }, { id: 'H19', unit: 3, tier: 'advanced', title: '문장 감정 분류' },
+  { id: 'H21', unit: 3, tier: 'challenge', title: '오토인코더로 숫자 만들기' },
+  { id: 'H11', unit: 4, tier: 'advanced', title: '편향을 숫자로' }, { id: 'H20', unit: 4, tier: 'advanced', title: 'AI는 왜 그렇게 판단했나' },
+  { id: 'H12', unit: 4, tier: 'challenge', title: '데이터 과학 프로젝트' },
 ];
+
+/** 활동의 단계: 활동 JSON 의 tier 가 있으면 그것, 없으면 지도 */
+export function tierOf(id: string): Tier {
+  return getActivity(id)?.tier ?? ALL_TITLES.find((t) => t.id === id)?.tier ?? 'basic';
+}
+
+/** 단계 잠금: 기초는 늘 열림. 심화는 그 단원의 (만들어진) 기초를 모두 끝내면, 도전은 심화를 모두 끝내면 열린다 */
+export function isUnlocked(id: string, completed: Set<string>, teacherMode: boolean): boolean {
+  if (teacherMode) return true;
+  const t = ALL_TITLES.find((x) => x.id === id);
+  if (!t || t.tier === 'basic') return true;
+  const order: Tier[] = ['basic', 'advanced', 'challenge'];
+  const prev = order.slice(0, order.indexOf(t.tier));
+  return ALL_TITLES.filter((x) => x.unit === t.unit && prev.includes(x.tier) && getActivity(x.id)).every((x) => completed.has(x.id));
+}
 export const UNIT_NAMES = ['', '데이터와 머신러닝', '학습의 원리', '딥러닝', '책임 있는 AI와 프로젝트'];
 
 export function getActivity(id: string) {

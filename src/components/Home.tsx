@@ -1,39 +1,81 @@
 import { useEffect, useState } from 'react';
-import { ACTIVITIES, ALL_TITLES, MVP_IDS, UNIT_NAMES } from '../activities';
-import { getStore } from '../storage/store';
+import { ALL_TITLES, getActivity, isUnlocked, TIER_NAMES, UNIT_NAMES, type Tier } from '../activities';
+import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 
+const TIERS: Tier[] = ['basic', 'advanced', 'challenge'];
+const TIER_HELP: Record<Tier, string> = {
+  basic: '시작 블록을 채워 실행하고 관찰해요',
+  advanced: '블록 안을 열어 보고, 값을 바꿔 비교해요',
+  challenge: '목표만 받고 흐름을 스스로 설계해요',
+};
+
+/** 단계 지도 (F10): 단원 × 기초·심화·도전 */
 export function Home() {
+  const store = getStore();
   const [saved, setSaved] = useState<Record<string, string>>({});
-  useEffect(() => { getStore().listSaved().then((l) => setSaved(Object.fromEntries(l.map((x) => [x.activityId, x.updatedAt])))); }, []);
+  const [record, setRecord] = useState<ProgressRecord>(emptyRecord);
+  const [teacher, setTeacher] = useState(false);
+  useEffect(() => {
+    store.listSaved().then((l) => setSaved(Object.fromEntries(l.map((x) => [x.activityId, x.updatedAt]))));
+    store.getRecord().then(setRecord);
+    store.getSettings().then((s) => setTeacher(s.teacherMode));
+  }, [store]);
+
+  const completed = new Set(Object.keys(record.activities));
+  const passed = (id: string) => Object.keys(record.challenges).filter((k) => k.startsWith(`${id}/`)).length;
+  const toggleTeacher = async () => { const v = !teacher; setTeacher(v); await store.saveSettings({ teacherMode: v }); };
+
   return (
     <div className="home">
       <header className="home-head">
-        <h1><span className="logo">◆▦↻</span> ML 블록 실험실</h1>
-        <p>블록을 쌓으면 그 순서가 곧 머신러닝의 작업 순서가 돼요. 모든 학습은 이 기기의 브라우저 안에서만 돌아가요.</p>
+        <div>
+          <h1><span className="logo">◆▦↻</span> ML 블록 실험실</h1>
+          <p>블록을 쌓으면 그 순서가 곧 머신러닝의 작업 순서가 돼요. 모든 학습은 이 기기의 브라우저 안에서만 돌아가요.</p>
+        </div>
+        <label className="teacher">
+          <input type="checkbox" checked={teacher} onChange={toggleTeacher} /> 교사 모드 (모든 단계 열기)
+        </label>
       </header>
-      {[1, 2, 3, 4].map((u) => (
-        <section key={u} className="unit">
-          <h2>단원 {u}. {UNIT_NAMES[u]}</h2>
-          <div className="cards">
-            {ALL_TITLES.filter((t) => t.unit === u).map((t) => {
-              const a = ACTIVITIES.find((x) => x.id === t.id);
-              const ready = !!a && MVP_IDS.includes(t.id);
-              return ready ? (
-                <a key={t.id} className="card" href={`#${t.id}`}>
-                  <span className="aid">{t.id}</span>
-                  <b>{a!.title}</b>
-                  <span className="muted small">{a!.summary}</span>
-                  {saved[t.id] && <span className="saved small">이어서 하기 · {new Date(saved[t.id]).toLocaleDateString('ko-KR')}</span>}
-                </a>
-              ) : (
-                <div key={t.id} className="card locked" aria-disabled="true">
-                  <span className="aid">{t.id}</span><b>{t.title}</b><span className="muted small">준비 중</span>
+      <p className="muted small">완료 {completed.size}개 활동 · 도전 카드 {Object.keys(record.challenges).length}개 통과 · 기록은 이 기기에만 저장돼요</p>
+      <div className="stage-map" role="table" aria-label="단원별 단계 지도">
+        <div className="sm-row sm-head" role="row">
+          <div role="columnheader" />
+          {TIERS.map((t) => <div key={t} role="columnheader"><b>{TIER_NAMES[t]}</b><span className="muted small">{TIER_HELP[t]}</span></div>)}
+        </div>
+        {[1, 2, 3, 4].map((u) => (
+          <div key={u} className="sm-row" role="row">
+            <div className="sm-unit" role="rowheader"><span className="muted small">단원 {u}</span><b>{UNIT_NAMES[u]}</b></div>
+            {TIERS.map((tier) => {
+              const items = ALL_TITLES.filter((t) => t.unit === u && t.tier === tier);
+              return (
+                <div key={tier} className={`sm-cell t-${tier}`} role="cell">
+                  {!items.length && <span className="muted small">—</span>}
+                  {items.map((t) => {
+                    const a = getActivity(t.id);
+                    const open = !!a && isUnlocked(t.id, completed, teacher);
+                    const done = completed.has(t.id);
+                    const n = passed(t.id);
+                    if (!a) return <div key={t.id} className="card locked" aria-disabled="true"><span className="aid">{t.id}</span><b>{t.title}</b><span className="muted small">준비 중</span></div>;
+                    if (!open) return <div key={t.id} className="card locked" aria-disabled="true"><span className="aid">{t.id}</span><b>{a.title}</b><span className="muted small">🔒 {TIER_NAMES[tier === 'challenge' ? 'advanced' : 'basic']}을 모두 마치면 열려요</span></div>;
+                    return (
+                      <a key={t.id} className={`card ${done ? 'done' : ''}`} href={`#${t.id}`}>
+                        <span className="aid">{t.id}</span>
+                        <b>{a.title}</b>
+                        <span className="muted small">{a.summary}</span>
+                        <span className="small card-foot">
+                          {done && <span className="saved">✔ 완료</span>}
+                          {!done && saved[t.id] && <span className="saved">이어서 하기</span>}
+                          {!!a.challenges?.length && <span className="muted">🏅 도전 {n}/{a.challenges.length}</span>}
+                        </span>
+                      </a>
+                    );
+                  })}
                 </div>
               );
             })}
           </div>
-        </section>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

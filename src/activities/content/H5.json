@@ -1,0 +1,311 @@
+{
+  "id": "H5",
+  "level": "high",
+  "unit": 2,
+  "tier": "basic",
+  "title": "퍼셉트론 스위치",
+  "minutes": 50,
+  "summary": "가중치와 편향 칸을 직접 바꿔 퍼셉트론으로 AND·OR·NAND 게이트를 만들고, 학습 규칙으로 스스로 찾게 한 뒤, 직선 하나로는 XOR을 풀 수 없다는 한계를 확인한다.",
+  "goals": [
+    "퍼셉트론이 가중합 w₁A + w₂B + b의 부호로 0 또는 1을 내는 장치임을 설명할 수 있다.",
+    "가중치와 편향을 직접 정해 AND, OR, NAND 게이트를 만들 수 있다.",
+    "퍼셉트론 학습 규칙이 틀렸을 때만 가중치를 고친다는 것을 설명할 수 있다.",
+    "XOR이 직선 하나로 나눌 수 없는 문제임을 그림으로 설명하고, 은닉층이 필요한 이유와 연결할 수 있다."
+  ],
+  "concepts": [
+    "perceptron",
+    "weight_bias",
+    "step_function",
+    "linear_separability",
+    "perceptron_rule",
+    "xor_problem"
+  ],
+  "dataset": "generate:gate_and",
+  "engine": {
+    "type": "perceptron",
+    "config": {
+      "learningRate": 0.1,
+      "init": {
+        "w": [
+          0,
+          0
+        ],
+        "b": 0
+      },
+      "fireWhen": "z >= 0"
+    }
+  },
+  "explanation": {
+    "title": "인공 뉴런의 시작: 켜지거나 꺼지거나",
+    "body": [
+      "퍼셉트론(perceptron)은 1958년 프랭크 로젠블랫이 발표한 최초의 학습하는 인공 뉴런이다. 입력 A, B에 가중치 w₁, w₂를 곱해 더하고 편향 b를 더한 값 z를 계산한 뒤, z가 0 이상이면 1(켜짐), 아니면 0(꺼짐)을 낸다. 이렇게 문턱을 넘으면 켜지는 함수를 계단 함수라고 한다.",
+      "가중치는 각 입력이 얼마나 중요한지, 편향은 뉴런이 얼마나 쉽게 켜지는지를 정한다. 예를 들어 w₁ = w₂ = 1일 때 b = −1.5이면 두 입력이 모두 1이어야 켜지고(AND), b = −0.5이면 하나만 1이어도 켜진다(OR).",
+      "입력 평면에서 z = 0이 되는 곳은 직선 w₁A + w₂B + b = 0이다. 퍼셉트론은 이 직선 한쪽을 1, 반대쪽을 0으로 나누는 직선 분류기다.",
+      "퍼셉트론 학습 규칙은 단순하다. 진리표를 한 줄씩 보며 맞히면 그대로 두고, 틀리면 '정답 − 출력' 방향으로 가중치를 입력만큼 조금 옮긴다. 나눌 수 있는 직선이 있는 문제라면 이 규칙은 언젠가 반드시 답을 찾는다(퍼셉트론 수렴 정리).",
+      "XOR은 두 입력이 다를 때만 1이다. (0,1)과 (1,0)은 1, (0,0)과 (1,1)은 0이라 대각선으로 엇갈려 있어서 어떤 직선으로도 나눌 수 없다. 1969년 민스키와 페퍼트가 이 한계를 지적하면서 신경망 연구가 한동안 침체되었고, 은닉층을 쌓은 다층 신경망과 역전파가 이 문제를 풀었다(H6).",
+      "식 읽기: z는 입력과 가중치를 곱해 더하고 편향을 더한 값이고, 출력은 z가 0 이상이면 1이다. 틀렸을 때 w는 학습률 × (정답 − 출력) × 입력만큼, b는 학습률 × (정답 − 출력)만큼 바뀐다."
+    ],
+    "formula": "z = w_1 A + w_2 B + b, \\quad \\hat{y} = \\begin{cases} 1 & z \\ge 0 \\\\ 0 & z < 0 \\end{cases}, \\quad w_i \\leftarrow w_i + \\eta\\,(y - \\hat{y})\\,x_i"
+  },
+  "toolbox": [
+    "data_generate",
+    "model_perceptron",
+    "train_step",
+    "vis_truth",
+    "vis_boundary",
+    "vis_say",
+    "flow_repeat",
+    "flow_every"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_generate",
+      "fields": {
+        "KIND": "gate_and"
+      }
+    },
+    {
+      "type": "model_perceptron",
+      "fields": {
+        "W1": 0,
+        "W2": 0,
+        "B": 0
+      }
+    },
+    {
+      "type": "vis_truth"
+    },
+    {
+      "type": "vis_boundary"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_generate",
+      "fields": {
+        "KIND": "gate_and"
+      }
+    },
+    {
+      "type": "model_perceptron",
+      "fields": {
+        "W1": 0,
+        "W2": 0,
+        "B": 0
+      }
+    },
+    {
+      "type": "flow_repeat",
+      "fields": {
+        "TIMES": 10
+      },
+      "inputs": {
+        "DO": [
+          {
+            "type": "train_step"
+          }
+        ]
+      }
+    },
+    {
+      "type": "vis_truth"
+    },
+    {
+      "type": "vis_boundary"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "전등 스위치 두 개가 있다. '둘 다 켜야 불이 들어오는 전등'과 '하나만 켜도 불이 들어오는 전등'을 숫자 세 개(가중치 두 개, 편향 하나)로 만들 수 있을까?",
+      "minutes": 5,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "시작 블록을 그대로 실행한다. 가중치와 편향이 모두 0이면 진리표 네 줄의 출력은 무엇인가? 정답과 몇 줄이 맞는가?",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "ran"
+      },
+      "hint": "z = 0이면 '0 이상'이므로 1이 나온다."
+    },
+    {
+      "kind": "task",
+      "text": "퍼셉트론 블록의 칸을 직접 바꿔 AND를 완성해 보자. 먼저 W1 = 1, W2 = 1로 두고, B를 바꿔 가며 진리표가 모두 맞을 때까지 실행한다.",
+      "minutes": 8,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 2
+      },
+      "hint": "입력이 (1,1)일 때만 z가 0 이상이 되려면 b가 −1과 −2 사이여야 한다."
+    },
+    {
+      "kind": "observe",
+      "text": "AND가 되는 B 값은 어느 범위인가? 결정 직선은 진리표의 네 점 중 어디를 지나가는가?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "−2 < B ≤ −1 사이면 AND가 된다(예: −1.5). 결정 직선 A + B = 1.5가 (1,1)만 한쪽에 두고 나머지 세 점과 갈라놓는다."
+    },
+    {
+      "kind": "task",
+      "text": "데이터를 'gate_or', 'gate_nand'로 바꾸고, 학습 없이 칸만 바꿔 OR과 NAND를 만든다. 결과를 표에 적는다.",
+      "minutes": 6,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 4
+      },
+      "answer": "OR: W1 = 1, W2 = 1, B = −0.5. NAND: W1 = −1, W2 = −1, B = 1.5 (AND의 부호를 모두 뒤집은 것)."
+    },
+    {
+      "kind": "task",
+      "text": "이번에는 학습 규칙에 맡겨 보자. 데이터를 다시 'gate_and'로, 칸을 모두 0으로 돌리고 '10번 반복' 안에 '한 걸음 학습'을 넣어 실행한다. '한 칸 실행'으로 가중치가 언제 바뀌는지 지켜본다.",
+      "minutes": 7,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "train_step"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "가중치는 언제 바뀌고 언제 그대로인가? 몇 바퀴 만에 오류가 0이 되었나? 학습으로 찾은 값은 내가 정한 값과 같은가?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "틀린 줄을 만났을 때만 바뀌고 맞힌 줄에서는 그대로다. AND는 4바퀴 만에 오류 0이 된다. 찾은 값은 w = (0.2, 0.1), b = −0.2처럼 내가 정한 값과 달라도, 같은 네 점을 바르게 나누면 둘 다 정답이다."
+    },
+    {
+      "kind": "task",
+      "text": "데이터를 'gate_xor'로 바꾸고 같은 학습을 50번 반복해 본다. 칸을 직접 바꿔서라도 네 줄을 모두 맞힐 수 있는지 도전해 보자.",
+      "minutes": 4,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 2
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "XOR은 왜 끝까지 다 맞힐 수 없을까? 직선 하나 대신 무엇이 있으면 풀 수 있을까?",
+      "minutes": 2,
+      "widget": "chart",
+      "check": null,
+      "answer": "1이 되는 점 (0,1), (1,0)과 0이 되는 점 (0,0), (1,1)이 대각선으로 엇갈려 있어 직선 하나로는 나눌 수 없다. 최대 4줄 중 3줄까지만 맞힌다. OR과 NAND 두 뉴런의 출력을 AND 뉴런으로 합치는 식으로 층을 쌓으면 풀 수 있다. 이것이 은닉층(H6)이다.",
+      "reflection": true
+    },
+    {
+      "kind": "quiz",
+      "id": "H5-q1",
+      "text": "w₁ = 2, w₂ = −1, b = −0.5인 퍼셉트론에 A = 1, B = 1을 넣으면 출력은?",
+      "choices": [
+        "0",
+        "1",
+        "0.5",
+        "−0.5"
+      ],
+      "answer": 1,
+      "explain": "z = 2×1 + (−1)×1 − 0.5 = 0.5. 0 이상이므로 출력은 1이다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H5-q2",
+      "text": "w₁ = w₂ = 1로 고정했을 때, 편향 b를 −1.5에서 −0.5로 바꾸면 게이트는 어떻게 바뀌는가?",
+      "choices": [
+        "AND → OR",
+        "OR → AND",
+        "AND → XOR",
+        "바뀌지 않는다"
+      ],
+      "answer": 0,
+      "explain": "b가 커지면 뉴런이 더 쉽게 켜진다. −0.5면 입력 하나만 1이어도 z = 0.5 ≥ 0이 되어 OR이 된다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H5-q3",
+      "text": "퍼셉트론 학습 중 정답이 1인데 출력이 0이었다. 입력이 (1, 0), 학습률 0.1일 때 바뀌는 것은?",
+      "choices": [
+        "w₁만 0.1 커지고 b도 0.1 커진다",
+        "w₁과 w₂가 모두 0.1 커진다",
+        "w₁만 0.1 작아진다",
+        "아무것도 바뀌지 않는다"
+      ],
+      "answer": 0,
+      "explain": "w_i += 0.1 × (1 − 0) × x_i 이므로 x₁ = 1인 w₁만 0.1 커지고, x₂ = 0인 w₂는 그대로다. b도 0.1 커진다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H5-q4",
+      "text": "퍼셉트론 하나로 XOR을 풀 수 없는 이유는?",
+      "choices": [
+        "학습률이 너무 작아서",
+        "XOR의 1인 점과 0인 점을 직선 하나로 나눌 수 없어서",
+        "입력이 두 개뿐이라서",
+        "편향이 없어서"
+      ],
+      "answer": 1,
+      "explain": "퍼셉트론은 직선 하나로 평면을 나누는 분류기다. XOR처럼 직선으로 나눌 수 없는(선형 분리 불가능한) 문제는 층을 쌓아야 풀 수 있다.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "ethics": "퍼셉트론이 처음 나왔을 때 신문은 '곧 걷고 말하고 스스로를 의식하는 기계가 나올 것'이라고 보도했지만, XOR도 못 푼다는 한계가 알려지며 실망이 커졌다. 오늘날 AI에 대한 기사나 광고를 볼 때 무엇을 확인해야 과장에 휩쓸리지 않을까?",
+  "showCode": false,
+  "ethicsTeacherNote": "AI 연구의 기대와 실망의 반복(AI 겨울)을 짧게 소개하고, '어떤 데이터로, 어떤 문제에서, 어떻게 평가했는가'를 묻는 습관을 강조한다. 모델의 한계를 정확히 아는 것이 책임 있는 사용의 출발점임을 연결한다.",
+  "solutionExpect": {
+    "accuracy": 1.0,
+    "epochsUntilNoError": 4,
+    "weights": {
+      "w": [
+        0.2,
+        0.1
+      ],
+      "b": -0.2
+    },
+    "xor": {
+      "maxAccuracy": 0.75,
+      "learnedAccuracy": 0.5
+    },
+    "reference": "qa/priority1-reference-values.json → H5_perceptron"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "z = 0일 때 0이라고 생각함",
+      "message": "이 도구의 퍼셉트론은 z가 0 '이상'이면 1이에요. 가중치가 모두 0이면 모든 줄이 1이 됩니다."
+    },
+    {
+      "pattern": "XOR을 반복만 늘려서 풀려고 함",
+      "message": "XOR은 반복을 1000번 해도 직선 하나로는 못 풀어요. 왜 안 되는지 결정 직선 그림으로 확인해 보세요."
+    },
+    {
+      "pattern": "학습 전 칸 값을 그대로 둠",
+      "message": "학습 규칙 실험은 칸을 모두 0으로 돌려놓고 시작해야 학습이 가중치를 어떻게 바꾸는지 볼 수 있어요."
+    }
+  ],
+  "glossary": [
+    "perceptron",
+    "weight_bias",
+    "step_function",
+    "linear_separability",
+    "perceptron_rule",
+    "xor_problem",
+    "neuron"
+  ]
+}

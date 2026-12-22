@@ -150,3 +150,23 @@ svg.fit { max-width: 100%; height: auto; }
 .bar.range { position: relative; }
 .bar.range i { position: absolute; top: 0; bottom: 0; background: #2f9e64; opacity: .55; border-radius: 3px; }
 .bar.range b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #1f2836; }
+
+/* 단계 지도 */
+.home { max-width: 1240px; }
+.home-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.teacher { display: flex; gap: 6px; align-items: center; font-weight: 600; font-size: 13px; background: #fff; border: 1px solid var(--line); padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+.stage-map { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.sm-row { display: grid; grid-template-columns: 150px repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sm-head > div { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+.sm-unit { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 10px; background: #fff; border-radius: 12px; border: 1px solid var(--line); }
+.sm-cell { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; min-height: 80px; }
+.sm-cell.t-basic { background: #e9f1fd; } .sm-cell.t-advanced { background: #efe8fa; } .sm-cell.t-challenge { background: #fdf1e3; }
+.sm-cell .card { min-height: 0; }
+.card.done { border-color: var(--run); }
+.card-foot { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .sm-row { grid-template-columns: minmax(0, 1fr); }
+  .sm-head { display: none; }
+  .sm-cell::before { font-weight: 700; font-size: 12px; color: var(--muted); }
+  .sm-cell.t-basic::before { content: '기초'; } .sm-cell.t-advanced::before { content: '심화'; } .sm-cell.t-challenge::before { content: '도전'; }
+}
