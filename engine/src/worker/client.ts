@@ -1,6 +1,8 @@
 import { EngineError, type EngineErrorCode } from '../core/errors';
 import type { Dataset, FitOptions, MLEngine, ModelConfig, ModelHandle, ModelType, StepInfo } from '../types';
 import type { Req, Res } from './protocol';
+import { iou, nms } from '../detect/boxes';
+import { scanWindows } from '../detect/scan';
 
 interface WorkerLike {
   postMessage(m: unknown): void;
@@ -41,11 +43,17 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     });
 
   const sig = (d: any) =>
-    d.kind === 'image' ? 'i' + d.classes.map((c: any) => c.name + ':' + c.samples.length).join('|') : 't' + d.rows.length + ':' + d.features.length;
+    d.kind === 'image'
+      ? 'i' + d.classes.map((c: any) => c.name + ':' + c.samples.length).join('|')
+      : d.kind === 'sequence'
+        ? 's' + d.sequences.length + ':' + d.vocab.length
+        : d.kind === 'pixels'
+          ? 'p' + d.rows.length
+          : 't' + d.rows.length + ':' + d.features.length;
 
   /** 데이터셋이면 참조로 바꾼다 (처음이면 먼저 보낸다) */
   async function ref(v: unknown): Promise<unknown> {
-    if (!v || typeof v !== 'object' || !('kind' in v) || ((v as any).kind !== 'table' && (v as any).kind !== 'image')) return v;
+    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence'].includes((v as any).kind)) return v;
     const s = sig(v);
     let e = sent.get(v as object);
     if (!e || e.sig !== s) {
@@ -91,12 +99,15 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
       evaluate: (d) => mcall('evaluate', [d]),
       inspect: async (req = {}) => mcall('inspect', [req.lossSurface ? { ...req, lossSurface: { ...req.lossSurface, data: await ref(req.lossSurface.data) } } : req]),
       reset: () => void mcall('reset', []),
+      ...(type === 'cnn' ? { predictMany: (xs: unknown[]) => mcall('predictMany', [xs]) } : {}),
+      ...(type === 'yolo' ? { detect: (img: unknown, o?: unknown) => mcall('detect', [img, o]) } : {}),
+      ...(type === 'rnn' || type === 'lstm' ? { generate: (p: string, n: number, o?: unknown) => mcall('generate', [p, n, o]) } : {}),
       dispose: () => void mcall('dispose', []),
     };
   }
 
   return {
-    name: 'ml-engine 0.2 (worker)',
+    name: 'ml-engine 0.4 (worker)',
     loadSample: (n) => engineCall('loadSample', n),
     generate: (k, o) => engineCall('generate', k, o),
     parseCSV: (t, o) => engineCall('parseCSV', t, o),
@@ -108,8 +119,24 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     minmax: (d, s) => engineCall('minmax', d, s),
     addProductFeature: (d, a, b) => engineCall('addProductFeature', d, a, b),
     featureStats: (d) => engineCall('featureStats', d),
+    generatePixels: (k, o) => engineCall('generatePixels', k, o),
+    generateDetection: (o) => engineCall('generateDetection', o),
+    loadPixels: (n) => engineCall('loadPixels', n),
+    textToSequences: (t, o) => engineCall('textToSequences', t, o),
+    generateSequenceTask: (k, o) => engineCall('generateSequenceTask', k, o),
+    concatSequences: (ds, n) => engineCall('concatSequences', ds, n),
+    splitAny: (d, r, s) => engineCall('splitAny', d, r, s),
+    shiftPixels: (d, p, s) => engineCall('shiftPixels', d, p, s),
+    iou,
+    nms,
+    scanWindows: (m, img, o) => scanWindows(m, img, o),
+    detect: (img, o) => engineCall('detect', img, o),
     async createModel(type, config) {
       const r = await engineCall('createModel', type, config);
+      return proxy(r.handle, r.type, r.config);
+    },
+    async pretrained(name) {
+      const r = await engineCall('pretrained', name);
       return proxy(r.handle, r.type, r.config);
     },
     terminate: () => worker.terminate?.(),

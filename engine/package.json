@@ -1,6 +1,6 @@
 {
   "name": "@ml-edu/engine",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "고등학생용 블록 코딩 ML 도구의 브라우저 학습 엔진 (KNN, 선형회귀+경사하강법, 소형 MLP, 이미지 전이학습)",
   "main": "dist/index.js",
   "scripts": {
@@ -11,6 +11,8 @@
   "devDependencies": {
     "@tensorflow-models/mobilenet": "^2.1.1",
     "@tensorflow/tfjs": "^4.22.0",
+    "jpeg-js": "^0.4.4",
+    "onnxruntime-web": "^1.31.1",
     "typescript": "^5.9.3",
     "vitest": "^2.1.9"
   },
@@ -29,14 +31,18 @@
     "./src/*": "./src/*"
   },
   "peerDependencies": {
+    "@tensorflow-models/mobilenet": "^2",
     "@tensorflow/tfjs": "^4",
-    "@tensorflow-models/mobilenet": "^2"
+    "onnxruntime-web": "^1"
   },
   "peerDependenciesMeta": {
     "@tensorflow/tfjs": {
       "optional": true
     },
     "@tensorflow-models/mobilenet": {
+      "optional": true
+    },
+    "onnxruntime-web": {
       "optional": true
     }
   }

@@ -1,4 +1,4 @@
-# @ml-edu/engine — 브라우저 ML 학습 엔진 v0.2
+# @ml-edu/engine — 브라우저 ML 학습 엔진 v0.4
 
 고등학생용 블록 코딩 ML 도구의 엔진. 서버·로그인 없이 브라우저 안에서 학습·예측한다.
 프론트엔드 계약 `src/engine/types.ts` (화면 쪽 계약) **v0.3의 `MLEngine`을 그대로 구현**하고, 선택 필드 몇 개를 더했다 (아래 "계약 확장").
@@ -17,6 +17,11 @@
 | N5 k-평균 | `src/models/kmeans.ts` | H10 |
 | N13 로지스틱 회귀 | `src/models/logistic.ts` | H15 |
 | F11 도전 카드 채점기 | `src/eval/challenge.ts` | 모든 도전 카드 |
+| N16 층 블록 CNN (+잔차 블록) | `src/models/cnn.ts` | T1 LeNet, T3 |
+| N7 확장: 지름길 신경망 | `src/models/network.ts` (`shortcut`) | T3 ResNet |
+| N17 탐지: 상자·창 훑기·격자 탐지기·YOLOX | `src/detect/*`, `src/models/cnn.ts` (`YoloModel`), `src/models/pretrained.ts` | T5, T7 |
+| N18 순환 모델 | `src/models/recurrent.ts`, `src/data/sequence.ts` | T9 RNN, T10 LSTM |
+| 그림 데이터 | `src/data/pixels.ts` | T1, T3, T5, T7 |
 
 ## 끼우기
 
@@ -141,6 +146,36 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 콘텐츠 도전 카드 20장 사본은 `test/fixtures/activities/` 에 있고, H4-c1·H7-c1·H10-c1·H15-c1 은 실제 학습으로 통과/실패를 확인한다.
 잴 수 없는 지표(예: 테스트 평가 블록이 없음)는 `actual: null`, 실패, 그리고 무엇을 넣으면 되는지 한국어 힌트가 붙는다.
 
+## v0.4 모델 역사 트랙 (T1 LeNet, T3 ResNet, T5 창 훑기, T7 YOLO, T9 RNN, T10 LSTM)
+
+계약 `history-track-v0.4.ts` 를 구현한다. v0.3 에 더하기만 했다.
+
+### 데이터
+| 함수 | 뜻 |
+|---|---|
+| `generatePixels('shapes', {n, size=16})` | 동그라미·네모·세모 분류 그림 (흑백, 0~1) |
+| `generatePixels('patches', {n, size=20})` | 배경·동그라미·네모·세모 조각 (T5 창 분류기 학습용) |
+| `generateDetection({n, size=64, maxObjects=3})` | 도형 장면 + 정답 상자 (T5, T7) |
+| `loadPixels(name)` | 콘텐츠 그림 JSON (예: `digits_pixels`) → `PixelDataset`. 0~1 또는 0~255 |
+| `shiftPixels(d, px)` | 그림(과 상자)을 상하좌우 최대 px 무작위 밀기 (T1 위치 실험) |
+| `splitAny(d, ratio)` | 그림·순서 데이터 나누기 (클래스 비율 유지) |
+| `textToSequences(text, {window=40})` | 문장 → 글자 순서 (`'\n'` = 문장 끝) |
+| `generateSequenceTask('remember_first', {n, length, easy?})` | 첫 글자(가·나·다·라) 기억. 뒤 글자는 8종 전체(콘텐츠 시뮬과 같은 정의). 우연 25% |
+| `generateSequenceTask('brackets', {n, length})` | 괄호 짝 맞나 (맞음·틀림 반반) |
+
+### 모델
+- `cnn`: `blocks` (conv, pool, flatten, dense, dropout, residual)를 TF.js 로 컴파일. 출력층(softmax)은 엔진이 붙인다. `inspect` → `layers`(영문 `name` + 한국어 `label`), `totalParams`, `filters`(첫 합성곱), `featureMaps`(`featureMapsFor`), `gradNorms`/`gradHistory`/`firstGradNorms`. `evaluate` → `mistakeIndices`. `predictMany`(창 훑기용 묶음 예측).
+  - TF.js 변수 이름에 한글을 쓸 수 없어서 층 `name` 은 `conv1`, `pool1`, `res1_a`, `res1_proj`(지름길 맞춤 1×1), `res1_add`, `out` 처럼 영문이다. 화면에는 `label` 을 쓴다.
+- `mlp` + `shortcut: true` (T3): 크기가 같은 은닉층 사이에 a ← a + f(Wa+b). 은닉층은 최대 24개. `inspect` → `gradNorms`(에폭 평균), `gradHistory`, `firstGradNorms`(첫 배치, 갱신 전). 콘텐츠 T3 시뮬(나선, 깊이 20)과 같은 경향을 확인했다.
+- `yolo` (T7): S×S 격자(기본 4), 칸마다 [신뢰도, x, y, √w, √h, 클래스]. `detect(img, {score, iou, nms})`, `inspect({gridFor})` → `cells`, `evaluate` → `precision`·`recall`·`meanIoU`.
+- `rnn`, `lstm` (T9, T10): 순수 JS, 원-핫 입력, 시간 역전파 전체, Adam(0.01), 배치 16, 기울기 노름 5로 자르기, LSTM 망각 편향 1. `generate(prompt, n, {temperature})` 는 이어 쓴 부분만 돌려준다. `inspect({statesFor})` → `states`, `memory`, `gates`(lstm), `nextProbs`, `gradThroughTime`(‖∂L/∂z_t‖, 시간을 거슬러 기울기가 얼마나 남는지). 분류 `evaluate` → `byDistance`.
+- `pretrained('shape_classifier')` (T5): 20×20 조각 분류기. 가중치 파일 없이 처음 부를 때 합성 조각으로 학습(고정 seed)하고 기억한다.
+
+### 탐지
+- `iou`, `nms({iou, score, perClass})`, `matchDetections` (정밀도·재현율·평균 IoU, IoU 0.5 기준).
+- `scanWindows(model, image, {window, stride, targetClass, score})` → `boxes`(정리 전), `heat[행][열]`, `checked`(창 수), `ms`. 64×64 에서 창 20·간격 4 → 144개.
+- `detect(image, {score=0.3, iou=0.45, maxBoxes})`: 사전학습 **YOLOX-nano** (Megvii, Apache-2.0, COCO 80종, 한국어 이름). onnxruntime-web(wasm) 으로 돌린다. 모델은 `public/models/yolox_nano.onnx` (3.7MB) 이고 `createEngine({ yolox: { modelUrl } })` 로 위치를 준다 (기본 `/models/yolox_nano.onnx`). wasm 파일(약 15MB, gzip 3.9MB)은 Vite 가 `onnxruntime-web/wasm` 을 번들하면서 자동으로 함께 내보낸다. 다른 곳에 둘 때만 `wasmPaths` 를 준다. 입력은 416×416 letterbox(회색 114), BGR 0~255.
+
 ## 오류
 모든 오류는 `EngineError { code, message }`. **`message` 는 학생에게 바로 보여줄 한국어 문장**이라 블록 말풍선에 그대로 쓰면 된다.
 code: `NO_DATA`, `NOT_TRAINED`, `BAD_CONFIG`, `BAD_INPUT`, `DIM_MISMATCH`, `CSV_PARSE`, `UNKNOWN_MODEL`, `NO_FEATURE_EXTRACTOR`.
@@ -158,10 +193,11 @@ Worker 클라이언트에서는 `configure()` 가 동기 계약이라 검사 오
 - `EvalResult.precision`·`recall` (두 클래스), kmeans `evaluate` 의 `clusterSizes`·`inertia`
 
 ## 테스트 (Q1)
-`cd engine && npm ci && npm test` — 122개. 앱이 배포하는 `public/content/high/datasets/` 와 콘텐츠 쪽 기준값 사본 `test/fixtures/*.json` 을 읽어 비교한다 (`DATASETS_DIR` 로 위치 변경). PR 마다 GitHub Actions 가 돌린다.
-최소제곱 해, 경사하강 18가지 (학습률×걸음 수, 발산 여부 포함), 과일 KNN 10가지, 역전파 수치 미분 검사, XOR, 나선, 과적합+L2, 전이학습(가짜 추출기), Worker 왕복, CSV 엣지 케이스.
+`cd engine && npm ci && npm test` — 139개. 앱이 배포하는 `public/content/high/datasets/` 와 콘텐츠 쪽 기준값 사본 `test/fixtures/*.json` 을 읽어 비교한다 (`DATASETS_DIR` 로 위치 변경). PR 마다 GitHub Actions 가 돌린다.
+v0.4: 상자·NMS·탐지 채점, 지름길 신경망·순환 모델 기울기 수치 미분 검사, 글자 모델 이어 쓰기, LSTM 첫 글자 기억, CNN·잔차·창 훑기·격자 탐지기, YOLOX 강아지 사진, Worker 왕복. 기존: 최소제곱 해, 경사하강 18가지 (학습률×걸음 수, 발산 여부 포함), 과일 KNN 10가지, 역전파 수치 미분 검사, XOR, 나선, 과적합+L2, 전이학습(가짜 추출기), Worker 왕복, CSV 엣지 케이스.
 
 ## 확인 상태와 남은 일
 - MobileNet 로딩: 화면 쪽에서 `storage.googleapis.com/tfjs-models/savedmodel/mobilenet_v2_1.0_224` (v2, α=1.0, graph model)를 `public/models/` 에 두고 `modelUrl` 로 넘겨 오프라인 로딩·학습·실시간 예측까지 확인함 (2026-12-21).
 - 브라우저 실기기(크롬북) 성능 측정 (Q3).
-- 아직 없는 모듈: CNN(N10), 텍스트 코드 변환(N12), 2·3순위 확장(옵티마이저 경주, 드롭아웃, 교차검증 등).
+- 역사 트랙 CNN·YOLO 학습 속도는 node(TF.js CPU)에서만 쟀다. 브라우저 WebGL 실측 필요 (Q3).
+- 아직 없는 모듈: 텍스트 코드 변환(N12), 2·3순위 확장(옵티마이저 경주, 드롭아웃, 교차검증 등), 역사 트랙 2순위.

@@ -42,6 +42,8 @@ export class Network {
     readonly acts: Activation[],
     readonly output: 'softmax' | 'linear',
     seed = 42,
+    /** v0.4 잔차(지름길): 크기가 같은 은닉층 사이에서 a[l+1] = a[l] + f(z) */
+    readonly shortcut = false,
   ) {
     this.rng = new Rng(seed);
     for (let l = 0; l < sizes.length - 1; l++) {
@@ -64,6 +66,16 @@ export class Network {
   get layers() {
     return this.W.length;
   }
+
+  /** 층 l 에 지름길이 붙는가 (은닉→은닉, 같은 크기) */
+  skips(l: number) {
+    return this.shortcut && l >= 1 && l < this.layers - 1 && this.sizes[l] === this.sizes[l + 1];
+  }
+
+  /** 마지막 1에폭 동안 층별 가중치 기울기 노름의 평균, 처음 학습한 배치(갱신 전)의 노름 */
+  epochGradNorms: number[] = [];
+  firstGradNorms?: number[];
+  private fz: Float64Array[] = [];
 
   /** 순전파: 층별 출력 (0번 = 입력, 마지막 = 출력 확률/값) */
   forward(x: ArrayLike<number>): Float64Array[] {
@@ -90,6 +102,13 @@ export class Network {
       } else if (!last) {
         const f = act[this.acts[l]];
         for (let o = 0; o < nout; o++) z[o] = f(z[o]);
+        this.fz[l] = z;
+        if (this.skips(l)) {
+          const r = new Float64Array(nout);
+          for (let o = 0; o < nout; o++) r[o] = z[o] + prev[o];
+          out.push(r);
+          continue;
+        }
       }
       out.push(z);
     }
@@ -117,21 +136,32 @@ export class Network {
   trainEpoch(X: ArrayLike<number>[], Y: number[], o: TrainOptions) {
     const idx = this.rng.shuffle(X.map((_, i) => i));
     const bs = Math.max(1, Math.min(o.batchSize, X.length));
-    for (let s = 0; s < idx.length; s += bs) this.trainBatch(idx.slice(s, s + bs), X, Y, o);
+    const sum = new Float64Array(this.layers);
+    let nb = 0;
+    for (let s = 0; s < idx.length; s += bs) {
+      const g = this.trainBatch(idx.slice(s, s + bs), X, Y, o);
+      for (let l = 0; l < g.length; l++) sum[l] += g[l];
+      nb++;
+    }
+    this.epochGradNorms = Array.from(sum, (v) => v / Math.max(1, nb));
   }
 
-  private trainBatch(batch: number[], X: ArrayLike<number>[], Y: number[], o: TrainOptions) {
+  /** 한 배치의 평균 기울기 (갱신 없음) */
+  gradients(batch: number[], X: ArrayLike<number>[], Y: number[]) {
     const L = this.layers;
     const gW = this.W.map((w) => new Float64Array(w.length));
     const gB = this.B.map((b) => new Float64Array(b.length));
     for (const n of batch) {
       const a = this.forward(X[n]);
+      const fzs = this.fz.slice();
+      let carry: Float64Array | undefined;
       // 출력층 오차 δ
       let delta = new Float64Array(this.sizes[L]);
       const out = a[L];
       if (this.output === 'softmax') {
         for (let k = 0; k < out.length; k++) delta[k] = out[k] - (k === Y[n] ? 1 : 0);
       } else delta[0] = 2 * (out[0] - Y[n]);
+      // delta = ∂L/∂z[l], gA = ∂L/∂a[l] (지름길이 있으면 a[l] 로 바로 흘러가는 몫을 더함)
       for (let l = L - 1; l >= 0; l--) {
         const nin = this.sizes[l];
         const nout = this.sizes[l + 1];
@@ -145,18 +175,46 @@ export class Network {
           for (let i = 0; i < nin; i++) gW[l][off + i] += d * prev[i];
         }
         if (l > 0) {
-          const nd = new Float64Array(nin);
-          const df = dact[this.acts[l - 1]];
+          const gA = new Float64Array(nin);
           for (let i = 0; i < nin; i++) {
             let s = 0;
             for (let k = 0; k < nout; k++) s += W[k * nin + i] * delta[k];
-            nd[i] = s * df(prev[i]);
+            gA[i] = s;
           }
+          if (this.skips(l)) for (let i = 0; i < nin; i++) gA[i] += carry![i];
+          // 층 l-1 의 출력 a[l] 에서 f(z) 로: 지름길이면 그 값은 a[l] 이 아니라 fz
+          const df = dact[this.acts[l - 1]];
+          const f = this.skips(l - 1) ? fzs[l - 1] : prev;
+          const nd = new Float64Array(nin);
+          for (let i = 0; i < nin; i++) nd[i] = gA[i] * df(f[i]);
+          carry = gA;
           delta = nd;
         }
       }
     }
     const m = batch.length;
+    for (let l = 0; l < L; l++) {
+      for (let i = 0; i < gW[l].length; i++) gW[l][i] /= m;
+      for (let i = 0; i < gB[l].length; i++) gB[l][i] /= m;
+    }
+    return { gW, gB };
+  }
+
+  /** 층별 가중치 기울기 L2 노름 */
+  static norms(gW: Float64Array[]) {
+    return gW.map((g) => {
+      let s = 0;
+      for (let i = 0; i < g.length; i++) s += g[i] * g[i];
+      return Math.sqrt(s);
+    });
+  }
+
+  private trainBatch(batch: number[], X: ArrayLike<number>[], Y: number[], o: TrainOptions): number[] {
+    const L = this.layers;
+    const { gW, gB } = this.gradients(batch, X, Y);
+    const norms = Network.norms(gW);
+    if (!this.firstGradNorms) this.firstGradNorms = norms;
+    const m = 1;
     this.t++;
     const lr = o.learningRate;
     const b1 = 0.9, b2 = 0.999, eps = 1e-8;
@@ -175,7 +233,7 @@ export class Network {
     for (let l = 0; l < L; l++) {
       upd(this.W[l], gW[l], this.mW[l], this.vW[l], o.l2);
       upd(this.B[l], gB[l], this.mB[l], this.vB[l], 0);
-    }
+    }    return norms;
   }
 
   /** weights[층][출력뉴런][입력뉴런] */

@@ -11,9 +11,13 @@
 | @tensorflow-models/mobilenet (코드) | Apache License 2.0 | Copyright Google LLC |
 | MobileNet v2 사전학습 가중치 (public/models/mobilenet_v2_1.0_224) | Apache License 2.0 | Copyright Google LLC. storage.googleapis.com/tfjs-models 에서 받은 파일을 수정 없이 포함 |
 | React, React DOM | MIT | Copyright Meta Platforms, Inc. and affiliates |
+| ONNX Runtime Web (onnxruntime-web, wasm 파일 포함) | MIT | Copyright (c) Microsoft Corporation |
+| YOLOX-nano 사전학습 가중치 (public/models/yolox_nano.onnx) | Apache License 2.0 | Copyright (c) 2021-2022 Megvii Inc. github.com/Megvii-BaseDetection/YOLOX 릴리스 0.1.1rc0 의 yolox_nano.onnx 를 수정 없이 포함 |
 
 Apache License 2.0 전문: https://www.apache.org/licenses/LICENSE-2.0
 MIT License 전문: https://opensource.org/licenses/MIT
+
+엔진 테스트 그림 engine/test/fixtures/images/dog.jpg 는 YOLOX 저장소(assets/dog.jpg, Apache License 2.0)에서 가져왔으며 배포 빌드에는 들어가지 않습니다.
 
 각 패키지의 원본 LICENSE 파일은 npm install 후 node_modules/<패키지>/LICENSE 에 있습니다.
 
@@ -22,6 +26,15 @@ MIT License 전문: https://opensource.org/licenses/MIT
 | 패키지 | 버전 | 라이선스 |
 |---|---|---|
 | @exodus/bytes | 1.16.0 | MIT |
+| @protobufjs/aspromise | 1.1.2 | BSD-3-Clause |
+| @protobufjs/base64 | 1.1.2 | BSD-3-Clause |
+| @protobufjs/codegen | 2.0.5 | BSD-3-Clause |
+| @protobufjs/eventemitter | 1.1.1 | BSD-3-Clause |
+| @protobufjs/fetch | 1.1.1 | BSD-3-Clause |
+| @protobufjs/float | 1.0.2 | BSD-3-Clause |
+| @protobufjs/path | 1.1.2 | BSD-3-Clause |
+| @protobufjs/pool | 1.1.0 | BSD-3-Clause |
+| @protobufjs/utf8 | 1.1.2 | BSD-3-Clause |
 | @tensorflow-models/mobilenet | 2.1.1 | Apache-2.0 |
 | @tensorflow/tfjs | 4.22.0 | Apache-2.0 |
 | @tensorflow/tfjs-backend-cpu | 4.22.0 | Apache-2.0 |
@@ -34,6 +47,7 @@ MIT License 전문: https://opensource.org/licenses/MIT
 | @types/node | 26.6.12 | MIT |
 | @types/node-fetch | 2.6.13 | MIT |
 | @types/offscreencanvas | 2019.3.0 | MIT |
+| @types/offscreencanvas | 2019.7.3 | MIT |
 | @types/seedrandom | 2.4.34 | MIT |
 | @webgpu/types | 0.1.38 | BSD-3-Clause |
 | ansi-regex | 5.0.1 | MIT |
@@ -62,12 +76,14 @@ MIT License 전문: https://opensource.org/licenses/MIT
 | es-object-atoms | 1.1.2 | MIT |
 | es-set-tostringtag | 2.1.0 | MIT |
 | escalade | 3.2.0 | MIT |
+| flatbuffers | 25.9.23 | Apache-2.0 |
 | form-data | 4.0.7 | MIT |
 | function-bind | 1.1.2 | MIT |
 | get-caller-file | 2.0.5 | ISC |
 | get-intrinsic | 1.3.0 | MIT |
 | get-proto | 1.0.1 | MIT |
 | gopd | 1.2.0 | MIT |
+| guid-typescript | 1.0.9 | ISC |
 | has-flag | 4.0.0 | MIT |
 | has-symbols | 1.1.0 | MIT |
 | has-tostringtag | 1.0.2 | MIT |
@@ -80,13 +96,18 @@ MIT License 전문: https://opensource.org/licenses/MIT
 | is-potential-custom-element-name | 1.0.1 | MIT |
 | jsdom | 31.3.0 | MIT |
 | long | 4.0.0 | Apache-2.0 |
+| long | 5.3.2 | Apache-2.0 |
 | lru-cache | 11.6.4 | BlueOak-1.0.0 |
 | math-intrinsics | 1.1.0 | MIT |
 | mime-db | 1.52.0 | MIT |
 | mime-types | 2.1.35 | MIT |
 | node-fetch | 2.6.13 | MIT |
+| onnxruntime-common | 1.31.1 | MIT |
+| onnxruntime-web | 1.31.1 | MIT |
 | parse5 | 8.1.1 | MIT |
 | parse5-parser-stream | 8.1.1 | MIT |
+| platform | 1.3.6 | MIT |
+| protobufjs | 7.6.6 | BSD-3-Clause |
 | punycode | 2.3.1 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
@@ -104,13 +125,16 @@ MIT License 전문: https://opensource.org/licenses/MIT
 | tldts | 7.6.10 | MIT |
 | tldts-core | 7.6.10 | MIT |
 | tough-cookie | 6.1.1 | BSD-3-Clause |
+| tr46 | 0.0.3 | MIT |
 | tr46 | 7.0.0 | MIT |
 | undici | 8.14.1 | MIT |
 | undici-types | 8.9.0 | MIT |
 | w3c-xmlserializer | 6.0.0 | MIT |
+| webidl-conversions | 3.0.1 | BSD-2-Clause |
 | webidl-conversions | 8.0.1 | BSD-2-Clause |
 | whatwg-mimetype | 5.0.0 | MIT |
 | whatwg-url | 17.3.2 | MIT |
+| whatwg-url | 5.0.0 | MIT |
 | wrap-ansi | 7.0.0 | MIT |
 | xml-name-validator | 5.0.0 | Apache-2.0 |
 | xmlchars | 2.2.0 | MIT |
