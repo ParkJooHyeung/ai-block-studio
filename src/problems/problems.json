@@ -9371,7 +9371,7 @@
    "kind": "build",
    "difficulty": 3,
    "title": "AlexNet 축소판 조립",
-   "text": "컬러 도형으로 ReLU 합성곱 층 4개 + 드롭아웃 망을 조립해 학습하고 에폭 시간을 재자. 블록은 신경망 안쪽까지 모두 16개 이하.",
+   "text": "컬러 도형으로 ReLU 합성곱 층 4개 + 드롭아웃 망을 조립해 학습하고 에폭 시간을 재자. 블록은 신경망 안쪽까지 모두 17개 이하.",
    "toolbox": [
     "data_sample",
     "data_split",
@@ -9400,7 +9400,7 @@
     {
      "metric": "blocks",
      "op": "<=",
-     "value": 16
+     "value": 17
     }
    ],
    "hint": "",
