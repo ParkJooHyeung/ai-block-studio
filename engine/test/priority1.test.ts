@@ -112,9 +112,10 @@ describe('N5 k-평균 (H10)', () => {
         ine.push(last.loss!);
         expect(ev.inertia).toBeCloseTo(last.loss!, 6);
       }
-      // 초기 중심 난수가 달라 평균 ±0.06, 관성 ±15%
+      // 초기 중심 난수가 기준값 생성기와 달라 평균 순도는 ±0.06,
+      // 관성은 기준 평균보다 10% 넘게 나쁘지 않은지만 본다 (k=3 비정규화는 엔진이 더 낮은 관성 약 11.9만을 찾는다)
       expect(Math.abs(mean(pur) - exp.purity_mean)).toBeLessThan(0.06);
-      expect(Math.abs(mean(ine) - exp.inertia_mean) / exp.inertia_mean).toBeLessThan(0.15);
+      expect(mean(ine)).toBeLessThan(exp.inertia_mean * 1.1);
     });
   }
 
@@ -320,7 +321,8 @@ describe('Worker 로도 새 기능이 간다', () => {
     const d = await e.generate('gate_xor', { n: 0, noise: 0 });
     expect(d.rows.length).toBe(4);
     const p = await e.addProductFeature(d, '입력1', '입력2');
-    const t = await e.createModel('tree', { maxDepth: 2 });
+    // 깊이 2면 탐욕적 분할이 한 점을 놓친다 (75%). 깊이 3이면 모두 맞힌다
+    const t = await e.createModel('tree', { maxDepth: 3 });
     expect((await t.fit(p)).accuracy).toBe(1);
     expect((await t.inspect()).tree!.samples).toBe(4);
     ch.port1.close();
