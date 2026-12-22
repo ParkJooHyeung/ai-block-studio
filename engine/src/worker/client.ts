@@ -175,6 +175,7 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     arithMode: (d, m) => engineCall('arithMode', d, m),
     labelSentences: (t, k, o) => engineCall('labelSentences', t, k, o),
     configurePretrained: (o) => engineCall('configurePretrained', o),
+    takeSome: (d, n, o) => engineCall('takeSome', d, n, o),
     splitPairs: (d, r, s) => engineCall('splitPairs', d, r, s),
     setBackend: (n) => engineCall('setBackend', n),
     getBackend: () => engineCall('getBackend'),

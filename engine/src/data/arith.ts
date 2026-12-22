@@ -112,3 +112,43 @@ export function labelSentences(text: string[], task: 'animal', { vocab, balance 
   const labels = lines.map((l) => (isPos(l) ? 1 : 0));
   return { kind: 'sequence', name: '주어가 동물인가', vocab: V, task: 'classify', sequences, labels, classNames: ['동물 아님', '동물'], text: lines };
 }
+
+/**
+ * v0.6 data_take: 앞에서 n 개만. stratified(기본 true) 면 클래스 비율을 지키며 고른다 (순서 분류·그림 데이터).
+ */
+export function takeSome<T extends SequenceDataset | { kind: 'pixels'; rows: { y: number }[] }>(d: T, n: number, { stratified = true }: { stratified?: boolean } = {}): T {
+  const N = Math.max(0, Math.round(n));
+  if (d.kind === 'pixels') {
+    const rows = (d as { rows: { y: number }[] }).rows;
+    return { ...d, rows: pickIdx(rows.map((r) => r.y), N, stratified).map((i) => rows[i]) } as T;
+  }
+  const s = d as SequenceDataset;
+  if (!s.labels || !stratified) {
+    const ix = Array.from({ length: Math.min(N, s.sequences.length) }, (_, i) => i);
+    return subsetSeq(s, ix) as T;
+  }
+  return subsetSeq(s, pickIdx(s.labels, N, true)) as T;
+}
+
+function pickIdx(labels: number[], n: number, stratified: boolean) {
+  if (!stratified) return labels.slice(0, n).map((_, i) => i);
+  const groups = new Map<number, number[]>();
+  labels.forEach((y, i) => (groups.get(y) ?? groups.set(y, []).get(y)!).push(i));
+  const total = labels.length;
+  const out: number[] = [];
+  // 클래스마다 비율대로, 남는 자리는 앞 클래스부터
+  const keys = [...groups.keys()].sort((a, b) => a - b);
+  const quota = keys.map((k) => Math.floor((groups.get(k)!.length / total) * n));
+  let rest = n - quota.reduce((a, b) => a + b, 0);
+  keys.forEach((k, j) => {
+    const extra = rest > 0 && groups.get(k)!.length > quota[j] ? 1 : 0;
+    rest -= extra;
+    out.push(...groups.get(k)!.slice(0, quota[j] + extra));
+  });
+  return out.sort((a, b) => a - b);
+}
+
+function subsetSeq(s: SequenceDataset, ix: number[]): SequenceDataset {
+  const pick = <V>(a?: V[]) => (a ? ix.map((i) => a[i]) : undefined);
+  return { ...s, sequences: ix.map((i) => s.sequences[i]), labels: pick(s.labels), distances: pick(s.distances), lossFrom: pick(s.lossFrom), problems: pick(s.problems), text: s.task === 'classify' ? pick(s.text) : s.text };
+}
