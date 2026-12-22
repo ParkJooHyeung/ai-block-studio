@@ -447,7 +447,7 @@ export interface ModelHandle {
   styleRate?(opts?: { start?: string; count?: number; temperature?: number; seed?: number }): Promise<{ rate: number; samples: string[] }>;
   /** transformer T25: 두 답씩 n 쌍. mode 'auto' 는 "요." 로 끝나는 쪽을 고름, 'me' 는 chosen null */
   collectPreferences?(opts?: { n?: number; start?: string; mode?: 'me' | 'auto'; temperature?: number; seed?: number }): Promise<PreferencePairV06[]>;
-  /** transformer T25: DPO (β 기본 0.1, steps 기본 50, 학습률 기본 1e-4) */
+  /** transformer T25: DPO (β 기본 0.1, steps 기본 50, 학습률 기본 3e-4) */
   dpo?(pairs: PreferencePairV06[], opts?: { beta?: number; steps?: number; learningRate?: number }): Promise<{ pairs: number; history: { step: number; loss: number; margin: number; accuracy: number }[]; ms: number }>;
   /** transformer T27: 정답 보상 강화학습 (REINFORCE, steps 기본 200, 묶음 16, 학습률 1e-4) */
   trainRL?(data: SequenceDataset, opts?: { steps?: number; batch?: number; temperature?: number; seed?: number; learningRate?: number }): Promise<{ history: { step: number; reward: number }[]; ms: number }>;
@@ -541,6 +541,8 @@ export interface MLEngine {
   arithMode(data: SequenceDataset, mode: 'direct' | 'steps'): Promise<SequenceDataset>;
   /** v0.6 T14 문장 분류 과제 (animal: 주어가 강아지는·고양이는). 기본은 반반으로 맞춤. vocab = 사전학습 데이터의 사전 */
   labelSentences(text: string[], task: 'animal', opts?: { vocab?: string[]; balance?: boolean; seed?: number }): Promise<SequenceDataset>;
+  /** v0.6 data_take: 앞에서 n 개 (stratified 기본 true = 클래스 비율 유지) */
+  takeSome<T extends SequenceDataset | PixelDataset>(data: T, n: number, opts?: { stratified?: boolean }): Promise<T>;
   /** v0.6 미리 학습된 모델 파일 주소 (ko_gpt 기본 '/models/ko_gpt.json') */
   configurePretrained(opts: { koGptUrl?: string }): Promise<void>;
   /** v0.5 T22 BPE 토큰화: 글자에서 시작해 merges 번 합치기 */

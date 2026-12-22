@@ -65,8 +65,10 @@ export class TransformerModel extends TfModel {
   private freezeOnBuild = false;
 
   protected defaultLr() {
-    // LoRA 는 작은 행렬만 배우므로 학습률을 크게 (LoRA 논문·실무 관행)
-    return this.loraRank ? 0.02 : TRANSFORMER_DEFAULTS.learningRate;
+    // LoRA 는 작은 행렬만 배우므로 학습률을 크게 (LoRA 논문·실무 관행). 몸통을 얼리고 분류 머리만 배울 때도 0.01
+    if (this.loraRank) return 0.02;
+    if (this.K && this.frozen.size) return 0.01;
+    return TRANSFORMER_DEFAULTS.learningRate;
   }
 
   protected validate(c: ModelConfig) {
@@ -337,7 +339,8 @@ export class TransformerModel extends TfModel {
     const ws = this.windows(d);
     if (!ws.length) throw new EngineError('NO_DATA', '두 토큰 이상인 문장이 없어요.');
     const order = this.rng.shuffle(ws.map((_, i) => i));
-    const bs = this.config.batchSize ?? TRANSFORMER_DEFAULTS.batchSize;
+    // 분류 미세조정은 이름표가 적으므로(20개 등) 작은 묶음으로 자주 고친다
+    const bs = this.config.batchSize ?? (classify ? 8 : TRANSFORMER_DEFAULTS.batchSize);
     const vars = this.trainable(classify);
     if (!vars.length) throw new EngineError('BAD_CONFIG', '모든 가중치가 얼어 있어요. LoRA 어댑터나 분류 머리를 붙이세요.');
     let auxSum = 0;
@@ -766,7 +769,7 @@ export class TransformerModel extends TfModel {
     const P = use.length;
     const refLp = tf.tidy(() => this.seqLogp(x, y, m, this.ref));
     const vars = this.trainable(false);
-    const opt = tf.train.adam(opts.learningRate ?? 1e-3);
+    const opt = tf.train.adam(opts.learningRate ?? 3e-4);
     const history: { step: number; loss: number; margin: number; accuracy: number }[] = [];
     const t0 = performance.now();
     for (let st = 0; st < steps; st++) {

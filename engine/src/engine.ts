@@ -15,7 +15,7 @@ import { TransferModel } from './models/transfer';
 import { CNNModel, YoloModel } from './models/cnn';
 import { RecurrentModel } from './models/recurrent';
 import { configurePretrained, pretrainedModel } from './models/pretrained';
-import { arithMode, generateArithTask, labelSentences } from './data/arith';
+import { arithMode, generateArithTask, labelSentences, takeSome } from './data/arith';
 import { generateDetection, generatePatches, generateShapes, pixelsFromJSON, shiftPixels, splitAny } from './data/pixels';
 import { concatSequences, generateSequenceTask, textToSequences } from './data/sequence';
 import { iou, nms } from './detect/boxes';
@@ -219,6 +219,9 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async labelSentences(text, task, o) {
       return labelSentences(text, task, o);
+    },
+    async takeSome(d, n, o) {
+      return takeSome(d as never, n, o) as never;
     },
     async configurePretrained(o) {
       configurePretrained(o);
