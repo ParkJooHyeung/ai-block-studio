@@ -6,12 +6,13 @@ import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
 } from '../engine/types';
 import type { PlanStep, Plan } from './plan';
+import { execModern, modernMetrics, type ModernResult } from './modern';
 import { anyEval, anyTrain, execTrack, trackMetrics, type TrackCtx, type TrackHooks, type TrackResult } from './track';
 
 export interface Bounds { xMin: number; xMax: number; yMin: number; yMax: number }
 
 /** 결과 패널이 그리는 모든 것 */
-export interface ResultState extends TrackResult {
+export interface ResultState extends TrackResult, ModernResult {
   dataset?: TabularDataset;
   scatter?: { train: TabularDataset; test?: TabularDataset; testLabel?: string; line?: { w: number; b: number } };
   boundary?: { grid: number[][]; gridProb?: number[][]; bounds: Bounds; train: TabularDataset; test?: TabularDataset; classNames: string[]; epoch?: number };
@@ -158,6 +159,7 @@ export class Runner {
         if (model.type === 'kmeans' && last?.loss !== undefined) m.inertia = last.loss;
       } catch { /* 학습 전이면 건너뜀 */ }
     } else if (ctx.lastFit?.accuracy !== undefined) m.trainAccuracy = ctx.lastFit.accuracy;
+    Object.assign(m, await modernMetrics(ctx, model, this.trainSet(ctx)), ctx.trackMetrics);
     return m;
   }
 
@@ -273,6 +275,7 @@ export class Runner {
   private async exec(s: PlanStep, ctx: Ctx, depth: number) {
     const e = this.engine;
     const a = s.args;
+    if (await execModern(s, ctx, this.trackHooks(ctx))) return;
     if (await execTrack(s, ctx, this.trackHooks(ctx))) return;
     switch (s.op) {
       // ----- 흐름 -----

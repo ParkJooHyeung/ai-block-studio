@@ -4,6 +4,7 @@ import type { UploadedFile } from '../storage/store';
 import { Boundary, Confusion, Contour, KHistory, LossCurve, Network, Scatter } from './charts';
 import { WebcamPanel } from './WebcamPanel';
 import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
+import { AttentionMap, DiffusionView, EmbeddingMap, HeadsView, PairsPreview, SamplesView, ScalingView, TimingView, TokensView, WordCounts, WordResults } from './charts4';
 import { BoxesView, ByDistanceView, DetectStats, FeatureMapsView, FiltersView, GeneratedView, GradNormsView, HiddenView, LayerTable, MistakesView, PixelGallery, SequencePreview } from './charts3';
 
 export type Tab = 'data' | 'chart' | 'webcam' | 'code';
@@ -45,7 +46,8 @@ export function ResultPanel(p: Props) {
 function ChartTab({ r }: { r: ResultState }) {
   const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length
     && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats
-    && !r.featureMaps && !r.filters && !r.mistakes && !r.gradRuns?.length && !r.boxes && !r.detectStats && !r.hidden && !r.byDistance?.length && !r.generated?.length && !r.layerTable;
+    && !r.featureMaps && !r.filters && !r.mistakes && !r.gradRuns?.length && !r.boxes && !r.detectStats && !r.hidden && !r.byDistance?.length && !r.generated?.length && !r.layerTable
+    && !r.embedding && !r.wordResults?.length && !r.attention && !r.translations?.length && !r.heads && !r.tokens && !r.scaling && !r.samples && !r.diffusion && !r.timing;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -56,6 +58,15 @@ function ChartTab({ r }: { r: ResultState }) {
         </div>
       )}
       {r.stats && <StatsView list={r.stats} />}
+      {r.timing && <TimingView t={r.timing} />}
+      {r.scaling && <ScalingView s={r.scaling} />}
+      {r.tokens && <TokensView t={r.tokens} />}
+      {(r.attention || (r.translations && r.translations.length > 0)) && <AttentionMap a={r.attention} translations={r.translations} />}
+      {r.heads && <HeadsView h={r.heads} />}
+      {r.wordResults && r.wordResults.length > 0 && <WordResults list={r.wordResults} />}
+      {r.embedding && <EmbeddingMap e={r.embedding} />}
+      {r.diffusion && <DiffusionView key={`${r.diffusion.T}-${r.diffusion.trajectory?.length ?? 0}`} d={r.diffusion} />}
+      {r.samples && !r.diffusion && <SamplesView s={r.samples} />}
       {r.generated && r.generated.length > 0 && <GeneratedView list={r.generated} />}
       {r.boxes && <BoxesView b={r.boxes} stats={r.detectStats} />}
       {!r.boxes && r.detectStats && <DetectStats s={r.detectStats} />}
@@ -98,7 +109,7 @@ function DataTab(p: Props) {
       {p.files.length > 0 && (
         <ul className="files">{p.files.map((f) => <li key={f.name}><code>{f.name}</code> <button className="link" onClick={() => p.onRemoveFile(f.name)}>지우기</button></li>)}</ul>
       )}
-      {p.result.pixels ? <PixelGallery p={p.result.pixels} /> : p.result.sequence ? <SequencePreview ds={p.result.sequence.ds} /> : d ? <DataTable d={d} /> : <p className="muted">데이터 블록을 실행하면 표가 보여요.</p>}
+      {p.result.pixels ? <PixelGallery p={p.result.pixels} /> : p.result.pairsPreview ? <PairsPreview p={p.result.pairsPreview} /> : p.result.wordCounts ? <WordCounts list={p.result.wordCounts} /> : p.result.sequence ? <SequencePreview ds={p.result.sequence.ds} /> : d ? <DataTable d={d} /> : <p className="muted">데이터 블록을 실행하면 표가 보여요.</p>}
     </div>
   );
 }

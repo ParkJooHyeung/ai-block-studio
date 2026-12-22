@@ -1,0 +1,328 @@
+{
+ "id": "T22",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "BPE 토큰화",
+ "year": 2019,
+ "prerequisites": [
+  "T9"
+ ],
+ "history": {
+  "before": "언어 모델은 글자 단위로 읽으면 문장이 너무 길어지고, 낱말 단위로 읽으면 처음 보는 낱말을 다룰 수 없었다.",
+  "idea": "자주 붙어 나오는 두 조각을 하나로 합치는 일을 반복해, 자주 쓰는 낱말은 통째로, 드문 낱말은 조각으로 나누는 사전을 만든다(BPE, byte pair encoding).",
+  "after": "GPT-2(2019)가 바이트 단위 BPE를 쓴 뒤, 대부분의 언어 모델이 BPE나 비슷한 하위 낱말 토큰화를 쓴다. 모델이 읽고 쓰는 단위인 '토큰'이 이렇게 정해진다.",
+  "people": "필립 게이지(1994, 압축 방법), 리코 젠리히 등(2016, 번역에 적용), OpenAI GPT-2 팀(2019)"
+ },
+ "title": "토큰화 BPE: 글자 조각 사전 만들기",
+ "minutes": 53,
+ "summary": "한국어 문장 600개에서 가장 흔한 글자 쌍을 하나씩 합쳐 가며 토큰 사전을 직접 만들고, 합친 횟수에 따라 사전 크기와 문장 길이(토큰 수)가 어떻게 바뀌는지 잰다.",
+ "goals": [
+  "토큰화의 뜻과 필요성을 설명할 수 있다.",
+  "BPE 합치기 과정을 손으로 따라갈 수 있다.",
+  "사전 크기와 문장 길이의 맞바꿈(trade-off)을 설명할 수 있다."
+ ],
+ "concepts": [
+  "token",
+  "bpe",
+  "vocab_size",
+  "subword"
+ ],
+ "dataset": "ko_sentences",
+ "engine": {
+  "type": "tokenizer",
+  "config": {
+   "method": "bpe",
+   "withinWords": true
+  }
+ },
+ "explanation": {
+  "title": "자주 붙어 다니는 조각은 하나로",
+  "body": [
+   "언어 모델은 글을 '토큰'의 줄로 바꿔 읽는다. 글자 하나를 토큰으로 하면 사전은 작지만 문장이 길어져 계산이 많고, 낱말 하나를 토큰으로 하면 문장은 짧지만 사전이 끝없이 커지고 처음 보는 낱말을 다룰 수 없다.",
+   "BPE는 중간을 찾는다. 처음에는 모든 글자가 토큰이다. 문장 전체에서 나란히 붙은 두 토큰의 쌍을 세어 가장 흔한 쌍을 새 토큰으로 합친다. 이것을 정한 횟수만큼 반복한다.",
+   "이 데이터에서 첫 합치기는 '다'+'.' → '다.'다. 문장 끝마다 나오기 때문이다. 다음은 '에'+'서' → '에서'처럼 여러 낱말에 공통인 조각이 합쳐진다. '학교에서', '도서관에서'가 모두 '에서'를 나눠 쓴다.",
+   "합치기를 할 때마다 사전에는 토큰이 하나 늘고, 문장의 토큰 수는 줄어든다. 실제 GPT 계열은 수만~수십만 개 토큰 사전을 쓴다. 한국어는 영어보다 토큰이 많이 나오는 편이라 같은 글도 더 많은 토큰(계산)이 든다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_table",
+  "tok_bpe",
+  "vis_tokens",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "tok_bpe",
+   "fields": {
+    "MERGES": 50
+   }
+  },
+  {
+   "type": "vis_tokens",
+   "fields": {
+    "TEXT": "아침에 공을 찼다. 조금 피곤했다."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "휴대폰 자판 추천은 '먹었'까지 치면 '먹었다'를 제안한다. 컴퓨터는 글을 글자로 읽을까, 낱말로 읽을까, 아니면 그 중간 조각으로 읽을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [한국어 문장]' → '가장 흔한 쌍 합치기 [0]번' → '[아침에 공을 찼다. 조금 피곤했다.] 토큰으로 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_tokens"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(합치기 0번)을 실행한다. 사전 크기와 예문의 토큰 수, 문장당 평균 토큰 수를 적는다.",
+   "minutes": 4,
+   "widget": "data",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "합치기 0번이면 사전 = 글자 83종, 예문 '아침에 공을 찼다. 조금 피곤했다.'는 띄어쓰기를 빼고 15토큰, 문장당 평균 13.54토큰이다."
+  },
+  {
+   "kind": "task",
+   "text": "합치기 횟수를 10으로 바꿔 실행한다. 결과 패널의 '합친 순서'에서 처음 다섯 개를 적는다.",
+   "minutes": 5,
+   "widget": "data",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "처음 합쳐진 조각들은 무엇인가? 왜 하필 그 조각들이 먼저 합쳐졌을까?",
+   "minutes": 5,
+   "widget": "data",
+   "check": null,
+   "answer": "'다.', '에서', '었다.', '먹었다.', '했다.' 순서다. 문장 끝 '다.'가 거의 모든 문장에 나와 가장 흔하고, '에서'는 장소 낱말 다섯 개가 나눠 쓴다. 흔한 조각이 먼저 토큰이 된다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "합치기 횟수를 25, 50, 100으로 바꿔 가며 사전 크기와 문장당 평균 토큰 수를 표로 적는다.",
+   "minutes": 6,
+   "widget": "data",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "합치기를 늘리면 사전 크기와 평균 토큰 수는 어떻게 변하나? 100번과 200번은 왜 같은가?",
+   "minutes": 5,
+   "widget": "data",
+   "check": null,
+   "answer": "25번: 사전 108, 평균 8.92토큰. 50번: 133, 6.54. 100번: 165, 4.31. 사전이 커질수록 문장은 짧아진다. 82번 합치면 모든 낱말이 통째로 한 토큰이 되어 더 합칠 쌍이 없다(낱말 안에서만 합치므로). 그래서 100번과 200번이 같다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'토큰으로 보기'에 데이터에 없는 낱말이 든 문장(예: '나는 운동장에서 공을 찼다.')을 넣어 본다.",
+   "minutes": 3,
+   "widget": "data",
+   "check": {
+    "type": "runs",
+    "count": 6
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "처음 보는 낱말 '운동장에서'는 어떻게 나뉘었나?",
+   "minutes": 3,
+   "widget": "data",
+   "check": null,
+   "answer": "'운/동/장/에서'처럼 아는 조각('에서')과 글자로 나뉜다. 낱말 사전이었다면 '모르는 낱말'이 되었겠지만, BPE는 글자까지 내려가 언제나 표현할 수 있다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T22-q1",
+   "text": "BPE의 한 번의 합치기에서 하는 일은?",
+   "choices": [
+    "가장 긴 낱말을 지운다",
+    "가장 흔한 이웃 토큰 쌍을 새 토큰 하나로 합친다",
+    "무작위로 두 글자를 합친다",
+    "띄어쓰기를 없앤다"
+   ],
+   "answer": 1,
+   "explain": "합칠 때마다 사전에 토큰이 하나 늘어난다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T22-q2",
+   "text": "합치기 횟수를 늘리면?",
+   "choices": [
+    "사전↑ 문장 토큰 수↓",
+    "사전↓ 문장 토큰 수↑",
+    "둘 다 ↑",
+    "둘 다 ↓"
+   ],
+   "answer": 0,
+   "explain": "자주 나오는 조각이 한 토큰으로 묶이므로 문장은 짧아진다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T22-q3",
+   "text": "'a a b' 세 낱말(각각 'ab', 'ab', 'abc')에서 첫 합치기 대상은?",
+   "choices": [
+    "a+b",
+    "b+c",
+    "a+c",
+    "c+a"
+   ],
+   "answer": 0,
+   "explain": "'ab'에서 2번, 'abc'에서 1번 = a+b가 3번으로 가장 흔하다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T22-q4",
+   "text": "같은 뜻의 글이 언어에 따라 토큰 수가 다르면 생길 수 있는 문제는?",
+   "choices": [
+    "없다",
+    "토큰 수로 값을 매기는 AI 서비스에서 어떤 언어 사용자는 같은 내용에 더 많은 돈과 시간을 쓰게 된다",
+    "번역이 불가능하다",
+    "사전이 작아진다"
+   ],
+   "answer": 1,
+   "explain": "토큰화가 특정 언어에 맞춰져 있으면 다른 언어에는 불리할 수 있다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T22-c1",
+   "title": "문장을 반으로",
+   "text": "문장당 평균 토큰 수를 7 이하로 줄여 보자. 사전은 140개 이하.",
+   "goals": [
+    {
+     "metric": "avgTokens",
+     "op": "<=",
+     "value": 7
+    },
+    {
+     "metric": "vocabSize",
+     "op": "<=",
+     "value": 140
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "tok_bpe"
+    ]
+   },
+   "hint": "합치기 50번 근처를 보자.",
+   "basis": "직접 계산: 45번(사전 128, 평균 6.972)부터 57번(사전 140)까지 통과. 40번은 7.43으로 미통과"
+  },
+  {
+   "id": "T22-c2",
+   "title": "낱말 사전과 같아지기",
+   "text": "모든 낱말이 한 토큰이 되도록(문장당 평균 4.31토큰) 만드는 가장 적은 합치기 횟수를 찾아보자.",
+   "goals": [
+    {
+     "metric": "avgTokens",
+     "op": "<=",
+     "value": 4.31
+    },
+    {
+     "metric": "vocabSize",
+     "op": "<=",
+     "value": 165
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "tok_bpe"
+    ]
+   },
+   "hint": "합치기를 늘려도 사전이 더 커지지 않는 지점이 있다.",
+   "basis": "직접 계산: 82번에서 사전 165 = 글자 83 + 합치기 82, 낱말 46개가 모두 한 토큰"
+  }
+ ],
+ "ethics": "AI 서비스는 보통 토큰 수로 사용료를 매긴다. 같은 내용을 한국어로 쓰면 영어보다 토큰이 더 많이 나오는 경우가 있다. 이것은 공정한가? 어떻게 바꿀 수 있을까?",
+ "showCode": true,
+ "ethicsTeacherNote": "언어별 토큰 효율 차이(토큰 비용 불평등)와 다국어 토큰 사전 설계를 다룬다.",
+ "solutionExpect": {
+  "vocabSize": 133,
+  "avgTokens": 6.535,
+  "reference": "qa/modern-reference-values.json → T22_bpe (결정적 계산: 0번 83/13.54, 10번 93/10.572, 25번 108/8.92, 50번 133/6.535, 100번 165/4.31)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "띄어쓰기를 토큰으로 셈",
+   "message": "이 활동에서는 띄어쓰기를 낱말 경계로만 쓰고 토큰으로 세지 않아요."
+  }
+ ],
+ "glossary": [
+  "token",
+  "bpe",
+  "vocab_size",
+  "subword"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "tok_bpe",
+   "fields": {
+    "MERGES": 0
+   }
+  },
+  {
+   "type": "vis_tokens",
+   "fields": {
+    "TEXT": "아침에 공을 찼다. 조금 피곤했다."
+   }
+  }
+ ]
+}

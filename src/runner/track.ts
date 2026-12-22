@@ -26,6 +26,10 @@ export interface DetState {
 export interface TrackCtx {
   px?: ExtData<PixelDataset>;
   sq?: ExtData<SequenceDataset>;
+  /** v0.5 낱말 사전·바꾸기 쌍·분할 데이터 (modern.ts) */
+  ot?: ExtData<Dataset>;
+  /** 불러온 문장 원문 (낱말 사전·BPE용) */
+  textLines?: string[];
   shifted?: boolean;
   det?: DetState;
   detector?: boolean;
@@ -81,9 +85,9 @@ function need<T>(h: TrackHooks, s: PlanStep, v: T | undefined, msg: string): T {
   return v as T;
 }
 
-export function anyTrain(t: TrackCtx): Dataset | undefined { return t.px ? t.px.train ?? t.px.data : t.sq ? t.sq.train ?? t.sq.data : undefined; }
+export function anyTrain(t: TrackCtx): Dataset | undefined { const e = t.px ?? t.sq ?? t.ot; return e ? e.train ?? e.data : undefined; }
 export function anyEval(t: TrackCtx): { ds: Dataset; on: string } | undefined {
-  const e = t.px ?? t.sq;
+  const e = t.px ?? t.sq ?? t.ot;
   if (!e) return undefined;
   if (e.test) return { ds: e.test, on: '테스트' };
   if (e.val) return { ds: e.val, on: '검증' };
@@ -100,6 +104,7 @@ function compileLayers(steps: PlanStep[], h: TrackHooks): LayerBlock[] {
     else if (l.op === 'layer_conv') out.push({ kind: 'conv', filters: Number(a.FILTERS), kernel: Number(a.SIZE), activation: a.ACT as 'relu' });
     else if (l.op === 'layer_pool') out.push({ kind: 'pool', size: Number(a.SIZE) });
     else if (l.op === 'layer_flatten') out.push({ kind: 'flatten' });
+    else if (l.op === 'layer_dropout') out.push({ kind: 'dropout', rate: Number(a.RATE) });
     else if (l.op === 'layer_residual') {
       const last = out[out.length - 1];
       const shortcut = a.SKIP !== 'off';
@@ -182,7 +187,7 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
         if (!lines?.length) lines = (await import('../engine/mockTrack')).KO_SENTENCES;
         const ds = await e.textToSequences!(lines, { unit: 'char', window: 12, name: '짧은 한국어 문장' });
         h.clearTable();
-        Object.assign(t, { sq: { data: ds }, px: undefined, det: undefined });
+        Object.assign(t, { sq: { data: ds }, px: undefined, det: undefined, ot: undefined, textLines: lines });
         h.preview(s.id, `문장 ${lines.length}개 · 글자 ${ds.vocab.length - 1}종`);
         h.panel((p) => ({ ...p, sequence: { ds }, pixels: undefined, focus: 'data' }));
         return true;

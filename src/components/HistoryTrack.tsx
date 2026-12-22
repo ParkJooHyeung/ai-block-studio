@@ -14,6 +14,35 @@ const LANES: { id: TrackItem['lane']; name: string; icon: string }[] = [
   { id: 'vision', name: '비전 (그림)', icon: '🖼' },
   { id: 'language', name: '자연어 (글)', icon: '✎' },
 ];
+const MODERN_LANES: { id: TrackItem['lane']; name: string; icon: string }[] = [
+  { id: 'generation', name: '생성', icon: '🎨' },
+  { id: 'llm', name: '언어 모델', icon: '💬' },
+  { id: 'mvision', name: '최신 비전', icon: '👁' },
+  { id: 'speech', name: '음성', icon: '🎙' },
+];
+
+function Timeline({ items, lanes, card, label }: { items: TrackItem[]; lanes: typeof LANES; card: (t: TrackItem) => React.ReactNode; label: string }) {
+  const years = [...new Set(items.map((t) => t.year))].sort((a, b) => a - b);
+  const style = { gridTemplateColumns: `110px repeat(${years.length}, minmax(140px, 1fr))`, minWidth: 110 + years.length * 140 };
+  return (
+    <div className="timeline" role="table" aria-label={label}>
+      <div className="tl-row tl-head" role="row" style={style}>
+        <div role="columnheader" />
+        {years.map((y) => <div key={y} role="columnheader" className="tl-year">{y}</div>)}
+      </div>
+      {lanes.map((lane) => (
+        <div key={lane.id} className="tl-row" role="row" style={style}>
+          <div className="tl-lane" role="rowheader">{lane.icon} {lane.name}</div>
+          {years.map((y) => (
+            <div key={y} className="tl-cell" role="cell">
+              {items.filter((t) => t.year === y && (t.lane === lane.id || (t.lane === 'both' && lane.id === 'vision'))).map(card)}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** 모델 역사 트랙 연표 */
 export function HistoryTrack() {
@@ -24,7 +53,6 @@ export function HistoryTrack() {
   const completed = new Set(Object.keys(record.activities));
   // 활동 JSON 에 연도가 있으면 그것을 쓴다
   const items = HISTORY_TRACK.map((t) => ({ ...t, year: getActivity(t.id)?.year ?? t.year }));
-  const years = [...new Set(items.map((t) => t.year))].sort((a, b) => a - b);
   const passed = (id: string) => Object.keys(record.challenges).filter((k) => k.startsWith(`${id}/`)).length;
 
   const card = (t: TrackItem) => {
@@ -33,7 +61,7 @@ export function HistoryTrack() {
     const done = completed.has(t.id);
     const body = (
       <>
-        <span className="tl-model"><span className="aid">{t.id}</span> {t.model} <span className="muted small">{t.year}</span></span>
+        <span className="tl-model"><span className="aid">{t.id}</span> {t.model} <span className="muted small">{t.year}</span>{t.demo && <span className="demo-tag">교사 시연</span>}</span>
         <span className="small">{t.idea}</span>
         <span className="small card-foot">
           {!a && <span className="muted">{t.priority === 2 ? '다음 차례로 준비 중' : '나중에 준비'}</span>}
@@ -62,23 +90,10 @@ export function HistoryTrack() {
       </div>
       <h2 className="tl-h">지금 할 수 있는 활동</h2>
       <div className="tl-ready">{items.filter((t) => getActivity(t.id)).map(card)}</div>
-      <h2 className="tl-h">전체 연표 <span className="muted small">(옆으로 밀어서 보기)</span></h2>
-      <div className="timeline" role="table" aria-label="모델 연표">
-        <div className="tl-row tl-head" role="row">
-          <div role="columnheader" />
-          {years.map((y) => <div key={y} role="columnheader" className="tl-year">{y}</div>)}
-        </div>
-        {LANES.map((lane) => (
-          <div key={lane.id} className="tl-row" role="row">
-            <div className="tl-lane" role="rowheader">{lane.icon} {lane.name}</div>
-            {years.map((y) => (
-              <div key={y} className="tl-cell" role="cell">
-                {items.filter((t) => t.year === y && (t.lane === lane.id || (t.lane === 'both' && lane.id === 'vision'))).map(card)}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+      <h2 className="tl-h">고전 연표: 신경망이 자라 온 길 <span className="muted small">(옆으로 밀어서 보기)</span></h2>
+      <Timeline items={items.filter((t) => !t.era)} lanes={LANES} card={card} label="고전 모델 연표" />
+      <h2 className="tl-h">현대 모델 트랙: 지금 쓰이는 AI <span className="muted small">(생성, 언어 모델, 최신 비전, 음성)</span></h2>
+      <Timeline items={items.filter((t) => t.era === 'modern')} lanes={MODERN_LANES} card={card} label="현대 모델 연표" />
       <p className="muted small">트랜스포머(2017)를 마치면, 이미지를 패치 "단어"로 다루는 ViT(2020)로 다시 이어져요. 모든 학습은 이 기기의 브라우저 안에서 돌아가요.</p>
     </div>
   );

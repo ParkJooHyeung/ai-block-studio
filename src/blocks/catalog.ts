@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -89,7 +89,7 @@ export const BLOCKS: BlockSpec[] = [
   {
     type: 'data_generate', category: 'data', message: '예제 데이터 만들기 %1 점 %2 개 흩어짐 %3',
     args: [
-      { type: 'field_dropdown', name: 'KIND', options: [['나선', 'spiral'], ['동심원', 'circles'], ['반달', 'moons'], ['XOR', 'xor'], ['두 덩어리', 'blobs'], ['AND 진리표', 'gate_and'], ['OR 진리표', 'gate_or'], ['NAND 진리표', 'gate_nand'], ['XOR 진리표', 'gate_xor']] },
+      { type: 'field_dropdown', name: 'KIND', options: [['나선', 'spiral'], ['동심원', 'circles'], ['반달', 'moons'], ['XOR', 'xor'], ['두 덩어리', 'blobs'], ['AND 진리표', 'gate_and'], ['OR 진리표', 'gate_or'], ['NAND 진리표', 'gate_nand'], ['XOR 진리표', 'gate_xor'], ['원 위 8덩어리', 'ring8']] },
       { type: 'field_number', name: 'N', value: 300, min: 20, max: 1000, precision: 1 },
       { type: 'field_number', name: 'NOISE', value: 0.1, min: 0, max: 1 },
     ],
@@ -436,6 +436,133 @@ export const BLOCKS: BlockSpec[] = [
     args: [{ type: 'field_input', name: 'TEXT', text: '안녕!' }],
     help: '결과 패널에 말풍선을 띄워요.',
   },
+  // ---------- v0.5 현대·역사 트랙 묶음 A ----------
+  {
+    type: 'layer_dropout', category: 'model', message: '드롭아웃 %1',
+    args: [{"type": "field_number", "name": "RATE", "value": 0.5, "min": 0, "max": 0.9}], requires: ["net"],
+    help: '학습할 때마다 이 자리의 뉴런을 정한 비율만큼 무작위로 끕니다. 과적합을 줄이고, 예측할 때는 모든 뉴런을 씁니다. ’신경망 만들기’ 안쪽, 완전연결 층 뒤에 둡니다.',
+  },
+  {
+    type: 'sys_backend', category: 'train', message: '계산 장치 %1 로 바꾸기 %2',
+    args: [{"type": "field_dropdown", "name": "DEVICE", "options": [["GPU (WebGL)", "webgl"], ["CPU", "cpu"]]}, PREVIEW()], preview: 'PREVIEW',
+    help: '그림 모델을 GPU(WebGL)와 CPU 중 어디서 계산할지 정합니다. 기기가 GPU를 지원하지 않으면 CPU로 계산하고, 실제 쓴 장치를 결과에 표시합니다.',
+  },
+  {
+    type: 'eval_time', category: 'eval', message: '에폭당 걸린 시간 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '에폭마다 걸린 시간(ms)과 계산 장치를 표로 보여 줍니다.',
+  },
+  {
+    type: 'data_words', category: 'data', message: '낱말 사전 만들기 최소 %1 번 %2',
+    args: [{"type": "field_number", "name": "MIN", "value": 2, "min": 1, "max": 20, "precision": 1}, PREVIEW()], requires: ["data"], provides: ["data"], preview: 'PREVIEW',
+    help: '문장을 띄어쓰기로 나눠 낱말 사전을 만듭니다. 정한 횟수보다 적게 나온 낱말은 ’?’로 바꿉니다. 조사는 낱말에 붙은 채로 둡니다.',
+  },
+  {
+    type: 'model_word2vec', category: 'model', message: '낱말 벡터 모델 차원 %1 주변 %2',
+    args: [{"type": "field_number", "name": "DIM", "value": 16, "min": 2, "max": 128, "precision": 1}, {"type": "field_number", "name": "WINDOW", "value": 2, "min": 1, "max": 8, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '가운데 낱말로 앞뒤 ’주변’ 칸 안의 낱말을 맞히게 학습해(스킵그램, 부정 표본) 낱말마다 ’차원’ 개 숫자를 얻습니다.',
+  },
+  {
+    type: 'vis_embedding', category: 'vis', message: '낱말 지도 보기', requires: ["trained"],
+    help: '낱말 벡터를 2차원으로 줄여(PCA) 지도에 찍습니다. 점 크기는 나온 횟수입니다.',
+  },
+  {
+    type: 'eval_similar', category: 'eval', message: '%1 와 비슷한 낱말 %2 개 %3',
+    args: [{"type": "field_input", "name": "WORD", "text": "고양이는"}, {"type": "field_number", "name": "K", "value": 5, "min": 1, "max": 20, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '코사인 유사도가 가장 큰 낱말을 차례로 보여 줍니다.',
+  },
+  {
+    type: 'eval_pair', category: 'eval', message: '%1 와 %2 비슷한 정도 %3',
+    args: [{"type": "field_input", "name": "A", "text": "고양이는"}, {"type": "field_input", "name": "B", "text": "강아지는"}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '두 낱말 벡터의 코사인 유사도(−1~1)를 보여 줍니다. 도전 카드의 pairSimilarity가 이 값입니다.',
+  },
+  {
+    type: 'eval_analogy', category: 'eval', message: '%1 − %2 + %3 %4',
+    args: [{"type": "field_input", "name": "A", "text": "공을"}, {"type": "field_input", "name": "B", "text": "찼다."}, {"type": "field_input", "name": "C", "text": "마셨다."}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '벡터 A − B + C와 가장 가까운 낱말을 보여 줍니다(세 낱말 자신은 뺌).',
+  },
+  {
+    type: 'data_date_task', category: 'data', message: '날짜 바꾸기 과제 %1 개 %2',
+    args: [{"type": "field_number", "name": "N", "value": 2000, "min": 100, "max": 10000, "precision": 1}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '’2026년 12월 21일’, ’21/12/2026’, ’2026.12.21’ 같은 여러 형식의 날짜를 ’2026-12-21’로 바꾸는 과제를 만듭니다.',
+  },
+  {
+    type: 'model_seq2seq', category: 'model', message: '번역 모델 은닉 %1 어텐션 %2',
+    args: [{"type": "field_number", "name": "HIDDEN", "value": 32, "min": 4, "max": 128, "precision": 1}, {"type": "field_dropdown", "name": "ATTN", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '인코더가 입력을 읽고 디코더가 출력을 한 글자씩 씁니다. 어텐션을 켜면 글자마다 입력의 어디를 볼지 고릅니다.',
+  },
+  {
+    type: 'vis_attention', category: 'vis', message: '어텐션 지도 보기', requires: ["trained"],
+    help: '가로는 입력 글자, 세로는 출력 글자인 표에 어텐션 가중치를 색으로 칠합니다.',
+  },
+  {
+    type: 'eval_translate', category: 'eval', message: '%1 바꿔 보기 %2',
+    args: [{"type": "field_input", "name": "TEXT", "text": "2026년 12월 21일"}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '직접 넣은 입력을 바꾼 결과와 그때의 어텐션을 보여 줍니다.',
+  },
+  {
+    type: 'model_transformer', category: 'model', message: '트랜스포머 층 %1 헤드 %2 차원 %3 위치 정보 %4',
+    args: [{"type": "field_number", "name": "DEPTH", "value": 2, "min": 1, "max": 8, "precision": 1}, {"type": "field_number", "name": "HEADS", "value": 2, "min": 1, "max": 8, "precision": 1}, {"type": "field_number", "name": "DIM", "value": 32, "min": 4, "max": 128, "precision": 1}, {"type": "field_dropdown", "name": "POS", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '셀프 어텐션과 피드포워드 층을 쌓은 글자 단위 언어 모델(GPT식, 인과 마스크)입니다. 위치 정보를 끄면 순서를 알려 주지 않습니다.',
+  },
+  {
+    type: 'vis_attention_heads', category: 'vis', message: '헤드별 어텐션 보기', requires: ["trained"],
+    help: '문장 하나에 대해 층마다, 헤드마다 어텐션 지도를 보여 줍니다.',
+  },
+  {
+    type: 'tok_bpe', category: 'data', message: '가장 흔한 쌍 합치기 %1 번 %2',
+    args: [{"type": "field_number", "name": "MERGES", "value": 50, "min": 0, "max": 2000, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '글자에서 시작해 가장 흔한 이웃 토큰 쌍을 하나로 합치는 일을 정한 횟수만큼 반복합니다(낱말 안에서만). 사전 크기와 문장당 평균 토큰 수를 보여 줍니다.',
+  },
+  {
+    type: 'vis_tokens', category: 'vis', message: '%1 토큰으로 보기',
+    args: [{"type": "field_input", "name": "TEXT", "text": "아침에 공을 찼다."}], requires: ["data"],
+    help: '문장을 지금 사전으로 나눈 토큰을 색 조각으로 보여 줍니다.',
+  },
+  {
+    type: 'exp_scaling', category: 'train', message: '크기 %1 별로 학습해 비교 %2',
+    args: [{"type": "field_input", "name": "SIZES", "text": "8,16,32"}, PREVIEW()],
+    message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }], requires: ["data"], provides: ["trained"], preview: 'PREVIEW',
+    help: '안쪽 모델의 차원을 목록의 크기로 바꿔 가며 같은 조건으로 차례로 학습하고, 크기마다 파라미터 수와 시험 손실을 기록합니다.',
+  },
+  {
+    type: 'vis_scaling', category: 'vis', message: '크기-손실 그래프',
+    help: '크기 비교 결과를 두 축 모두 로그인 그래프에 찍고 직선을 맞춰 그립니다.',
+  },
+  {
+    type: 'model_gan', category: 'model', message: 'GAN 생성자 %1 판별자 %2',
+    args: [{"type": "field_number", "name": "G", "value": 32, "min": 4, "max": 256, "precision": 1}, {"type": "field_number", "name": "D", "value": 32, "min": 4, "max": 256, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '잡음에서 점을 만드는 생성자와 진짜·가짜를 가리는 판별자를 만듭니다(각각 은닉층 둘, 뉴런 수는 칸의 값).',
+  },
+  {
+    type: 'train_gan', category: 'train', message: '번갈아 학습 %1 번 %2',
+    args: [{"type": "field_number", "name": "STEPS", "value": 2000, "min": 10, "max": 20000, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '판별자 한 번, 생성자 한 번을 한 걸음으로 정한 횟수만큼 번갈아 학습합니다.',
+  },
+  {
+    type: 'vis_samples', category: 'vis', message: '생성 결과 보기', requires: ["trained"],
+    help: '생성자가 만든 점(또는 그림)을 진짜 데이터와 겹쳐 보여 주고, 찾아간 덩어리 수를 셉니다.',
+  },
+  {
+    type: 'diff_noise', category: 'data', message: '노이즈 더하기 %1 단계 %2',
+    args: [{"type": "field_number", "name": "STEPS", "value": 50, "min": 10, "max": 1000, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '정해진 일정표(β 1e-4 → 0.02)로 데이터에 노이즈를 단계마다 더하는 과정을 만듭니다. 슬라이더로 단계별 모습을 봅니다.',
+  },
+  {
+    type: 'model_denoiser', category: 'model', message: '노이즈 예측 모델 뉴런 %1',
+    args: [{"type": "field_number", "name": "UNITS", "value": 64, "min": 4, "max": 512, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '노이즈 섞인 점과 단계 번호를 받아 섞인 노이즈를 맞히는 작은 신경망입니다.',
+  },
+  {
+    type: 'diff_sample', category: 'eval', message: '한 단계씩 되돌려 점 %1 개 %2',
+    args: [{"type": "field_number", "name": "N", "value": 500, "min": 10, "max": 2000, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '잡음에서 시작해 예측한 노이즈를 빼는 일을 단계 수만큼 반복해 새 점을 만듭니다.',
+  },
+  {
+    type: 'vis_diffusion', category: 'vis', message: '단계별 점 보기', requires: ["data"],
+    help: '노이즈 더하기와 되돌리기 과정을 단계 슬라이더로 보여 줍니다.',
+  },
+
 ];
 
 export const BLOCK_MAP: Record<string, BlockSpec> = Object.fromEntries(BLOCKS.map((b) => [b.type, b]));

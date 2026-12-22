@@ -68,6 +68,9 @@ function withFallback(real: MLEngine): MLEngine {
   };
 }
 
+/** v0.5 이후 함수는 화면 계약 사본을 거치지 않고 실제 엔진을 바로 부른다 (가짜 엔진 모드면 null) */
+export function rawEngine(): unknown { return realEngine; }
+
 let current: MLEngine = realEngine ? withFallback(realEngine) : mockEngine;
 
 /** 다른 엔진을 끼워 넣는다. 예: registerEngine(createWorkerEngine(worker)) */

@@ -66,6 +66,35 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'vis_network': out.push(`${ind}draw_network(model)`); return;
     case 'vis_live': out.push(`${ind}live_predict(model, webcam)`); return;
     case 'vis_say': out.push(`${ind}say(${q(a.TEXT)})`); return;
+    case 'layer_dropout': out.push(`${ind}Dropout(${a.RATE})`); return;
+    case 'sys_backend': out.push(`${ind}set_device(${q(a.DEVICE)})`); return;
+    case 'eval_time': out.push(`${ind}print(history.ms_per_epoch)`); return;
+    case 'data_words': out.push(`${ind}corpus = build_vocab(data, min_count=${a.MIN})`); return;
+    case 'model_word2vec': out.push(`${ind}model = Word2Vec(dim=${a.DIM}, window=${a.WINDOW})`); return;
+    case 'vis_embedding': out.push(`${ind}plot_word_map(model)`); return;
+    case 'eval_similar': out.push(`${ind}print(model.most_similar(${q(a.WORD)}, k=${a.K}))`); return;
+    case 'eval_pair': out.push(`${ind}print(model.similarity(${q(a.A)}, ${q(a.B)}))`); return;
+    case 'eval_analogy': out.push(`${ind}print(model.analogy(${q(a.A)}, ${q(a.B)}, ${q(a.C)}))`); return;
+    case 'data_date_task': out.push(`${ind}data = make_date_task(n=${a.N})`); return;
+    case 'model_seq2seq': out.push(`${ind}model = Seq2Seq(hidden=${a.HIDDEN}, attention=${a.ATTN === 'on' ? 'True' : 'False'})`); return;
+    case 'vis_attention': out.push(`${ind}plot_attention(model, test[0])`); return;
+    case 'eval_translate': out.push(`${ind}print(model.translate(${q(a.TEXT)}))`); return;
+    case 'model_transformer': out.push(`${ind}model = GPT(layers=${a.DEPTH}, heads=${a.HEADS}, dim=${a.DIM}, positional=${a.POS === 'on' ? 'True' : 'False'})`); return;
+    case 'vis_attention_heads': out.push(`${ind}plot_attention_heads(model, data.text[0])`); return;
+    case 'tok_bpe': out.push(`${ind}tokenizer = BPE(merges=${a.MERGES}).fit(data)`); return;
+    case 'vis_tokens': out.push(`${ind}print(tokenizer.tokenize(${q(a.TEXT)}))`); return;
+    case 'exp_scaling':
+      out.push(`${ind}for dim in [${a.SIZES}]:`);
+      (s.body?.DO ?? []).forEach((c) => line(c, ind + '    ', out));
+      out.push(`${ind}    results.append((model.num_params(), model.loss))`); return;
+    case 'vis_scaling': out.push(`${ind}plot_size_vs_loss(results)`); return;
+    case 'model_gan': out.push(`${ind}model = GAN(generator=${a.G}, discriminator=${a.D})`); return;
+    case 'train_gan': out.push(`${ind}model.fit(train, steps=${a.STEPS})  # 판별자 한 번, 생성자 한 번씩 번갈아`); return;
+    case 'vis_samples': out.push(`${ind}scatter(model.sample(500), data)`); return;
+    case 'diff_noise': out.push(`${ind}T = ${a.STEPS}  # 노이즈 단계 수`); return;
+    case 'model_denoiser': out.push(`${ind}model = Denoiser(units=${a.UNITS}, timesteps=T)`); return;
+    case 'diff_sample': out.push(`${ind}samples = model.sample(${a.N})  # x_T 에서 x_0 까지 되돌리기`); return;
+    case 'vis_diffusion': out.push(`${ind}plot_diffusion_steps(data, samples)`); return;
     default: out.push(`${ind}# ${s.op}`);
   }
 }

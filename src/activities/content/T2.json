@@ -1,0 +1,499 @@
+{
+ "id": "T2",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "branch": "vision",
+ "lane": "vision",
+ "model": "AlexNet",
+ "year": 2012,
+ "prerequisites": [
+  "T1"
+ ],
+ "history": {
+  "before": "LeNet 이후 10년 넘게 신경망은 손글씨처럼 작은 문제에서만 잘했다. 큰 컬러 사진에서는 망을 깊게 쌓으면 시그모이드 때문에 학습이 느리고, 계산도 너무 오래 걸렸다.",
+  "idea": "합성곱 층 5개와 완전연결 층 3개의 깊은 망에 ReLU, 드롭아웃, 데이터 증강을 쓰고, 그래픽 카드(GPU) 두 장으로 학습했다.",
+  "after": "2012년 ImageNet 대회에서 상위 5개 오류율 15.3%로 2위(26.2%)를 크게 앞섰다. 이후 컴퓨터 비전은 빠르게 딥러닝으로 바뀌었다.",
+  "people": "알렉스 크리젭스키, 일리야 수츠케버, 제프리 힌턴 (토론토 대학)"
+ },
+ "title": "AlexNet: 깊게, ReLU로, GPU로",
+ "minutes": 55,
+ "summary": "32×32 컬러 도형 사진으로 작은 AlexNet식 망을 학습하며 시그모이드와 ReLU, 드롭아웃 유무, GPU와 CPU의 차이를 직접 잰다.",
+ "goals": [
+  "깊은 망에서 ReLU가 시그모이드보다 빨리 학습되는 이유를 기울기로 설명할 수 있다.",
+  "드롭아웃이 과적합을 줄이는 원리를 설명할 수 있다.",
+  "GPU가 신경망 학습을 빠르게 하는 이유를 행렬 계산으로 설명할 수 있다."
+ ],
+ "concepts": [
+  "relu",
+  "dropout",
+  "gpu",
+  "data_augmentation",
+  "imagenet"
+ ],
+ "dataset": "color_shapes",
+ "engine": {
+  "type": "cnn",
+  "config": {
+   "optimizer": "adam",
+   "batch": 32
+  }
+ },
+ "explanation": {
+  "title": "더 깊게 쌓으려면 무엇이 필요했나",
+  "body": [
+   "LeNet(T1)은 흑백 28×28 숫자를 잘 읽었다. 하지만 수천 종류의 물체가 담긴 큰 컬러 사진을 알아보려면 층을 더 깊게 쌓아야 하는데, 2000년대에는 깊은 망이 잘 학습되지 않았고 계산도 며칠씩 걸렸다.",
+   "AlexNet은 세 가지를 바꿨다. 첫째, 시그모이드 대신 ReLU를 썼다. 시그모이드의 기울기는 최대 0.25라서 층을 지날 때마다 작아지지만, ReLU는 양수 쪽 기울기가 1이라 깊은 망에서도 기울기가 잘 전달된다.",
+   "둘째, 드롭아웃을 썼다. 학습할 때마다 뉴런 일부(보통 절반)를 무작위로 꺼서, 망이 특정 뉴런 몇 개에 기대 훈련 데이터를 외우지 못하게 한다. 시험할 때는 모든 뉴런을 쓴다.",
+   "셋째, 그래픽 카드(GPU)로 학습했다. 신경망 계산은 대부분 큰 행렬 곱셈인데, GPU는 작은 계산기 수천 개가 동시에 곱셈을 해서 CPU보다 훨씬 빠르다.",
+   "오늘은 32×32 컬러 도형 5종(동그라미·네모·세모·별·십자)으로 합성곱 층 4개짜리 축소판을 만들어, 세 가지를 하나씩 바꿔 보며 차이를 잰다. 실제 AlexNet은 파라미터가 약 6,000만 개라 브라우저에서 학습할 수 없다."
+  ],
+  "formula": "\\mathrm{ReLU}(z)=\\max(0,z),\\quad \\sigma'(z)=\\sigma(z)(1-\\sigma(z))\\le 0.25"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "data_take",
+  "data_shift",
+  "model_nn",
+  "layer_conv",
+  "layer_pool",
+  "layer_flatten",
+  "model_layer",
+  "layer_dropout",
+  "sys_backend",
+  "train_epochs",
+  "eval_accuracy",
+  "eval_time",
+  "vis_loss_curve",
+  "vis_mistakes",
+  "vis_filters"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "color_shapes"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "sys_backend",
+   "fields": {
+    "DEVICE": "webgl"
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 16,
+       "SIZE": 3,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 16,
+       "SIZE": 3,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 32,
+       "SIZE": 3,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 32,
+       "SIZE": 3,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_flatten"
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 64,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_dropout",
+      "fields": {
+       "RATE": 0.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_time"
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "사진 속 물체가 1,000종류 중 무엇인지 맞히는 대회가 있었다. 2011년까지 1등의 오류율은 약 26%였다. 2012년 한 팀이 오류율을 15%로 떨어뜨렸다. 무엇을 바꿨을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [color_shapes]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '신경망 만들기' (안쪽에 '합성곱 층 필터 [16]개 크기 [3] 활성화 [시그모이드]' → '합성곱 층 필터 [16]개 크기 [3] 활성화 [시그모이드]' → '풀링 층 [2] 칸씩 묶어 가장 큰 값 남기기' → '합성곱 층 필터 [32]개 크기 [3] 활성화 [시그모이드]' → '합성곱 층 필터 [32]개 크기 [3] 활성화 [시그모이드]' → '풀링 층 [2] 칸씩 묶어 가장 큰 값 남기기' → '펼치기 (2차원 → 1줄)' → '층 추가 뉴런 [64]개 활성화 [시그모이드]') → '[5]번 반복 학습' → '정확도 보기' → '손실 곡선 그리기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_loss_curve"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(합성곱 층 4개, 모두 시그모이드)을 5에폭 실행한다. 손실 곡선과 테스트 정확도를 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "손실 곡선은 어떤 모양인가? 정확도는 우연(5종류 중 하나, 20%)과 비교해 어떤가?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "시그모이드로만 쌓은 깊은 망은 손실이 한동안 거의 내려가지 않는다. 정확도도 우연(20%)에서 크게 벗어나지 못하거나 아주 천천히 오른다. 기울기가 층을 지날 때마다 0.25배 이하로 작아져 앞쪽 층이 배우지 못한다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "층 블록 다섯 개의 활성화를 모두 'ReLU'로 바꿔 다시 실행한다. 다른 것은 그대로 둔다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "손실이 내려가는 속도와 최종 정확도는 어떻게 바뀌었나? 왜 그럴까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "ReLU로 바꾸면 손실이 첫 에폭부터 빠르게 내려가고 정확도도 크게 오른다. ReLU는 양수 쪽 기울기가 1이라 층을 지나도 기울기가 줄어들지 않는다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "나누기 블록 아래에 '훈련 데이터 [200]개만 쓰기'를 넣고 30에폭 학습한다. 훈련 손실과 테스트 정확도를 본다. 그다음 신경망 안쪽 마지막에 '드롭아웃 [0.5]'를 넣어 다시 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "layer_dropout"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "드롭아웃이 없을 때와 있을 때 훈련 정확도와 테스트 정확도의 차이는 어떻게 다른가?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "데이터가 적으면 훈련 정확도는 높은데 테스트 정확도는 70% 아래에 머문다(과적합). 드롭아웃을 넣으면 훈련 정확도가 내려가 둘의 차이가 줄어든다. 하지만 이번 실측에서는 테스트 정확도가 0.67에서 0.63으로 오히려 조금 내려갔다. 드롭아웃이 늘 성적을 올려 주지는 않는다. 데이터 200개는 규제만으로 메우기 어려울 만큼 적다."
+  },
+  {
+   "kind": "task",
+   "text": "'훈련 데이터 쓰기'를 빼고, 맨 앞에 '계산 장치 [CPU]로 바꾸기'를 넣어 '에폭당 걸린 시간 보기'로 시간을 잰다. 다시 [GPU]로 바꿔 잰다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_time"
+   },
+   "hint": "기기에 따라 GPU를 쓸 수 없으면 CPU로 실행되고, 결과 패널에 실제로 쓴 장치가 표시된다."
+  },
+  {
+   "kind": "observe",
+   "text": "GPU와 CPU의 에폭당 시간은 몇 배 차이가 나는가? 왜 신경망은 GPU에서 빠를까?",
+   "minutes": 3,
+   "widget": "chart",
+   "check": null,
+   "answer": "기기마다 다르지만 GPU가 여러 배 빠르다. 합성곱과 행렬 곱셈은 서로 독립인 곱셈과 덧셈이 아주 많아서, 작은 계산기 수천 개가 동시에 계산하는 GPU에 잘 맞는다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T2-q1",
+   "text": "시그모이드를 쓴 층 10개를 지나면 기울기는 최대 몇 배까지 작아질 수 있나?",
+   "choices": [
+    "0.25배",
+    "0.25¹⁰ ≈ 0.000001배",
+    "10배",
+    "그대로"
+   ],
+   "answer": 1,
+   "explain": "시그모이드 기울기의 최댓값은 0.25이므로 층마다 곱해지면 0.25¹⁰ ≈ 9.5 × 10⁻⁷이 된다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T2-q2",
+   "text": "드롭아웃은 언제 뉴런을 끄는가?",
+   "choices": [
+    "시험(예측)할 때만",
+    "학습할 때만, 매번 무작위로",
+    "항상 같은 뉴런을",
+    "끄지 않고 가중치를 지운다"
+   ],
+   "answer": 1,
+   "explain": "학습 때만 무작위로 끄고, 예측할 때는 모든 뉴런을 쓴다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T2-q3",
+   "text": "AlexNet의 성공에 직접 관련이 없는 것은?",
+   "choices": [
+    "ReLU",
+    "드롭아웃",
+    "GPU 학습",
+    "어텐션"
+   ],
+   "answer": 3,
+   "explain": "어텐션은 2014년 번역 모델에서 나왔다(T12).",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T2-q4",
+   "text": "GPU가 신경망 학습에 유리한 가장 큰 이유는?",
+   "choices": [
+    "메모리가 작아서",
+    "같은 종류의 곱셈·덧셈 수천 개를 동시에 할 수 있어서",
+    "인터넷에 연결돼서",
+    "정확도가 높아서"
+   ],
+   "answer": 1,
+   "explain": "행렬 곱셈은 병렬로 나눠 계산하기 좋다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T2-c1",
+   "title": "깊은 망 살리기",
+   "text": "합성곱 층 4개 이상인 망으로 5에폭 안에 테스트 정확도 85%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.85
+    },
+    {
+     "metric": "steps",
+     "op": "<=",
+     "value": 5
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "layer_conv"
+    ]
+   },
+   "hint": "활성화 함수를 바꿔 보자.",
+   "basis": "엔진 실측(tfjs-node, 고정 시드): color_shapes 2000장 ReLU 4층 + 드롭아웃 5에폭 0.90, 1500장 0.80, 시그모이드 0.20"
+  },
+  {
+   "id": "T2-c2",
+   "title": "적은 데이터로 버티기",
+   "text": "훈련 데이터 200개만 써서 테스트 정확도 60%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_take"
+    ]
+   },
+   "hint": "에폭을 늘리고 드롭아웃이나 사진 밀기(데이터 증강)도 써 보자.",
+   "basis": "엔진 실측: 200개 30에폭 드롭아웃 없음 0.67, 드롭아웃 0.5 0.63"
+  }
+ ],
+ "ethics": "ImageNet 사진은 인터넷에서 모았고, 사람이 일일이 이름표를 붙였다. 이름표를 붙인 사람들은 아주 적은 돈을 받았다. 또 사람 사진에 붙은 일부 이름표는 편견이 담겨 나중에 지워졌다. 데이터를 만드는 사람과 데이터에 담긴 사람은 어떤 대우를 받아야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "데이터 라벨링 노동(크라우드소싱)과 ImageNet 사람 범주 정리(2019) 사례. 데이터셋의 출처와 동의, 편향을 함께 다룬다.",
+ "solutionExpect": {
+  "note": "엔진 실측으로 채움: 시그모이드 4층 vs ReLU 4층 5에폭 정확도, 드롭아웃 유무(200개, 20에폭), CPU/GPU 에폭 시간"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "드롭아웃을 신경망 밖에 둠",
+   "message": "드롭아웃은 '신경망 만들기' 안쪽, 완전연결 층 뒤에 넣어요."
+  },
+  {
+   "pattern": "활성화를 일부만 바꿈",
+   "message": "층 블록 다섯 개를 모두 ReLU로 바꿔야 공정한 비교가 돼요."
+  }
+ ],
+ "glossary": [
+  "relu",
+  "dropout",
+  "gpu",
+  "imagenet",
+  "vanishing_gradient",
+  "overfitting"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "color_shapes"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 16,
+       "SIZE": 3,
+       "ACT": "sigmoid"
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 16,
+       "SIZE": 3,
+       "ACT": "sigmoid"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 32,
+       "SIZE": 3,
+       "ACT": "sigmoid"
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 32,
+       "SIZE": 3,
+       "ACT": "sigmoid"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_flatten"
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 64,
+       "ACT": "sigmoid"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ]
+}

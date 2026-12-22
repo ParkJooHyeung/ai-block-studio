@@ -1,0 +1,363 @@
+{
+ "id": "T23",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "GPT-3 · 규모의 법칙",
+ "year": 2020,
+ "prerequisites": [
+  "T13",
+  "T22"
+ ],
+ "history": {
+  "before": "트랜스포머 언어 모델을 크게 만들면 좋아지는 것은 알았지만, 얼마나 키워야 얼마나 좋아지는지, 크기·데이터·계산 중 무엇을 늘려야 하는지 몰랐다.",
+  "idea": "크기만 다른 모델을 여러 개 학습해 보니, 손실이 모델 크기·데이터·계산량의 거듭제곱에 맞춰 아주 규칙적으로 줄었다(로그-로그 그래프에서 직선).",
+  "after": "이 법칙을 믿고 1,750억 파라미터 GPT-3(2020)를 만들었다. 2022년 친칠라 연구는 같은 계산이면 모델을 덜 키우고 데이터를 더 늘리는 편이 낫다고 고쳐 말했다. 이후 대형 언어 모델 경쟁의 설계 기준이 되었다.",
+  "people": "재러드 캐플런 등(OpenAI, 2020), 톰 브라운 등(GPT-3, 2020), 조던 호프먼 등(친칠라, 2022)"
+ },
+ "title": "GPT와 규모의 법칙",
+ "minutes": 55,
+ "summary": "차원만 다른 초소형 GPT 3~4개를 같은 데이터로 학습해 크기-손실 그래프를 그리고, 규칙성이 보이는지, 데이터가 적을 때 키우기만 하면 어떻게 되는지 확인한다.",
+ "goals": [
+  "규모의 법칙(크기·데이터·계산과 손실의 관계)을 설명할 수 있다.",
+  "로그-로그 그래프에서 직선의 의미를 설명할 수 있다.",
+  "모델 크기만 키울 때의 한계(데이터 부족, 과적합)를 설명할 수 있다."
+ ],
+ "concepts": [
+  "scaling_law",
+  "parameters",
+  "compute",
+  "log_log"
+ ],
+ "dataset": "ko_sentences",
+ "engine": {
+  "type": "transformer",
+  "config": {
+   "depth": 2,
+   "heads": 2,
+   "context": 32
+  }
+ },
+ "explanation": {
+  "title": "키우면 얼마나 좋아질까",
+  "body": [
+   "GPT는 트랜스포머(T13)를 쌓은 다음 토큰 예측 모델이다. GPT-1(2018)은 약 1억 개, GPT-2(2019)는 15억 개, GPT-3(2020)은 1,750억 개 파라미터였다.",
+   "2020년 연구자들은 크기만 다른 모델 수십 개를 학습해, 손실 L이 파라미터 수 N의 거듭제곱(L ∝ N^−α)을 따라 줄어든다는 것을 보였다. 양쪽에 로그를 씌우면 직선이 된다. 그래서 작은 모델 몇 개의 결과로 큰 모델의 손실을 미리 짐작할 수 있다.",
+   "하지만 데이터가 충분할 때의 이야기다. 데이터는 그대로 두고 모델만 키우면 어느 순간 훈련 데이터를 외우기 시작해 시험 손실이 더 줄지 않는다.",
+   "오늘의 데이터는 문장 600개뿐이라 손실이 어느 값 아래로는 내려가지 않는다. 직선이 꺾이는 지점을 찾는 것도 오늘의 관찰 거리다."
+  ],
+  "formula": "L(N)\\approx\\left(\\frac{N_c}{N}\\right)^{\\alpha}\\;\\Rightarrow\\;\\log L=\\alpha\\log N_c-\\alpha\\log N"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "data_take",
+  "model_transformer",
+  "exp_scaling",
+  "train_epochs",
+  "vis_scaling",
+  "vis_loss_curve",
+  "gen_text"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 90,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "exp_scaling",
+   "fields": {
+    "SIZES": "8,16,32,64"
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "model_transformer",
+      "fields": {
+       "DEPTH": 2,
+       "HEADS": 2,
+       "DIM": 16,
+       "POS": "on"
+      }
+     },
+     {
+      "type": "train_epochs",
+      "fields": {
+       "EPOCHS": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_scaling"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "선생님이 '공부 시간을 두 배로 늘리면 점수가 몇 점 오를까?'라고 묻는다. 대답하려면 무엇이 필요할까? AI 회사도 '모델을 10배 키우면 얼마나 좋아질까?'를 알고 싶었다.",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [한국어 문장]' → '훈련용 [90]%, 나머지는 [테스트]으로 나누기' → '크기 [8,16,32]별로 학습해 비교' (안쪽에 '트랜스포머 층 [2] 헤드 [2] 차원 [16] 위치 정보 [켬]' → '[5]번 반복 학습') → '크기-손실 그래프'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_scaling"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. '크기 [8,16,32]별로 학습해 비교'는 안쪽 트랜스포머의 차원만 바꿔 가며 세 번 학습한다. 크기마다 파라미터 수와 시험 손실을 적는다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "hint": "크기별로 차례로 학습해서 시간이 조금 걸린다."
+  },
+  {
+   "kind": "observe",
+   "text": "'크기-손실 그래프'(두 축 모두 로그)에서 점들은 어떤 모양으로 놓이나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "파라미터가 늘수록 손실이 줄고, 로그-로그 그래프에서 대략 직선에 가깝게 놓인다. 다만 점이 3개뿐이라 직선인지 단정하기는 이르다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "크기 목록을 '8,16,32,64'로 늘려 다시 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "가장 큰 모델의 점은 직선 위에 있나, 직선보다 위(덜 좋아짐)에 있나? 왜 그럴까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "데이터가 600문장뿐이라 큰 모델에서 손실이 덜 줄어 직선보다 위에 놓이기 쉽다(엔진 실측으로 확인). 데이터가 모자라면 모델을 키워도 규칙대로 좋아지지 않는다. 친칠라 연구가 데이터도 함께 늘리라고 한 이유다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "나누기 아래에 '훈련 데이터 [100]개만 쓰기'를 넣고 같은 실험을 한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "data_take"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "데이터를 줄이자 그래프가 어떻게 바뀌었나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "모든 크기에서 손실이 높아지고, 큰 모델일수록 꺾임이 일찍 나타난다. 같은 계산이라면 모델 크기와 데이터 양의 균형이 중요하다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T23-q1",
+   "text": "로그-로그 그래프에서 직선이라는 것은?",
+   "choices": [
+    "손실이 일정하게 1씩 준다",
+    "크기를 몇 배 할 때마다 손실이 일정한 비율로 준다",
+    "손실이 0이 된다",
+    "관계가 없다"
+   ],
+   "answer": 1,
+   "explain": "L ∝ N^−α이면 log L이 log N에 대해 직선이다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T23-q2",
+   "text": "L = 10 × N^−0.5 일 때 N을 100배로 키우면 손실은 몇 배가 되나?",
+   "choices": [
+    "0.5배",
+    "0.1배",
+    "0.01배",
+    "100배"
+   ],
+   "answer": 1,
+   "explain": "100^−0.5 = 0.1.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T23-q3",
+   "text": "친칠라(2022) 연구의 결론에 가장 가까운 것은?",
+   "choices": [
+    "모델만 최대한 키워라",
+    "같은 계산이면 모델 크기와 데이터 양을 함께 늘리는 것이 낫다",
+    "데이터는 중요하지 않다",
+    "작은 모델이 언제나 낫다"
+   ],
+   "answer": 1,
+   "explain": "GPT-3급 모델들은 크기에 비해 데이터가 부족했다고 봤다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T23-q4",
+   "text": "모델을 키울수록 더 커지는 사회적 비용이 아닌 것은?",
+   "choices": [
+    "학습 전기 사용과 탄소 배출",
+    "데이터센터 냉각수",
+    "학습할 수 있는 기관이 소수로 몰리는 것",
+    "토큰화 규칙의 변화"
+   ],
+   "answer": 3,
+   "explain": "앞의 셋은 규모 확대의 대표적 비용이다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T23-c1",
+   "title": "가장 좋은 크기",
+   "text": "크기 비교 실험에서 가장 좋은 시험 손실 0.7 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "loss",
+     "op": "<=",
+     "value": 0.7
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "exp_scaling"
+    ]
+   },
+   "hint": "크기 목록과 에폭을 조절해 보자.",
+   "basis": "엔진 실측 5에폭: 차원 32 시험 0.46, 64 0.30"
+  },
+  {
+   "id": "T23-c2",
+   "title": "작고 알찬 모델",
+   "text": "파라미터 1만 개 이하 모델로 시험 손실 0.9 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "loss",
+     "op": "<=",
+     "value": 0.9
+    },
+    {
+     "metric": "params",
+     "op": "<=",
+     "value": 10000
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_transformer"
+    ]
+   },
+   "hint": "작은 모델은 더 오래 학습시키면?",
+   "basis": "엔진 실측: 차원 16(9,781개) 5에폭 시험 1.08, T13에서 8에폭 0.49. 에폭을 늘리면 통과"
+  }
+ ],
+ "ethics": "큰 언어 모델 하나를 학습하는 데 수천 가구가 1년 쓰는 전기가 든다는 추정이 있다. 더 큰 모델이 조금 더 좋아질 때, 그만큼의 전기와 물을 쓸 가치가 있는지 누가 정해야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "AI 학습·운영의 에너지와 물 사용, 연구 자원 집중 문제. 효율적인 작은 모델의 가치(T29 양자화, T26 MoE와 연결).",
+ "solutionExpect": {
+  "note": "엔진 실측으로 채움: 크기 8/16/32/64 차원별 파라미터 수와 시험 손실, 100개 데이터일 때"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "크기 비교 블록 밖에 모델을 둠",
+   "message": "트랜스포머와 반복 학습 블록은 '크기별로 학습해 비교' 안쪽에 넣어요. 안쪽 모델의 차원이 크기 목록대로 바뀌어요."
+  }
+ ],
+ "glossary": [
+  "scaling_law",
+  "parameters",
+  "log_log",
+  "overfitting"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 90,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "exp_scaling",
+   "fields": {
+    "SIZES": "8,16,32"
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "model_transformer",
+      "fields": {
+       "DEPTH": 2,
+       "HEADS": 2,
+       "DIM": 16,
+       "POS": "on"
+      }
+     },
+     {
+      "type": "train_epochs",
+      "fields": {
+       "EPOCHS": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_scaling"
+  }
+ ]
+}

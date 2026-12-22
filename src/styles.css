@@ -253,3 +253,33 @@ canvas.px { image-rendering: pixelated; border: 1px solid #e3e7ef; background: #
 .pb-num { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
 .pb-num input { font-size: 17px; padding: 6px 10px; width: 180px; }
 .pb-nav { display: flex; gap: 8px; margin-top: 16px; }
+/* v0.5 결과 */
+.chart-svg { width: 100%; max-width: 440px; height: auto; background: #fff; border: 1px solid #eef0f4; border-radius: 8px; }
+.chart-svg.square { max-width: 320px; }
+.word-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.word-card { border: 1px solid #e3e7ef; border-radius: 8px; padding: 8px 10px; background: #fff; font-size: 13px; }
+.word-card ol { margin: 6px 0 0; padding-left: 20px; }
+.sim-bar { position: relative; height: 18px; background: #f0f2f6; border-radius: 4px; margin-top: 6px; }
+.sim-bar span { position: absolute; left: 0; top: 0; bottom: 0; background: #3a6fd8; border-radius: 4px; }
+.sim-bar em { position: absolute; right: 6px; top: 0; font-size: 12px; font-style: normal; }
+.word-counts { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.word-counts sub { color: #999; font-size: 9px; margin-left: 1px; }
+.pairs-table td, .pairs-table th { padding: 3px 8px; font-size: 13px; text-align: left; }
+.attn-wrap { overflow-x: auto; }
+.heads { display: flex; flex-wrap: wrap; gap: 12px; overflow-x: auto; }
+.seg { margin-left: 8px; display: inline-flex; gap: 2px; }
+.seg button { font-size: 12px; padding: 2px 8px; border: 1px solid #ccd; background: #fff; border-radius: 4px; cursor: pointer; }
+.seg button.on { background: #3a6fd8; color: #fff; border-color: #3a6fd8; }
+.tile-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.tok-line { line-height: 2; margin: 4px 0; }
+.tok { padding: 2px 3px; border-radius: 3px; margin-right: 1px; border: 1px solid rgba(0,0,0,0.06); }
+.tok-sp { display: inline-block; width: 8px; }
+.merges { columns: 2; font-size: 13px; }
+table.mini { font-size: 12px; border-collapse: collapse; margin-top: 6px; }
+table.mini td, table.mini th { border-bottom: 1px solid #eee; padding: 3px 8px; text-align: right; }
+.slider { display: flex; flex-direction: column; gap: 4px; font-size: 13px; max-width: 320px; }
+.bars .bar-row { display: grid; grid-template-columns: 50px 1fr 60px; gap: 6px; align-items: center; font-size: 12px; }
+.bars .bar-row div { background: #f0f2f6; height: 12px; border-radius: 3px; }
+.bars .bar-row i { display: block; height: 100%; background: #e1782a; border-radius: 3px; }
+.bars .bar-row em { font-style: normal; text-align: right; }
+.demo-tag { margin-left: 6px; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #fff1d6; color: #9a5b00; vertical-align: middle; }

@@ -74,7 +74,7 @@ export function getActivity(id: string) {
 }
 
 // ---------- 모델 역사 트랙 (기획서 T1~T15) ----------
-export interface TrackItem { id: string; model: string; year: number; lane: 'vision' | 'language' | 'both'; idea: string; priority: 1 | 2 | 3 }
+export interface TrackItem { id: string; model: string; year: number; lane: 'vision' | 'language' | 'both' | 'generation' | 'llm' | 'mvision' | 'speech'; idea: string; priority: 1 | 2 | 3; era?: 'modern'; demo?: boolean }
 export const HISTORY_TRACK: TrackItem[] = [
   { id: 'T9', model: 'RNN', year: 1990, lane: 'language', idea: '순서가 있는 데이터를 은닉 상태에 쌓아 가며 읽는다', priority: 1 },
   { id: 'T10', model: 'LSTM', year: 1997, lane: 'language', idea: '게이트가 무엇을 기억하고 잊을지 정해 먼 앞내용까지 기억한다', priority: 1 },
@@ -91,6 +91,28 @@ export const HISTORY_TRACK: TrackItem[] = [
   { id: 'T14', model: 'BERT·GPT', year: 2018, lane: 'language', idea: '큰 말뭉치로 미리 학습하고 작업에 맞게 조금 더 학습한다', priority: 3 },
   { id: 'T4', model: 'ViT', year: 2020, lane: 'vision', idea: '이미지를 패치로 잘라 단어처럼 트랜스포머에 넣는다', priority: 3 },
   { id: 'T15', model: 'CLIP', year: 2021, lane: 'both', idea: '사진과 문장을 같은 공간에 놓아 문장으로 사진을 찾는다', priority: 3 },
+  // ---------- 현대 모델 트랙 (기획서 T16~T36) ----------
+  { id: 'T16', model: 'VAE', year: 2013, lane: 'generation', era: 'modern', idea: '그림을 지도 위의 점으로 줄였다가 다시 그린다', priority: 2 },
+  { id: 'T17', model: 'GAN', year: 2014, lane: 'generation', era: 'modern', idea: '위조범(생성자)과 감별사(판별자)가 경쟁하며 배운다', priority: 2 },
+  { id: 'T18', model: '디퓨전', year: 2020, lane: 'generation', era: 'modern', idea: '노이즈를 한 단계씩 되돌려 그림을 만든다', priority: 2 },
+  { id: 'T19', model: '텍스트→이미지', year: 2022, lane: 'generation', era: 'modern', idea: '조건(“3을 그려 줘”)을 받아 원하는 그림을 만든다', priority: 2 },
+  { id: 'T20', model: '흐름 매칭', year: 2022, lane: 'generation', era: 'modern', idea: '잡음에서 그림까지 곧은 길로 몇 걸음 만에 옮긴다', priority: 3 },
+  { id: 'T21', model: '영상 생성', year: 2024, lane: 'generation', era: 'modern', idea: '시간까지 패치로 잘라 프레임을 함께 만든다', priority: 3 },
+  { id: 'T22', model: 'BPE 토큰화', year: 2019, lane: 'llm', era: 'modern', idea: '자주 붙어 나오는 글자 조각을 합쳐 토큰 사전을 만든다', priority: 2 },
+  { id: 'T23', model: '규모의 법칙', year: 2020, lane: 'llm', era: 'modern', idea: '모델을 키울수록 손실이 일정한 비율로 줄어든다', priority: 2 },
+  { id: 'T28', model: 'RAG', year: 2020, lane: 'llm', era: 'modern', idea: '먼저 관련 문단을 찾아보고 그 근거로 답한다', priority: 3 },
+  { id: 'T24', model: 'LoRA', year: 2021, lane: 'llm', era: 'modern', idea: '큰 모델은 얼리고 작은 어댑터만 학습한다', priority: 2 },
+  { id: 'T25', model: 'RLHF·DPO', year: 2022, lane: 'llm', era: 'modern', idea: '사람이 고른 답 쪽으로 모델을 기운다', priority: 2 },
+  { id: 'T26', model: '전문가 혼합', year: 2023, lane: 'llm', era: 'modern', idea: '전문가 여럿 중 몇 명만 골라 써서 크지만 가볍다', priority: 2 },
+  { id: 'T30', model: '상태공간 모델', year: 2023, lane: 'llm', era: 'modern', idea: '긴 순서를 일정한 크기의 상태로 가볍게 읽는다', priority: 3 },
+  { id: 'T27', model: '추론 모델', year: 2024, lane: 'llm', era: 'modern', idea: '바로 답하지 않고 풀이를 쓰고 답한다', priority: 2 },
+  { id: 'T31', model: '작은 LLM', year: 2024, lane: 'llm', era: 'modern', idea: '공개된 작은 언어 모델을 브라우저에서 직접 돌린다', priority: 3, demo: true },
+  { id: 'T32', model: '자기지도 학습', year: 2020, lane: 'mvision', era: 'modern', idea: '이름표 없이 같은 그림의 두 변형을 가깝게 배운다', priority: 2 },
+  { id: 'T33', model: 'DETR', year: 2020, lane: 'mvision', era: 'modern', idea: '쿼리마다 물체 하나씩, NMS 없이 찾는다', priority: 3 },
+  { id: 'T29', model: '양자화', year: 2022, lane: 'mvision', era: 'modern', idea: '가중치 숫자를 줄여 작고 빠르게 만든다', priority: 2 },
+  { id: 'T34', model: '무엇이든 분할', year: 2023, lane: 'mvision', era: 'modern', idea: '점 하나만 찍어도 물체를 잘라 낸다', priority: 3, demo: true },
+  { id: 'T35', model: '이미지 설명 VLM', year: 2023, lane: 'mvision', era: 'modern', idea: '그림을 보고 문장으로 설명한다', priority: 3 },
+  { id: 'T36', model: '음성 인식', year: 2022, lane: 'speech', era: 'modern', idea: '소리를 그림(멜 스펙트로그램)으로 바꾸고 글로 옮긴다', priority: 3 },
 ];
 
 /** 트랙은 기초 단계의 퍼셉트론(H5)과 신경망 놀이터(H6)를 끝내면 열린다 */

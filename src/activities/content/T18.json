@@ -1,0 +1,333 @@
+{
+ "id": "T18",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "generation",
+ "lane": "vision",
+ "model": "DDPM 디퓨전",
+ "year": 2020,
+ "prerequisites": [
+  "T17"
+ ],
+ "history": {
+  "before": "GAN은 선명한 그림을 만들었지만 학습이 불안정하고 모드 붕괴가 잦았다.",
+  "idea": "데이터에 노이즈를 조금씩 더해 완전한 잡음으로 만드는 과정은 쉽다. 그 반대로, 각 단계에서 더해진 노이즈를 맞히는 모델을 학습하면 잡음에서 출발해 한 단계씩 되돌려 데이터를 만들 수 있다.",
+  "after": "DDPM(2020) 이후 디퓨전은 이미지 생성의 주류가 되었고, 문장을 조건으로 넣는 Stable Diffusion·DALL·E 2(2022), 영상 생성(2024~)으로 이어졌다.",
+  "people": "야샤 졸-딕스타인 등(2015, 아이디어), 조너선 호·아제이 자인·피터 아빌(2020, DDPM)"
+ },
+ "title": "디퓨전: 노이즈를 되돌려 그리기",
+ "minutes": 55,
+ "summary": "2D 나선 점에 노이즈를 단계별로 더했다가 되돌리는 초소형 디퓨전 모델을 학습해, 잡음 덩어리에서 나선이 서서히 드러나는 과정을 단계마다 본다.",
+ "goals": [
+  "정방향(노이즈 더하기)과 역방향(되돌리기) 과정을 설명할 수 있다.",
+  "노이즈 예측 모델이 무엇을 학습하는지 설명할 수 있다.",
+  "단계 수와 생성 품질·시간의 관계를 설명할 수 있다."
+ ],
+ "concepts": [
+  "diffusion",
+  "forward_process",
+  "denoising",
+  "noise_schedule"
+ ],
+ "dataset": "spiral",
+ "engine": {
+  "type": "diffusion",
+  "config": {
+   "schedule": "linear",
+   "betaStart": 0.0001,
+   "betaEnd": 0.02,
+   "optimizer": "adam"
+  }
+ },
+ "explanation": {
+  "title": "부수기는 쉽고, 되돌리기를 배운다",
+  "body": [
+   "모래성에 물을 조금씩 부으면 결국 평평한 모래 더미가 된다. 무너지는 과정을 단계마다 촬영해 두고 거꾸로 돌려 보면 모래 더미에서 성이 생긴다. 디퓨전은 이 '거꾸로 돌리기'를 배운다.",
+   "정방향 과정: 데이터 점 x₀에 정해진 양의 가우스 노이즈를 단계마다 조금씩 더한다. T단계 뒤에는 원래 모양을 알아볼 수 없는 잡음이 된다. 이 과정은 학습이 필요 없다.",
+   "학습: 아무 단계 t를 골라 x₀에 노이즈 ε를 섞은 xₜ를 만들고, 모델이 xₜ와 t만 보고 섞인 노이즈 ε를 맞히게 한다. 손실은 맞힌 노이즈와 실제 노이즈의 평균제곱오차다.",
+   "생성: 완전한 잡음에서 시작해, 모델이 예측한 노이즈를 조금 빼고 약간의 무작위성을 더하는 일을 T번 반복하면 데이터 같은 점이 나온다.",
+   "단계가 많을수록 정교하지만 느리다. 원래 DDPM은 1,000단계를 썼다. 이를 줄이는 방법이 흐름 매칭(T20) 같은 최신 기법이다."
+  ],
+  "formula": "x_t=\\sqrt{\\bar\\alpha_t}\\,x_0+\\sqrt{1-\\bar\\alpha_t}\\,\\epsilon,\\qquad \\mathcal L=\\lVert \\epsilon-\\epsilon_\\theta(x_t,t)\\rVert^2"
+ },
+ "toolbox": [
+  "data_generate",
+  "vis_scatter",
+  "diff_noise",
+  "model_denoiser",
+  "train_epochs",
+  "vis_loss_curve",
+  "diff_sample",
+  "vis_diffusion"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 1000,
+    "NOISE": 0.02
+   }
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "model_denoiser",
+   "fields": {
+    "UNITS": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 200
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "diff_sample",
+   "fields": {
+    "N": 500
+   }
+  },
+  {
+   "type": "vis_diffusion"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "물에 잉크 한 방울을 떨어뜨리면 퍼져서 고르게 섞인다(확산). 섞인 물에서 잉크 방울을 되살릴 수 있을까? 컴퓨터가 그 되돌리기를 배운다면?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 만들기 [나선] 점 [1000]개 흩어짐 [0.02]' → '산점도 그리기' → '노이즈 더하기 [50]단계' → '단계별 점 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_diffusion"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 나선 데이터에 노이즈를 50단계 더하는 모습을 본다. 단계 슬라이더를 움직여 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "몇 단계쯤부터 나선 모양을 알아볼 수 없나? 마지막 단계의 점들은 어떤 모양인가?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "처음 몇 단계는 나선이 조금 흐려질 뿐이고, 중간을 지나면 모양이 무너진다. 마지막 단계는 가운데가 진한 둥근 잡음 덩어리(표준 정규분포)다."
+  },
+  {
+   "kind": "task",
+   "text": "'노이즈 예측 모델 뉴런 [64]', '[200]번 반복 학습', '손실 곡선 그리기', '한 단계씩 되돌려 점 [500]개'를 붙여 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "diff_sample"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "되돌리기 단계 슬라이더를 마지막에서 처음 쪽으로 움직이며, 잡음에서 나선이 언제 드러나는지 보자. 생성 점과 데이터의 평균 거리(sampleError)는?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "처음 많은 단계에서는 덩어리가 조금씩 퍼지고 돌기만 하다가, 마지막 단계들에서 나선의 팔이 또렷해진다. 큰 모양이 먼저, 세부가 나중에 정해진다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "노이즈 단계 수를 10으로 줄여 다시 학습·생성한다. 그다음 200으로 늘려 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "단계 수에 따라 생성 품질과 걸린 시간은 어떻게 바뀌나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "단계가 너무 적으면 한 번에 되돌릴 노이즈가 커서 나선이 뭉개진다. 단계가 많으면 정교해지지만 생성에 시간이 오래 걸린다(단계 수만큼 모델을 실행). 품질과 속도의 맞바꿈이다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T18-q1",
+   "text": "디퓨전 모델이 학습 중에 맞히는 것은?",
+   "choices": [
+    "원래 데이터의 클래스",
+    "노이즈가 섞인 점에 들어 있는 노이즈",
+    "다음 단계 번호",
+    "판별자의 답"
+   ],
+   "answer": 1,
+   "explain": "노이즈를 맞히면 그만큼 빼서 데이터 쪽으로 한 단계 갈 수 있다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T18-q2",
+   "text": "정방향(노이즈 더하기) 과정에 필요한 것은?",
+   "choices": [
+    "학습한 신경망",
+    "정해진 노이즈 일정표(스케줄)뿐",
+    "판별자",
+    "사람의 평가"
+   ],
+   "answer": 1,
+   "explain": "정방향은 공식대로 노이즈를 더할 뿐 학습할 것이 없다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T18-q3",
+   "text": "생성할 때 단계 수가 1,000이면 모델을 몇 번 실행하나?",
+   "choices": [
+    "1번",
+    "약 1,000번",
+    "2번",
+    "학습 에폭 수만큼"
+   ],
+   "answer": 1,
+   "explain": "단계마다 한 번씩 실행해서 느리다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T18-q4",
+   "text": "GAN과 비교한 디퓨전의 장점으로 알맞은 것은?",
+   "choices": [
+    "생성이 더 빠르다",
+    "학습이 안정적이고 데이터의 다양한 종류를 고루 만든다(모드 붕괴가 적다)",
+    "파라미터가 없다",
+    "데이터가 필요 없다"
+   ],
+   "answer": 1,
+   "explain": "단순한 노이즈 예측 손실 하나로 학습한다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T18-c1",
+   "title": "또렷한 나선",
+   "text": "생성 점과 데이터의 평균 최근접 거리를 0.08 아래로 만들어 보자.",
+   "goals": [
+    {
+     "metric": "sampleError",
+     "op": "<=",
+     "value": 0.08
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_denoiser",
+     "diff_sample"
+    ]
+   },
+   "hint": "학습 에폭과 뉴런 수, 단계 수.",
+   "basis": "엔진 실측: 단계 50, 200에폭, 뉴런 64 → 0.072"
+  },
+  {
+   "id": "T18-c2",
+   "title": "적은 단계로",
+   "text": "노이즈 단계 20 이하로 평균 거리 0.1 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "sampleError",
+     "op": "<=",
+     "value": 0.1
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "diff_noise"
+    ]
+   },
+   "basis": "엔진 실측: 단계 10 → 0.082"
+  }
+ ],
+ "ethics": "디퓨전 이미지 생성 모델은 인터넷의 수많은 그림으로 학습했다. 어떤 화가의 이름을 넣으면 그 화풍의 그림이 나온다. 그 화가에게 허락을 받아야 할까? 수익은 누구에게 가야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "생성 AI 학습 데이터의 저작권·동의 문제, 화가들의 소송 사례, 옵트아웃과 출처 표시를 다룬다.",
+ "solutionExpect": {
+  "note": "엔진 실측으로 채움: 단계 10/50/200, 200에폭, 500점 sampleError와 생성 시간"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "학습 없이 되돌리기 실행",
+   "message": "되돌리기는 노이즈 예측 모델을 학습한 뒤에 해야 해요. 학습 전 모델은 아무 노이즈나 빼요."
+  }
+ ],
+ "glossary": [
+  "diffusion",
+  "forward_process",
+  "denoising",
+  "noise_schedule"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 1000,
+    "NOISE": 0.02
+   }
+  },
+  {
+   "type": "vis_scatter"
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "vis_diffusion"
+  }
+ ]
+}

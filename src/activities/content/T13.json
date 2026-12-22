@@ -1,0 +1,359 @@
+{
+ "id": "T13",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "branch": "language",
+ "lane": "language",
+ "model": "Transformer",
+ "year": 2017,
+ "prerequisites": [
+  "T12"
+ ],
+ "history": {
+  "before": "RNN·LSTM은 글자를 하나씩 차례로 계산해야 해서 GPU로 한꺼번에 계산하기 어려웠고, 먼 거리의 관계도 여전히 약했다.",
+  "idea": "순환을 없애고, 문장 속 모든 위치가 서로를 직접 보는 셀프 어텐션을 여러 개(헤드) 동시에 쓴다. 순서는 '위치 정보'를 더해 알려 준다.",
+  "after": "BERT·GPT(2018), ViT(2020), 오늘날 대부분의 대형 언어 모델과 이미지·음성 모델의 기본 구조가 되었다.",
+  "people": "아시시 바스와니 등 8명 (구글, 논문 'Attention Is All You Need')"
+ },
+ "title": "트랜스포머: 순환 없이 한 번에",
+ "minutes": 55,
+ "summary": "층 2개·헤드 2개짜리 초소형 트랜스포머로 한국어 문장을 글자 단위로 학습하고, 위치 정보를 껐다 켜며 '순서'가 왜 필요한지, 헤드마다 어디를 보는지 확인한다.",
+ "goals": [
+  "셀프 어텐션에서 쿼리·키·값의 역할을 설명할 수 있다.",
+  "위치 정보가 필요한 이유를 설명할 수 있다.",
+  "RNN과 트랜스포머의 계산 방식 차이(순차 vs 병렬)를 설명할 수 있다."
+ ],
+ "concepts": [
+  "self_attention",
+  "qkv",
+  "multi_head",
+  "positional_encoding",
+  "causal_mask"
+ ],
+ "dataset": "ko_sentences",
+ "engine": {
+  "type": "transformer",
+  "config": {
+   "depth": 2,
+   "heads": 2,
+   "dim": 32,
+   "context": 32,
+   "positional": true
+  }
+ },
+ "explanation": {
+  "title": "모든 글자가 서로를 본다",
+  "body": [
+   "셀프 어텐션에서 각 글자는 세 가지 벡터를 만든다. 쿼리(q, '내가 찾는 것'), 키(k, '내가 가진 것'), 값(v, '내가 줄 내용')이다. 글자 i의 쿼리와 모든 글자의 키를 내적해 점수를 매기고, 소프트맥스로 가중치를 만든 다음 값들을 섞는다.",
+   "다음 글자를 맞히는 모델은 미래 글자를 보면 안 되므로, 각 글자는 자기와 앞쪽 글자만 보도록 가린다(인과 마스크). 그래도 모든 위치의 계산을 한꺼번에 할 수 있어 GPU에서 빠르다.",
+   "헤드를 여러 개 두면 한 헤드는 바로 앞 글자를, 다른 헤드는 문장 첫 낱말을 보는 식으로 서로 다른 관계를 동시에 배운다.",
+   "셀프 어텐션은 글자들을 '순서 없는 묶음'처럼 다룬다. 그래서 각 글자 벡터에 위치마다 다른 값(위치 정보)을 더해 몇 번째 글자인지 알려 준다.",
+   "오늘의 모델은 파라미터 수만 개 정도라 실제 GPT와 비교할 수 없이 작지만, 블록 구조(어텐션 → 피드포워드, 잔차 연결)는 같다."
+  ],
+  "formula": "\\mathrm{Attention}(Q,K,V)=\\mathrm{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "model_transformer",
+  "model_seq",
+  "train_epochs",
+  "vis_loss_curve",
+  "gen_text",
+  "vis_attention_heads",
+  "eval_time"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 90,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_transformer",
+   "fields": {
+    "DEPTH": 2,
+    "HEADS": 2,
+    "DIM": 32,
+    "POS": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 8
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "gen_text",
+   "fields": {
+    "START": "나는",
+    "N": 20,
+    "TEMP": 0.7
+   }
+  },
+  {
+   "type": "vis_attention_heads"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "RNN은 글자를 하나씩 읽으며 기억을 넘겼다. 만약 문장 속 모든 글자가 동시에 서로를 볼 수 있다면 어떨까? 그럼 '순서'는 어떻게 알까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [한국어 문장]' → '훈련용 [90]%, 나머지는 [테스트]으로 나누기' → '트랜스포머 층 [2] 헤드 [2] 차원 [32] 위치 정보 [켬]' → '[8]번 반복 학습' → '손실 곡선 그리기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_loss_curve"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 손실 곡선을 본다. 최종 손실과 파라미터 수를 T9 RNN(손실 약 0.51)과 비교한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'[나는]로 시작해 글자 [20]개 만들기 온도 [0.7]'을 붙여 문장을 만든다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "gen_text"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'헤드별 어텐션 보기'를 붙여 문장 하나에 대한 층 2개 × 헤드 2개의 어텐션 지도를 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_attention_heads"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "네 장의 지도 중 '바로 앞 글자'를 주로 보는 헤드가 있나? 낱말 첫 글자나 띄어쓰기를 보는 헤드는? 지도의 오른쪽 위 절반은 왜 비어 있나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "대각선 바로 아래가 밝은 헤드는 앞 글자를 본다. 다른 헤드는 띄어쓰기나 낱말 첫 글자처럼 특정 위치를 본다(학습마다 다르다). 오른쪽 위가 빈 것은 인과 마스크 때문이다. 다음 글자를 맞힐 때 미래 글자를 보면 안 된다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "트랜스포머 블록의 위치 정보를 '끔'으로 바꿔 같은 조건으로 실행하고 손실과 생성 문장을 비교한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "위치 정보가 없으면 손실과 문장은 어떻게 되나? 예상과 같았나? 왜 그럴까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서는 손실이 0.298과 0.297로 거의 같았다. 예상과 다른 결과다. 인과 마스크가 있으면 각 글자가 볼 수 있는 앞 글자 수가 위치마다 달라서, 모델이 이 단서로 '몇 번째인지'를 어느 정도 알아낼 수 있다. 짧고 단순한 문장에서는 이것만으로 충분했다. 위치 정보는 문장이 길거나, 마스크가 없는 모델(BERT, ViT)에서 더 중요하다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T13-q1",
+   "text": "셀프 어텐션 점수 q·k를 √d로 나누는 이유는?",
+   "choices": [
+    "계산을 빠르게",
+    "차원이 크면 내적이 너무 커져 소프트맥스가 한쪽으로 쏠리는 것을 막으려고",
+    "음수를 없애려고",
+    "위치를 알려 주려고"
+   ],
+   "answer": 1,
+   "explain": "값이 너무 크면 기울기가 거의 0이 된다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T13-q2",
+   "text": "트랜스포머가 RNN보다 GPU에서 빠르게 학습되는 이유는?",
+   "choices": [
+    "파라미터가 없어서",
+    "모든 위치의 계산을 차례를 기다리지 않고 동시에 할 수 있어서",
+    "글자를 건너뛰어서",
+    "손실이 작아서"
+   ],
+   "answer": 1,
+   "explain": "RNN은 앞 글자 계산이 끝나야 다음 글자를 계산할 수 있다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T13-q3",
+   "text": "위치 정보를 빼면 '가나다'와 '다나가'처럼 같은 글자를 순서만 바꾼 입력을 구분하기 어려운 이유는?",
+   "choices": [
+    "글자가 같아서",
+    "셀프 어텐션은 글자의 순서가 아니라 묶음만 보기 때문에",
+    "띄어쓰기가 없어서",
+    "헤드가 적어서"
+   ],
+   "answer": 1,
+   "explain": "순서를 알려 주는 것이 위치 정보다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T13-q4",
+   "text": "멀티헤드 어텐션의 장점은?",
+   "choices": [
+    "메모리를 줄인다",
+    "여러 종류의 관계(앞 글자, 주어 등)를 동시에 볼 수 있다",
+    "학습이 필요 없다",
+    "출력이 짧아진다"
+   ],
+   "answer": 1,
+   "explain": "헤드마다 다른 쿼리·키·값을 배운다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T13-c1",
+   "title": "RNN 따라잡기",
+   "text": "트랜스포머로 글자당 손실 0.6 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "loss",
+     "op": "<=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_transformer"
+    ]
+   },
+   "hint": "에폭, 차원, 층 수를 조절해 보자.",
+   "basis": "엔진 실측: 차원 32 8에폭 손실 0.30 (파라미터 31,765) / T9 RNN 64: 0.514"
+  },
+  {
+   "id": "T13-c2",
+   "title": "작은 트랜스포머",
+   "text": "파라미터 2만 개 이하로 손실 0.8 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "loss",
+     "op": "<=",
+     "value": 0.8
+    },
+    {
+     "metric": "params",
+     "op": "<=",
+     "value": 20000
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_transformer"
+    ]
+   },
+   "hint": "차원과 층 수가 파라미터 수를 크게 바꾼다.",
+   "basis": "엔진 실측: 차원 16 파라미터 9,781개 손실 0.49 / 차원 8 3,397개 1.44"
+  }
+ ],
+ "ethics": "트랜스포머 덕분에 그럴듯한 글을 쉽게 만들 수 있게 되었다. 내가 AI로 만든 글을 숙제로 낼 때, 어디까지 밝혀야 정직한 것일까?",
+ "showCode": true,
+ "ethicsTeacherNote": "생성형 AI 사용 표시, 학교 과제 정책, 저작권과 출처 밝히기를 다룬다.",
+ "solutionExpect": {
+  "note": "엔진 실측으로 채움: 위치 정보 켬/끔 손실, 파라미터 수, 에폭 시간 (T9 RNN과 비교)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "위치 정보를 끈 채로 비교",
+   "message": "기본 비교는 위치 정보를 켠 채로 해요. 끔은 마지막 실험이에요."
+  }
+ ],
+ "glossary": [
+  "self_attention",
+  "qkv",
+  "multi_head",
+  "positional_encoding",
+  "causal_mask",
+  "attention"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 90,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_transformer",
+   "fields": {
+    "DEPTH": 2,
+    "HEADS": 2,
+    "DIM": 32,
+    "POS": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 8
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ]
+}

@@ -129,6 +129,14 @@ export type LayerBlock =
   | { kind: 'residual'; filters: number; kernel?: number; shortcut: boolean; repeat?: number };
 
 export interface ModelConfig {
+  /** [v0.5] seq2seq 어텐션, transformer·vit·word2vec·gan 설정 */
+  attention?: boolean;
+  depth?: number;
+  heads?: number;
+  dim?: number;
+  positional?: boolean;
+  window?: number;
+  timesteps?: number;
   /** knn */
   k?: number;
   /** mlp: 은닉층 목록 (출력층은 데이터의 클래스 수로 엔진이 정한다) */
@@ -161,6 +169,9 @@ export interface ModelConfig {
 
 /** 학습 중 한 걸음(에폭)마다 엔진이 보내는 상태 */
 export interface StepInfo {
+  /** [v0.5] 이 에폭에 걸린 시간(ms)과 계산 장치 (T2) */
+  ms?: number;
+  backend?: string;
   epoch: number;
   loss?: number;
   accuracy?: number;
@@ -174,8 +185,6 @@ export interface StepInfo {
   converged?: boolean;
   /** [화면 추가] v0.4 cnn: 이번 걸음의 층별 기울기 크기 (입력 쪽 층이 앞) */
   gradNorms?: { layer: string; norm: number }[];
-  /** [화면 추가] v0.4 이번 걸음에 걸린 시간 (ms) */
-  ms?: number;
 }
 
 export interface FitOptions {

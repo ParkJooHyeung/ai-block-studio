@@ -1,0 +1,330 @@
+{
+ "id": "T17",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "generation",
+ "lane": "vision",
+ "model": "GAN",
+ "year": 2014,
+ "prerequisites": [
+  "H6"
+ ],
+ "history": {
+  "before": "신경망은 '이것이 고양이인가?'를 판단하는 데는 강했지만, 진짜 같은 새 그림을 만드는 것은 어려웠다.",
+  "idea": "만드는 망(생성자)과 진짜·가짜를 가려내는 망(판별자)을 함께 두고 번갈아 학습시킨다. 판별자를 속이려다 보면 생성자가 진짜와 비슷한 데이터를 만든다.",
+  "after": "얼굴 사진 생성(StyleGAN, 2018~), 사진 변환 등에서 큰 성공을 거뒀다. 학습이 불안정해 2020년 이후 이미지 생성의 주역은 디퓨전(T18)으로 넘어갔지만 '경쟁 학습' 아이디어는 여전히 쓰인다.",
+  "people": "이언 굿펠로 등 (몬트리올 대학, 2014)"
+ },
+ "title": "GAN: 위조범과 감별사의 경쟁",
+ "minutes": 55,
+ "summary": "원 위에 놓인 점 덩어리 8개를 흉내 내는 GAN을 학습하며, 생성자와 판별자의 경쟁, 학습이 흔들리는 모습, 덩어리 일부만 만드는 '모드 붕괴'를 직접 관찰한다.",
+ "goals": [
+  "생성자와 판별자의 역할과 목표를 설명할 수 있다.",
+  "번갈아 학습의 과정과 불안정성을 설명할 수 있다.",
+  "모드 붕괴를 관찰하고 원인을 설명할 수 있다."
+ ],
+ "concepts": [
+  "generator",
+  "discriminator",
+  "adversarial",
+  "mode_collapse",
+  "latent_noise"
+ ],
+ "dataset": "ring8",
+ "engine": {
+  "type": "gan",
+  "config": {
+   "noiseDim": 2,
+   "optimizer": "adam"
+  }
+ },
+ "explanation": {
+  "title": "가짜를 만드는 망과 가려내는 망",
+  "body": [
+   "생성자 G는 무작위 숫자(잡음) z를 받아 2D 점 하나를 만든다. 판별자 D는 점 하나를 받아 '진짜 데이터일 확률'을 낸다.",
+   "번갈아 학습한다. 판별자 차례에는 진짜 점은 1, 생성자가 만든 점은 0이라고 답하도록 학습한다. 생성자 차례에는 판별자가 자기 점을 1(진짜)이라고 답하도록, 생성자만 고친다.",
+   "둘이 균형을 이루면 생성자의 점들이 진짜 분포와 같아지고, 판별자는 무엇이든 0.5라고 답하게 된다. 하지만 실제로는 둘이 서로 쫓고 쫓기며 손실 곡선이 출렁인다.",
+   "흔한 실패가 '모드 붕괴'다. 생성자가 판별자를 잘 속이는 덩어리 몇 개만 계속 만들고 나머지는 버린다. 오늘의 데이터는 원 위의 덩어리 8개라, 생성 점이 몇 개의 덩어리를 찾아갔는지(modesCovered)로 바로 확인할 수 있다."
+  ],
+  "formula": "\\min_G\\max_D\\;\\mathbb E_{x}[\\log D(x)]+\\mathbb E_{z}[\\log(1-D(G(z)))]"
+ },
+ "toolbox": [
+  "data_generate",
+  "vis_scatter",
+  "model_gan",
+  "train_gan",
+  "vis_samples",
+  "vis_loss_curve"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "ring8",
+    "N": 1000,
+    "NOISE": 0.05
+   }
+  },
+  {
+   "type": "model_gan",
+   "fields": {
+    "G": 64,
+    "D": 64
+   }
+  },
+  {
+   "type": "train_gan",
+   "fields": {
+    "STEPS": 3000
+   }
+  },
+  {
+   "type": "vis_samples"
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "위조지폐범과 위조지폐 감별사가 있다. 감별사가 실력이 늘면 위조범도 더 정교해진다. 이 경쟁을 끝없이 하면 위조지폐는 어떻게 될까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 만들기 [ring8] 점 [1000]개 흩어짐 [0.05]' → '산점도 그리기' → 'GAN 생성자 [32] 판별자 [32]' → '번갈아 학습 [500]번' → '생성 결과 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_samples"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. 진짜 데이터(원 위 덩어리 8개)의 산점도와, 500번 번갈아 학습한 생성자의 점을 비교한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "생성자의 점은 진짜 데이터와 얼마나 닮았나? 덩어리 몇 개를 찾아갔나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "500번이면 생성 점이 원 모양 근처에 퍼져 있거나 덩어리 몇 개에만 몰려 있다. 결과 패널의 '찾아간 덩어리 수'가 8보다 작다."
+  },
+  {
+   "kind": "task",
+   "text": "'번갈아 학습'을 3000번으로 늘리고 '손실 곡선 그리기'를 붙여 실행한다. 세 번 이상 다시 실행해 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "생성자 손실과 판별자 손실 곡선은 어떻게 움직이나? 실행할 때마다 찾아간 덩어리 수가 같은가?",
+   "minutes": 6,
+   "widget": "chart",
+   "check": null,
+   "answer": "두 손실이 서로 반대로 출렁인다. 한쪽이 이기면 다른 쪽이 따라잡는다. 같은 설정인데도 실행마다 결과가 크게 다르고, 덩어리 몇 개만 계속 만드는 모드 붕괴가 자주 나온다. GAN 학습이 불안정하다는 뜻이다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "생성자·판별자 뉴런 수를 바꿔 가며(예: 16, 64) 덩어리 8개를 모두 찾는 설정을 찾아본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "생성자가 덩어리 몇 개에만 몰리는 이유를 '판별자를 속이는 쉬운 길'로 설명해 보자.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "생성자의 목표는 판별자를 속이는 것뿐이다. 판별자가 아직 잘 구분하지 못하는 덩어리 하나에 점을 몰아 두면 손쉽게 속일 수 있다. 판별자가 그 덩어리를 의심하기 시작하면 다른 덩어리로 옮겨 가며 쫓고 쫓긴다. 진짜 분포 전체를 덮으라는 목표가 따로 없다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T17-q1",
+   "text": "판별자가 완벽하게 균형 잡힌 상태에서 모든 점에 내는 값은?",
+   "choices": [
+    "0",
+    "0.5",
+    "1",
+    "무작위"
+   ],
+   "answer": 1,
+   "explain": "생성 분포가 진짜와 같으면 구분할 수 없으므로 0.5다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T17-q2",
+   "text": "생성자를 학습할 때 고치는 것은?",
+   "choices": [
+    "판별자 가중치",
+    "생성자 가중치만",
+    "진짜 데이터",
+    "둘 다"
+   ],
+   "answer": 1,
+   "explain": "판별자는 고정한 채, 판별자가 '진짜'라고 답하도록 생성자만 고친다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T17-q3",
+   "text": "모드 붕괴란?",
+   "choices": [
+    "판별자가 망가지는 것",
+    "생성자가 데이터의 일부 종류만 반복해서 만드는 것",
+    "손실이 0이 되는 것",
+    "학습이 멈추는 것"
+   ],
+   "answer": 1,
+   "explain": "다양성을 잃는 대표적 실패다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T17-q4",
+   "text": "GAN으로 만든 가짜 얼굴 사진의 위험과 대응으로 알맞은 것은?",
+   "choices": [
+    "위험이 없다",
+    "실존하지 않는 사람의 사진으로 가짜 계정을 만들 수 있어, 출처 표시와 탐지 기술이 필요하다",
+    "사진은 항상 진짜다",
+    "법으로 GAN을 금지했다"
+   ],
+   "answer": 1,
+   "explain": "딥페이크·가짜 계정 문제와 이어진다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T17-c1",
+   "title": "덩어리 모두 찾기",
+   "text": "생성 점이 덩어리 8개를 모두 찾아가게 만들어 보자.",
+   "goals": [
+    {
+     "metric": "modesCovered",
+     "op": ">=",
+     "value": 8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_gan"
+    ]
+   },
+   "hint": "번갈아 학습 횟수와 뉴런 수.",
+   "basis": "엔진 실측: ring8, 은닉 64, 약 3000번, 시드 5개 모두 8개(sampleError 0.03~0.05)"
+  },
+  {
+   "id": "T17-c2",
+   "title": "짧게 학습해도",
+   "text": "번갈아 학습 1000번 이하로 덩어리 6개 이상을 찾아가 보자.",
+   "goals": [
+    {
+     "metric": "modesCovered",
+     "op": ">=",
+     "value": 6
+    },
+    {
+     "metric": "steps",
+     "op": "<=",
+     "value": 1000
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "train_gan"
+    ]
+   },
+   "basis": "엔진 실측 필요"
+  }
+ ],
+ "ethics": "GAN과 그 뒤의 생성 모델로 실존 인물의 얼굴을 합성한 영상(딥페이크)을 만들 수 있다. 친구 얼굴로 장난 영상을 만들어 단체 채팅방에 올리는 것은 괜찮을까? 어떤 피해가 생길 수 있을까?",
+ "showCode": true,
+ "ethicsTeacherNote": "딥페이크 성범죄·명예훼손의 법적 처벌, 동의 없는 얼굴 사용, 생성물 표시 의무를 다룬다.",
+ "solutionExpect": {
+  "note": "엔진 실측으로 채움: G·D 32/64, 500/3000번, 실행 5회의 modesCovered 분포"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "한 번 실행 결과로 결론",
+   "message": "GAN은 실행마다 결과가 크게 달라요. 같은 설정으로 세 번 이상 실행해 보세요."
+  }
+ ],
+ "glossary": [
+  "generator",
+  "discriminator",
+  "adversarial",
+  "mode_collapse",
+  "latent_noise"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "ring8",
+    "N": 1000,
+    "NOISE": 0.05
+   }
+  },
+  {
+   "type": "vis_scatter"
+  },
+  {
+   "type": "model_gan",
+   "fields": {
+    "G": 32,
+    "D": 32
+   }
+  },
+  {
+   "type": "train_gan",
+   "fields": {
+    "STEPS": 500
+   }
+  },
+  {
+   "type": "vis_samples"
+  }
+ ]
+}
