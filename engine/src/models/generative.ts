@@ -883,7 +883,7 @@ export class FlowModel extends PixelGenModel {
   }
 
   /** 노이즈에서 steps(기본 20) 번 오일러 걸음. paths[점][걸음] = 앞 keep 개 점의 위치 */
-  async sample(n: number, opts: { seed?: number; steps?: number; keep?: number } = {}): Promise<SampleResult & { paths: number[][][] }> {
+  async sample(n: number, opts: { seed?: number; steps?: number; keep?: number } = {}): Promise<SampleResult & { paths: number[][][]; sampleError?: number; coverageError?: number; sampleSteps?: number }> {
     this.ready();
     const tf = this.tf!;
     const t0 = performance.now();
@@ -906,7 +906,9 @@ export class FlowModel extends PixelGenModel {
     const images = (await out.array()) as number[][];
     tf.dispose([x, out]);
     const paths = Array.from({ length: keep }, (_, i) => frames.map((f) => f[i]));
-    return { images, trajectory, paths, ms: performance.now() - t0 };
+    // 점 데이터면 학습 데이터와 비교한 sampleError·coverageError 도 같이 (flow_sample 블록이 바로 보여 줌)
+    const metrics = this.tabular && this.source ? { ...pointMetrics(images, this.source), sampleSteps: steps } : {};
+    return { images, trajectory, paths, ms: performance.now() - t0, ...metrics };
   }
 
   /** 점 데이터: steps 걸음으로 1000 점을 만들어 sampleError (기본 20 걸음) */

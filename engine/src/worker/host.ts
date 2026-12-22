@@ -92,6 +92,8 @@ export function exposeEngine(opts: EngineOptions = {}, port: Port = self as unkn
       }
       const fn = (m as any)[req.method];
       if (typeof fn !== 'function') throw new EngineError('UNKNOWN_STEP', `모델에 '${req.method}' 기능이 없어요.`);
+      // 오래 걸리는 강화학습은 걸음마다 진행 알림 (화면의 진행 막대·보상 곡선)
+      if (req.method === 'trainRL') args[1] = { ...((args[1] as object) ?? {}), onStep: (s: unknown) => post({ id: req.id, event: 'step', value: s }) };
       const value = await fn.apply(m, args);
       post({ id: req.id, ok: true, value: req.method === 'configure' ? m.config : value });
     } catch (err) {

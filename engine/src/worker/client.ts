@@ -133,7 +133,10 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
             styleRate: (o?: unknown) => mcall('styleRate', [o]),
             collectPreferences: (o?: unknown) => mcall('collectPreferences', [o]),
             dpo: (pairs: unknown, o?: unknown) => mcall('dpo', [pairs, o]),
-            trainRL: async (d: unknown, o?: unknown) => mcall('trainRL', [await ref(d as never), o]),
+            trainRL: async (d: unknown, o?: { onStep?: (s: never) => void } & Record<string, unknown>) => {
+              const { onStep, ...rest } = o ?? {};
+              return mcall('trainRL', [await ref(d as never), rest], onStep as never);
+            },
           }
         : {}),
       ...(type === 'cnn' ? { quantize: (b: number) => mcall('quantize', [b]), sizeInfo: () => mcall('sizeInfo', []) } : {}),

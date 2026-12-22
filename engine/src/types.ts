@@ -136,6 +136,8 @@ export interface ModelConfig {
   joint?: boolean;
   /** v0.7 캡션 모델: 시각 토큰 수 (4/16/64, 기본 16), 배우는 연결 층 (기본 true) */
   tokens?: number;
+  /** v0.7 unet: 물체 픽셀 손실 무게 (기본 4, 1 = 예전처럼 모두 같게) */
+  fgWeight?: number;
   bridge?: boolean;
   selective?: boolean;
   /** v0.6 vae: KL 벌점 켜기 (기본 true, 끄면 평범한 오토인코더) */
@@ -478,7 +480,7 @@ export interface ModelHandle {
   /** transformer T25: DPO (β 기본 0.1, steps 기본 50, 학습률 기본 3e-4) */
   dpo?(pairs: PreferencePairV06[], opts?: { beta?: number; steps?: number; learningRate?: number }): Promise<{ pairs: number; history: { step: number; loss: number; margin: number; accuracy: number }[]; ms: number }>;
   /** transformer T27: 정답 보상 강화학습 (REINFORCE, steps 기본 200, 묶음 16, 학습률 1e-4) */
-  trainRL?(data: SequenceDataset, opts?: { steps?: number; batch?: number; temperature?: number; seed?: number; learningRate?: number }): Promise<{ history: { step: number; reward: number }[]; ms: number }>;
+  trainRL?(data: SequenceDataset, opts?: { steps?: number; batch?: number; temperature?: number; seed?: number; learningRate?: number; onStep?: (s: { step: number; steps: number; reward: number; ms: number }) => void }): Promise<{ history: { step: number; reward: number }[]; ms: number }>;
   /** cnn T29: 가중치를 bits 비트 정수로 (32 = 되돌리기) */
   quantize?(bits: number): Promise<{ params: number; bits: number; modelKB: number }>;
   sizeInfo?(): Promise<{ params: number; bits: number; modelKB: number }> | { params: number; bits: number; modelKB: number };
