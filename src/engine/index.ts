@@ -42,6 +42,21 @@ function withFallback(real: MLEngine): MLEngine {
     minmax: (d, s) => (typeof real.minmax === 'function' ? real.minmax(d, s) : mockEngine.minmax(d, s)),
     addProductFeature: (d, a, b) => (typeof real.addProductFeature === 'function' ? real.addProductFeature(d, a, b) : mockEngine.addProductFeature(d, a, b)),
     featureStats: (d) => (typeof real.featureStats === 'function' ? real.featureStats(d) : mockEngine.featureStats!(d)),
+    // v0.4: 엔진에 있으면 엔진, 없으면 가짜 엔진
+    generatePixels: (k, o) => (typeof real.generatePixels === 'function' ? real.generatePixels(k, o) : mockEngine.generatePixels!(k, o)),
+    generateDetection: (o) => (typeof real.generateDetection === 'function' ? real.generateDetection(o) : mockEngine.generateDetection!(o)),
+    async loadPixels(n) {
+      if (typeof real.loadPixels === 'function') { try { return await real.loadPixels(n); } catch (e) { console.warn('엔진 loadPixels 실패, 가짜 데이터로', e); } }
+      return mockEngine.loadPixels!(n);
+    },
+    textToSequences: (t, o) => (typeof real.textToSequences === 'function' ? real.textToSequences(t, o) : mockEngine.textToSequences!(t, o)),
+    generateSequenceTask: (k, o) => (typeof real.generateSequenceTask === 'function' ? real.generateSequenceTask(k, o) : mockEngine.generateSequenceTask!(k, o)),
+    splitAny: (d, r, s) => (typeof real.splitAny === 'function' ? real.splitAny(d, r, s) : mockEngine.splitAny!(d, r, s)),
+    shiftPixels: (d, p, s) => (typeof real.shiftPixels === 'function' ? real.shiftPixels(d, p, s) : mockEngine.shiftPixels!(d, p, s)),
+    iou: (a, b) => (typeof real.iou === 'function' ? real.iou(a, b) : mockEngine.iou!(a, b)),
+    nms: (b, o) => (typeof real.nms === 'function' ? real.nms(b, o) : mockEngine.nms!(b, o)),
+    scanWindows: (m, i, o) => (typeof real.scanWindows === 'function' ? real.scanWindows(m, i, o) : mockEngine.scanWindows!(m, i, o)),
+    detect: typeof real.detect === 'function' ? (i, o) => real.detect!(i, o) : undefined,
     async createModel(type, config) {
       try { return await real.createModel(type, config); } catch (e) { if (unsupported(e)) return mockEngine.createModel(type, config); throw e; }
     },

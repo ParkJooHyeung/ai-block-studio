@@ -6,11 +6,12 @@ import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
 } from '../engine/types';
 import type { PlanStep, Plan } from './plan';
+import { anyEval, anyTrain, execTrack, trackMetrics, type TrackCtx, type TrackHooks, type TrackResult } from './track';
 
 export interface Bounds { xMin: number; xMax: number; yMin: number; yMax: number }
 
 /** 결과 패널이 그리는 모든 것 */
-export interface ResultState {
+export interface ResultState extends TrackResult {
   dataset?: TabularDataset;
   scatter?: { train: TabularDataset; test?: TabularDataset; testLabel?: string; line?: { w: number; b: number } };
   boundary?: { grid: number[][]; gridProb?: number[][]; bounds: Bounds; train: TabularDataset; test?: TabularDataset; classNames: string[]; epoch?: number };
@@ -63,7 +64,7 @@ class StepFailure extends Error {
   constructor(public blockId: string, message: string) { super(message); }
 }
 
-interface Ctx {
+interface Ctx extends TrackCtx {
   data?: TabularDataset;
   train?: TabularDataset;
   test?: TabularDataset;
@@ -105,8 +106,8 @@ export class Runner {
     this.running = true;
     this.stepCount = 0;
     this.hooks.status(this.stepMode ? 'stepping' : 'running');
-    this.hooks.panel((p) => ({ ...p, history: [], showLoss: false, boundary: undefined, contour: undefined, network: undefined, accuracy: undefined, confusion: undefined, live: undefined, messages: [], scatter: undefined, tree: undefined, truth: undefined, clusters: undefined, sigmoid: undefined, stats: undefined }));
-    const ctx: Ctx = { history: [], loops: [], normalized: false };
+    this.hooks.panel((p) => ({ ...p, history: [], showLoss: false, boundary: undefined, contour: undefined, network: undefined, accuracy: undefined, confusion: undefined, live: undefined, messages: [], scatter: undefined, tree: undefined, truth: undefined, clusters: undefined, sigmoid: undefined, stats: undefined, pixels: undefined, sequence: undefined, layerTable: undefined, featureMaps: undefined, filters: undefined, mistakes: undefined, boxes: undefined, detectStats: undefined, liveDetect: undefined, hidden: undefined }));
+    const ctx: Ctx = { history: [], loops: [], normalized: false, detOpts: { score: 0.5, iou: 0.5 }, trackMetrics: {} };
     try {
       await this.runSteps(plan.steps, ctx);
       this.hooks.highlight(null);
@@ -139,7 +140,13 @@ export class Runner {
     if (vals.length) { m.minValLoss = Math.min(...vals); m.valLossRise = vals[vals.length - 1] - m.minValLoss; }
     m.diverged = h.some((x) => x.diverged) || ctx.diverged ? 1 : 0;
     const model = ctx.model;
-    if (model && model.type !== 'transfer') {
+    if (ctx.px || ctx.sq || ctx.detector) {
+      Object.assign(m, await trackMetrics(ctx, model, ctx.lastFit));
+    } else if (model && model.type !== 'transfer') {
+      Object.assign(m, ctx.trackMetrics);
+      if (model.type === 'cnn') {
+        try { const ins = await model.inspect(); if (ins.totalParams !== undefined) m.params = ins.totalParams; if (ins.gradNorms?.length && m.firstGradNorm === undefined) m.firstGradNorm = ins.gradNorms[0].norm; } catch { /* 학습 전 */ }
+      }
       try {
         const tr = this.trainSet(ctx);
         if (tr && model.type !== 'kmeans') { const r = await model.evaluate(tr); if (r.accuracy !== undefined) m.trainAccuracy = r.accuracy; if (r.mse !== undefined) m.trainMse = r.mse; }
@@ -205,6 +212,7 @@ export class Runner {
   private fail(s: PlanStep, msg: string): never { throw new StepFailure(s.id, msg); }
 
   private needTable(s: PlanStep, ctx: Ctx) {
+    if (!ctx.data && (ctx.px || ctx.sq)) this.fail(s, '이 블록은 표(숫자 열) 데이터에서 써요. 지금 데이터는 그림이나 글자 순서예요.');
     if (!ctx.data) this.fail(s, '먼저 데이터를 불러와야 해요.');
     return ctx.data;
   }
@@ -246,9 +254,26 @@ export class Runner {
     return { xMin, xMax, yMin, yMax };
   }
 
+  private trackHooks(ctx: Ctx): TrackHooks {
+    return {
+      engine: this.engine, seed: this.seed, signal: this.abort.signal,
+      fail: (s, m) => this.fail(s, m),
+      warn: (s, m) => this.hooks.warn(s.id, m),
+      preview: (id, t) => this.hooks.preview(id, t),
+      highlight: (id) => this.hooks.highlight(id),
+      panel: (fn) => this.hooks.panel((p) => fn(p as never) as unknown as ResultState),
+      pushHistory: (st, f) => this.pushHistory(ctx, st, f),
+      getModel: () => ctx.model,
+      setModel: (m) => { ctx.model = m; ctx.history = []; ctx.lastFit = undefined; },
+      clearTable: () => { Object.assign(ctx, { data: undefined, train: undefined, test: undefined, val: undefined, normalized: false }); },
+      table: () => ({ train: this.trainSet(ctx), eval: ctx.test ?? ctx.val ?? this.trainSet(ctx) }),
+    };
+  }
+
   private async exec(s: PlanStep, ctx: Ctx, depth: number) {
     const e = this.engine;
     const a = s.args;
+    if (await execTrack(s, ctx, this.trackHooks(ctx))) return;
     switch (s.op) {
       // ----- 흐름 -----
       case 'flow_repeat': {
@@ -277,7 +302,7 @@ export class Runner {
           if (!f) this.fail(s, '올린 CSV 파일이 없어요. 결과 패널의 [데이터] 탭에서 CSV를 올려 주세요.');
           d = await e.parseCSV(f.text, { name: f.name, label: String(a.LABEL ?? '').trim() || undefined });
         }
-        Object.assign(ctx, { data: d, train: undefined, test: undefined, val: undefined, normalized: false });
+        Object.assign(ctx, { data: d, train: undefined, test: undefined, val: undefined, normalized: false, px: undefined, sq: undefined, det: undefined, detector: false });
         this.hooks.preview(s.id, `${d.rows.length}줄`);
         this.hooks.panel((p) => ({ ...p, dataset: d }));
         break;
@@ -373,11 +398,14 @@ export class Runner {
       case 'train_fit':
       case 'train_epochs': {
         const m = ctx.model ?? this.fail(s, '먼저 모델 블록이 있어야 해요.');
-        const data = m.type === 'transfer' ? ctx.images! : this.trainSet(ctx)!;
-        const epochs = s.op === 'train_epochs' ? Number(a.EPOCHS) : m.type === 'knn' || m.type === 'transfer' ? 1 : 50;
+        const ext = anyTrain(ctx);
+        const data = m.type === 'transfer' ? ctx.images! : ext ?? this.trainSet(ctx)!;
+        const deep = ['cnn', 'yolo', 'rnn', 'lstm'].includes(m.type);
+        const epochs = s.op === 'train_epochs' ? Number(a.EPOCHS) : m.type === 'knn' || m.type === 'transfer' ? 1 : deep ? 5 : 50;
+        const validation = ext ? (ctx.px?.val ?? ctx.sq?.val) : ctx.val;
         if (m.type === 'transfer') this.hooks.preview(s.id, '학습 중…');
         const st = await m.fit(data, {
-          epochs, validation: ctx.val, signal: this.abort.signal,
+          epochs, validation, signal: this.abort.signal,
           onStep: (info) => {
             if (m.type !== 'knn') this.pushHistory(ctx, info);
             this.hooks.preview(s.id, `${Math.round((info.epoch / Math.max(epochs, 1)) * 100) || 100}% · ${this.lossText(info)}`);
@@ -388,11 +416,13 @@ export class Runner {
         if (st.diverged) { ctx.diverged = true; this.warnOnce(ctx, s, '손실이 폭발했어요(발산). 학습률을 줄여 보세요.'); }
         this.hooks.panel((p) => ({ ...p, history: ctx.history.slice() }));
         this.hooks.preview(s.id, `✔ ${this.lossText(st) || '완료'}`);
+        if (ctx.gradPending) await execTrack({ id: ctx.gradPending, op: 'vis_grad_norms', args: {} }, ctx, this.trackHooks(ctx));
         break;
       }
       case 'train_step': {
         const m = ctx.model ?? this.fail(s, '먼저 모델 블록이 있어야 해요.');
-        const st = await m.step(this.trainSet(ctx)!, { validation: ctx.val });
+        const ext = anyTrain(ctx);
+        const st = await m.step(ext ?? this.trainSet(ctx)!, { validation: ext ? (ctx.px?.val ?? ctx.sq?.val) : ctx.val });
         ctx.lastFit = st;
         this.pushHistory(ctx, st, this.stepMode);
         this.hooks.preview(s.id, `${st.epoch}걸음 · ${this.lossText(st)}`);
@@ -410,8 +440,10 @@ export class Runner {
           this.hooks.panel((p) => ({ ...p, accuracy: { value: acc, on: '찍은 사진', count: 0 } }));
           break;
         }
-        const on = ctx.test ? '테스트' : ctx.val ? '검증' : '훈련';
-        const set = ctx.test ?? ctx.val ?? this.trainSet(ctx)!;
+        const ev = anyEval(ctx);
+        if (m.type === 'yolo') this.fail(s, "탐지 모델은 '탐지 성적 보기'로 평가해요.");
+        const on = ev ? ev.on : ctx.test ? '테스트' : ctx.val ? '검증' : '훈련';
+        const set = (ev?.ds ?? ctx.test ?? ctx.val ?? this.trainSet(ctx)!) as TabularDataset;
         const r: EvalResult = await m.evaluate(set);
         if (ctx.test) ctx.evalTest = r; else if (ctx.val) ctx.evalVal = r;
         if (s.op === 'eval_accuracy') {

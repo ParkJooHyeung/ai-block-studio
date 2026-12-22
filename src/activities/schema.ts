@@ -1,5 +1,5 @@
 /**
- * 활동 정의 JSON 스키마 (콘텐츠 ↔ 프론트엔드 계약) v0.2 (tier, challenges 추가)
+ * 활동 정의 JSON 스키마 (콘텐츠 ↔ 프론트엔드 계약) v0.3 (v0.2 tier·challenges + 모델 역사 트랙 track·lane·year·model)
  * 활동 하나 = 파일 하나. 콘텐츠 담당은 이 모양의 JSON 을 만들면 된다.
  */
 
@@ -78,6 +78,18 @@ export interface ActivityDef {
   ethics?: string;
   /** 텍스트 코드 보기 허용 */
   showCode?: boolean;
+  /** v0.3 모델 역사 트랙 (T1~T15): 연표에 놓일 자리 */
+  track?: 'history';
+  lane?: 'vision' | 'language';
+  year?: number;
+  model?: string;
+  /** 콘텐츠 담당의 갈래 이름 (vision / detection / language). lane 이 없으면 이것으로 정한다 */
+  branch?: string;
+  prerequisites?: string[];
+  /** 역사 이야기: 이전 모델의 한계 → 새 아이디어 → 그 뒤 */
+  history?: { before?: string; idea?: string; after?: string; people?: string };
+  /** 모범 답안의 다른 부분 (예: T7 웹캠 탐지) */
+  solutionParts?: Record<string, BlockNode[]>;
 }
 
 /** BlockNode[] → Blockly 직렬화 JSON */

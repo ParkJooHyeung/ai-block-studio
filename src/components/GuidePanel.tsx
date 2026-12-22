@@ -69,6 +69,15 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, grades
           {!canNext && <p className="muted small">이 단계의 블록을 완성하면 '다음'이 열려요.</p>}
         </section>
       )}
+      {activity.history && (
+        <details className="history-card" open={i === 0}>
+          <summary>🕰 {activity.model ?? '모델'}{activity.year ? ` (${activity.year})` : ''} 이야기</summary>
+          {activity.history.before && <p><b>그 전에는</b> {activity.history.before}</p>}
+          {activity.history.idea && <p><b>새 아이디어</b> {activity.history.idea}</p>}
+          {activity.history.after && <p><b>그 뒤로</b> {activity.history.after}</p>}
+          {activity.history.people && <p className="muted small">{activity.history.people}</p>}
+        </details>
+      )}
       {activity.explanation && (
         <section className="explain">
           <button className="link" onClick={() => setShowExp(!showExp)}>{showExp ? '▾' : '▸'} 개념 정리: {activity.explanation.title}</button>

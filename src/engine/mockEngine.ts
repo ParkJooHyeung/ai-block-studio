@@ -2,6 +2,8 @@
  * 가짜 엔진: 실제 엔진이 오기 전까지 화면을 돌리기 위한 작은 구현.
  * types.ts 의 MLEngine 계약을 그대로 따른다. 성능·정밀도보다 단순함 우선.
  */
+import { loadDigitSprite } from './spriteLoader';
+import { createTrackModel, iou, makeDigits, makeScenes, makeShapeCrops, nms, scanWindows, sequenceTask, shiftPixels, splitAny, textToSequences } from './mockTrack';
 import type {
   Dataset, EvalResult, FitOptions, GeneratorKind, ImageDataset, ImageInput, Inspection,
   InspectRequest, MLEngine, ModelConfig, ModelHandle, ModelType, Prediction, Row, SampleName,
@@ -495,6 +497,24 @@ export const mockEngine: MLEngine = {
     if (type === 'tree') return makeTree(config);
     if (type === 'perceptron' || type === 'logistic') return makeLinearClassifier(type, config);
     if (type === 'kmeans') return makeKMeans(config);
+    const t = createTrackModel(type, config);
+    if (t) return t;
     return makeTransfer(config);
   },
+
+  // ---------- v0.4 모델 역사 트랙 ----------
+  async generatePixels(_kind, o) { return makeShapeCrops(o.n, o.seed, o.size ?? 16, o.noise ?? 0.15); },
+  async generateDetection(o) { return makeScenes(o.n, o.seed, o.size ?? 64, o.maxObjects ?? 3); },
+  async loadPixels(name) {
+    if (name === 'digits') return (await loadDigitSprite().catch((e) => { console.warn('손글씨 파일을 못 읽어 합성 숫자로', e); return undefined; })) ?? makeDigits(3000);
+    if (name === 'shapes') return makeScenes(600);
+    throw new Error(`'${name}' 이미지 데이터가 없어요.`);
+  },
+  async textToSequences(text, o) { return textToSequences(text, o); },
+  async generateSequenceTask(kind, o) { return sequenceTask(kind, o); },
+  async splitAny(ds, ratio, seed) { return splitAny(ds, ratio, seed); },
+  async shiftPixels(ds, px, seed) { return shiftPixels(ds, px, seed); },
+  iou,
+  nms,
+  async scanWindows(model, image, o) { return scanWindows(model, image, o); },
 };

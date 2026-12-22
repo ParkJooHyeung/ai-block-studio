@@ -1,5 +1,9 @@
 /**
- * ML 엔진 인터페이스 (프론트엔드 ↔ ML 엔진 계약) v0.3 (v0.2 + 1순위 확장: tree, perceptron, kmeans, logistic, minmax, addProductFeature, 논리 게이트 데이터)
+ * ML 엔진 인터페이스 (프론트엔드 ↔ ML 엔진 계약) v0.4
+ * v0.3: 1순위 확장 (tree, perceptron, kmeans, logistic, minmax, addProductFeature, 논리 게이트 데이터)
+ * v0.4: 모델 역사 트랙 1순위 (T1 LeNet, T3 ResNet, T5 창 훑기·IoU, T7 YOLO, T9 RNN, T10 LSTM).
+ *       엔진 담당 초안(ml-engine/contracts/history-track-v0.4.ts)을 그대로 합치고, 화면에 필요한 것 몇 가지를 "[화면 추가]"로 표시해 더했다.
+ *       MLEngine 의 v0.4 메서드는 선택(?)이라, 없으면 화면이 가짜 엔진으로 넘어간다.
  *
  * 프론트엔드는 이 파일의 타입만 보고 엔진을 호출한다.
  * 실제 엔진은 `registerEngine(engine)`(src/engine/index.ts)로 끼워 넣으면 되고,
@@ -47,7 +51,54 @@ export interface ImageDataset {
   classes: { name: string; samples: ImageInput[] }[];
 }
 
-export type Dataset = TabularDataset | ImageDataset;
+// ---------- v0.4 작은 이미지와 순서 데이터 ----------
+
+/** 상자: 0~1 정규화 좌표, 왼쪽 위 (x, y) + 너비·높이 */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** 클래스 번호 */
+  cls: number;
+  /** 탐지 결과에만: 신뢰도 0~1 */
+  score?: number;
+  /** 탐지 결과에만: 클래스 이름 (YOLOX 는 COCO 80종 한국어 이름) */
+  label?: string;
+}
+
+export interface PixelRow { x: Float32Array | number[]; y: number; boxes?: Box[] }
+
+/** 작은 흑백/컬러 이미지 묶음 (T1, T3, T5, T7). 픽셀은 0~1 실수, 행 우선 [h][w][c] 를 1차원으로 */
+export interface PixelDataset {
+  kind: 'pixels';
+  name: string;
+  width: number;
+  height: number;
+  channels: 1 | 3;
+  classNames: string[];
+  /** x.length = width*height*channels, y = 클래스 번호 (탐지 데이터는 -1 이어도 된다) */
+  rows: PixelRow[];
+}
+
+/** 순서 데이터 (T9, T10). 토큰은 vocab 의 번호 */
+export interface SequenceDataset {
+  kind: 'sequence';
+  name: string;
+  vocab: string[];
+  /** 'next' = 다음 토큰 맞히기(글자 생성), 'classify' = 순서 전체 → 클래스 하나 */
+  task: 'next' | 'classify';
+  sequences: number[][];
+  /** classify 일 때 */
+  labels?: number[];
+  classNames?: string[];
+  /** [화면 추가] classify: 답을 정하는 토큰과 끝 사이 거리 (거리별 정확도) */
+  distances?: number[];
+  /** [화면 추가] next: 원래 글 (보기용) */
+  text?: string;
+}
+
+export type Dataset = TabularDataset | ImageDataset | PixelDataset | SequenceDataset;
 
 export interface FeatureStat { name: string; mean: number; std: number; min: number; max: number }
 
@@ -56,7 +107,9 @@ export type GeneratorKind = 'spiral' | 'circles' | 'xor' | 'blobs' | 'moons' | '
 
 // ---------- 모델 ----------
 
-export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic';
+export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic'
+  /** v0.4: cnn (T1·T3 층 블록 컴파일), yolo (T7 초소형 격자 탐지기), rnn·lstm (T9·T10 순수 JS 화이트박스) */
+  | 'cnn' | 'yolo' | 'rnn' | 'lstm';
 
 export type Activation = 'relu' | 'tanh' | 'sigmoid';
 
@@ -64,6 +117,16 @@ export interface LayerSpec {
   units: number;
   activation: Activation;
 }
+
+/** v0.4 층 블록 (N16). 블록 하나 = 원소 하나. 출력층은 엔진이 붙인다 */
+export type LayerBlock =
+  | { kind: 'conv'; filters: number; kernel: number; activation?: Activation | 'linear'; stride?: number }
+  | { kind: 'pool'; size: number; mode?: 'max' | 'avg' }
+  | { kind: 'flatten' }
+  | { kind: 'dense'; units: number; activation?: Activation | 'linear' }
+  | { kind: 'dropout'; rate: number }
+  /** 잔차 블록: conv-conv (+지름길). shortcut=false 면 같은 층의 평범한 망. repeat 로 [N]개 쌓기 */
+  | { kind: 'residual'; filters: number; kernel?: number; shortcut: boolean; repeat?: number };
 
 export interface ModelConfig {
   /** knn */
@@ -82,6 +145,14 @@ export interface ModelConfig {
   bias?: number;
   /** kmeans: 군집 개수 */
   clusters?: number;
+  /** v0.4 cnn, yolo: 층 블록 */
+  blocks?: LayerBlock[];
+  /** v0.4 yolo: 격자 크기 S (기본 4) */
+  grid?: number;
+  /** v0.4 rnn, lstm: 은닉 크기 (기본 32) */
+  hidden?: number;
+  /** v0.4 미니배치 크기 */
+  batchSize?: number;
   /** 재현용 시드 */
   seed?: number;
 }
@@ -99,6 +170,10 @@ export interface StepInfo {
   diverged?: boolean;
   /** kmeans: 더 이상 바뀌지 않음 */
   converged?: boolean;
+  /** [화면 추가] v0.4 cnn: 이번 걸음의 층별 기울기 크기 (입력 쪽 층이 앞) */
+  gradNorms?: { layer: string; norm: number }[];
+  /** [화면 추가] v0.4 이번 걸음에 걸린 시간 (ms) */
+  ms?: number;
 }
 
 export interface FitOptions {
@@ -127,6 +202,14 @@ export interface EvalResult {
   mistakes?: { x: number[]; y: number; predicted: number }[];
   /** H11 집단별 정확도 */
   groups?: { name: string; accuracy: number; count: number }[];
+  /** [화면 추가] v0.4 pixels: 오답 사례 (최대 24개, rows 인덱스) */
+  mistakeIndices?: { index: number; y: number; predicted: number }[];
+  /** [화면 추가] v0.4 sequence classify: 거리별 정확도 (RNN vs LSTM) */
+  byDistance?: { distance: number; accuracy: number; count: number }[];
+  /** [화면 추가] v0.4 yolo: 평균 IoU, 정밀도·재현율 (IoU 0.5 기준) */
+  meanIoU?: number;
+  precision?: number;
+  recall?: number;
 }
 
 /** 결정트리 노드. 잎이면 feature 가 없다. 왼쪽 = x[feature] <= threshold */
@@ -152,6 +235,12 @@ export interface InspectRequest {
   activationsFor?: number[];
   /** knn: 이 점의 이웃 K개 */
   neighborsFor?: number[];
+  /** v0.4 cnn: 이 이미지의 층별 특징맵 */
+  featureMapsFor?: number[] | Float32Array;
+  /** v0.4 yolo: 이 이미지의 격자 칸별 예측 */
+  gridFor?: number[] | Float32Array;
+  /** v0.4 rnn, lstm: 이 순서의 시간별 은닉 상태 (lstm 은 게이트도) */
+  statesFor?: number[];
 }
 
 export interface Inspection {
@@ -190,6 +279,24 @@ export interface Inspection {
   /** knn */
   k?: number;
   neighbors?: { x: number[]; y: number; distance: number }[];
+  /** v0.4 cnn·yolo: 층 요약 */
+  layers?: { name: string; kind: string; outputShape: number[]; params: number }[];
+  totalParams?: number;
+  /** v0.4 cnn: featureMaps[층][채널] = h×w 2차원 배열 (conv·pool 층만, 채널은 최대 16개) */
+  featureMaps?: { layer: string; maps: number[][][] }[];
+  /** [화면 추가] v0.4 cnn: 첫 합성곱 층 필터 [필터][세로][가로] (첫 입력 채널) */
+  filters?: number[][][];
+  /** v0.4 cnn: 최근 step 의 층별 기울기 크기 (L2 노름). gradHistory[에폭][층] */
+  gradNorms?: { layer: string; norm: number }[];
+  gradHistory?: number[][];
+  /** v0.4 yolo: cells[iy][ix] = { obj, cls, box } */
+  cells?: { obj: number; cls: number; box: Box }[][];
+  /** v0.4 rnn·lstm: states[t] = 은닉 벡터 */
+  states?: number[][];
+  /** v0.4 lstm: gates[t] = { input, forget, output } 각 은닉 크기 벡터 */
+  gates?: { input: number[]; forget: number[]; output: number[] }[];
+  /** v0.4 rnn·lstm: 다음 토큰 확률 (statesFor 마지막 시점) */
+  nextProbs?: number[];
 }
 
 export interface ModelHandle {
@@ -207,6 +314,10 @@ export interface ModelHandle {
   dispose(): void;
   /** 처음 상태로 되돌리기 (선택) */
   reset?(): void;
+  /** v0.4 yolo: 이미지 → 상자 (NMS 후). [화면 추가] nms:false 면 점수 기준만 넘은 상자를 정리 없이 */
+  detect?(image: number[] | Float32Array, opts?: { score?: number; iou?: number; nms?: boolean }): Promise<Box[]>;
+  /** v0.4 rnn·lstm(task 'next'): 시작 글자로 n 글자 만들기 */
+  generate?(prompt: string, n: number, opts?: { temperature?: number; seed?: number }): Promise<string>;
 }
 
 export interface MLEngine {
@@ -231,4 +342,27 @@ export interface MLEngine {
   /** 훈련 데이터 일부만 남기기 (과적합 실험) */
   subsample(ds: TabularDataset, ratio: number, seed?: number): Promise<TabularDataset>;
   createModel(type: ModelType, config: ModelConfig): Promise<ModelHandle>;
+
+  // ---------- v0.4 모델 역사 트랙 (모두 선택. 없으면 화면이 가짜 엔진을 쓴다) ----------
+  /** 엔진이 만드는 합성 데이터: 16×16 도형 조각 (원·네모·세모·배경) */
+  generatePixels?(kind: 'shapes', opts: { n: number; size?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
+  /** 64×64 화면에 도형 1~3개, 상자 정답 포함 (T5, T7 초소형 YOLO) */
+  generateDetection?(opts: { n: number; size?: number; maxObjects?: number; seed?: number }): Promise<PixelDataset>;
+  /** 콘텐츠 쪽 데이터 파일 → PixelDataset ('digits' 등) */
+  loadPixels?(name: string): Promise<PixelDataset>;
+  /** 문장 → 글자 단위 순서 데이터 */
+  textToSequences?(text: string | string[], opts?: { unit?: 'char'; window?: number; name?: string }): Promise<SequenceDataset>;
+  /** T10 합성 과제: remember_first(첫 글자 기억, length 로 거리 조절), brackets(괄호 짝 맞나) */
+  generateSequenceTask?(kind: 'remember_first' | 'brackets', opts: { n: number; length: number; seed?: number }): Promise<SequenceDataset>;
+  /** [화면 추가] 작은 이미지·순서 데이터 나누기 (split 은 표 데이터 전용) */
+  splitAny?<T extends PixelDataset | SequenceDataset>(ds: T, trainRatio: number, seed?: number): Promise<{ train: T; test: T }>;
+  /** [화면 추가] T1: 그림 내용을 상하좌우로 최대 px 픽셀 무작위로 옮기기 (위치가 바뀌어도 알아보나?) */
+  shiftPixels?(ds: PixelDataset, px: number, seed?: number): Promise<PixelDataset>;
+  /** 상자 유틸 */
+  iou?(a: Box, b: Box): number;
+  nms?(boxes: Box[], opts?: { iou?: number; score?: number; perClass?: boolean }): Box[];
+  /** T5: 분류 모델로 창을 옮겨 가며 훑기. targetClass 의 확률을 점수로. [화면 추가] checked = 분류기를 부른 횟수 */
+  scanWindows?(model: ModelHandle, image: ImageInput | PixelRow, opts: { window: number; stride: number; targetClass: number; score?: number }): Promise<{ boxes: Box[]; heat: number[][]; ms: number; checked?: number }>;
+  /** 사전학습 YOLOX-nano 로 탐지 (T7 ①). 처음 부를 때 모델(약 3.7MB) + ONNX Runtime(wasm) 을 내려받는다 */
+  detect?(image: ImageInput, opts?: { score?: number; iou?: number; maxBoxes?: number }): Promise<{ boxes: Box[]; ms: number }>;
 }

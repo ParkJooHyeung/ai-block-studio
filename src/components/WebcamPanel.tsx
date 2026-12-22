@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { ImageInput, ModelHandle } from '../engine/types';
+import type { Box, ImageInput, ModelHandle } from '../engine/types';
+import { getEngine } from '../engine';
+import { CLASS_COLORS } from './charts';
 import { ProbBars } from './charts';
 import { photoStore } from './photos';
 
@@ -15,6 +17,31 @@ function grab(video: HTMLVideoElement, canvas: HTMLCanvasElement): { img: ImageI
   return { img: { width: SIZE, height: SIZE, data: d.data }, thumb: canvas.toDataURL('image/jpeg', 0.5) };
 }
 
+/** 화면 전체(자르지 않음) → ImageInput: 탐지용 */
+function grabFull(video: HTMLVideoElement, canvas: HTMLCanvasElement): ImageInput {
+  const w = video.videoWidth, h = video.videoHeight;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(video, 0, 0, w, h);
+  return { width: w, height: h, data: ctx.getImageData(0, 0, w, h).data };
+}
+
+function drawBoxes(cv: HTMLCanvasElement | null, boxes: Box[], w: number, h: number) {
+  if (!cv) return;
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+  ctx.lineWidth = 2; ctx.font = '12px sans-serif';
+  boxes.forEach((b) => {
+    const col = CLASS_COLORS[b.cls % CLASS_COLORS.length];
+    ctx.strokeStyle = col; ctx.strokeRect(b.x * w, b.y * h, b.w * w, b.h * h);
+    const t = `${b.label ?? b.cls} ${b.score !== undefined ? Math.round(b.score * 100) + '%' : ''}`;
+    const tw = ctx.measureText(t).width + 6;
+    ctx.fillStyle = col; ctx.fillRect(b.x * w, Math.max(0, b.y * h - 15), tw, 15);
+    ctx.fillStyle = '#fff'; ctx.fillText(t, b.x * w + 3, Math.max(11, b.y * h - 3));
+  });
+}
+
 /** 사진 파일 → ImageInput (웹캠이 없거나 막힌 기기용) */
 async function fromFile(f: File, canvas: HTMLCanvasElement) {
   const bmp = await createImageBitmap(f);
@@ -26,7 +53,10 @@ async function fromFile(f: File, canvas: HTMLCanvasElement) {
   return { img: { width: SIZE, height: SIZE, data: d.data }, thumb: canvas.toDataURL('image/jpeg', 0.5) };
 }
 
-export function WebcamPanel({ classes, live }: { classes: string[]; live?: { model: ModelHandle; classNames: string[] } }) {
+export function WebcamPanel({ classes, live, detect }: { classes: string[]; live?: { model: ModelHandle; classNames: string[] }; detect?: { score: number; iou: number } }) {
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const [detInfo, setDetInfo] = useState('');
+  const [detShot, setDetShot] = useState<{ url: string; boxes: Box[] } | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(document.createElement('canvas'));
   const [on, setOn] = useState(false);
@@ -76,14 +106,59 @@ export function WebcamPanel({ classes, live }: { classes: string[]; live?: { mod
     return () => { stop = true; };
   }, [on, live]);
 
+  // 실시간 탐지 (YOLOX)
+  useEffect(() => {
+    if (!on || !detect) return;
+    let stop = false;
+    const loop = async () => {
+      while (!stop) {
+        const v = video.current;
+        if (v && v.videoWidth) {
+          try {
+            const r = await getEngine().detect!(grabFull(v, canvas.current), { score: detect.score, iou: detect.iou });
+            if (stop) break;
+            drawBoxes(overlay.current, r.boxes, v.clientWidth, v.clientHeight);
+            setDetInfo(`${r.boxes.length}개 찾음 · ${Math.round(r.ms)}ms · ${r.boxes.map((b) => b.label).filter(Boolean).slice(0, 5).join(', ')}`);
+          } catch (e) { setErr(`탐지 오류: ${(e as Error).message}`); break; }
+        }
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    };
+    loop();
+    return () => { stop = true; };
+  }, [on, detect]);
+
   return (
     <div className="webcam">
       <div className="cam-box">
-        <video ref={video} muted playsInline width={224} height={168} />
+        <video ref={video} muted playsInline width={detect ? 320 : 224} height={detect ? 240 : 168} />
+        {detect && <canvas ref={overlay} className="cam-overlay" />}
         {!on && <button className="btn" onClick={start}>📷 웹캠 켜기</button>}
       </div>
       {err && <p className="error-text">{err}</p>}
       <p className="muted small">사진은 이 기기의 메모리에만 있고 어디로도 보내지 않아요. 새로고침하면 지워져요.</p>
+      {detect && (
+        <div className="live">
+          <h4>실시간 물체 탐지 (YOLOX-nano)</h4>
+          <p className="small">신뢰도 기준 {detect.score} · 겹침 정리 IoU {detect.iou} {detInfo && <><br /><b>{detInfo}</b></>}</p>
+          {!on && <p className="muted small">위의 [웹캠 켜기]를 누르면 화면에서 물체를 계속 찾아요. 웹캠이 없으면 사진으로 해 볼 수 있어요.</p>}
+          <label className="btn ghost">사진으로 탐지해 보기
+            <input type="file" accept="image/*" hidden onChange={async (e) => {
+              const f = e.target.files?.[0]; e.target.value = '';
+              if (!f) return;
+              try {
+                const bmp = await createImageBitmap(f);
+                const c = canvas.current; c.width = bmp.width; c.height = bmp.height;
+                const ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(bmp, 0, 0);
+                const r = await getEngine().detect!({ width: bmp.width, height: bmp.height, data: ctx.getImageData(0, 0, bmp.width, bmp.height).data }, { score: detect.score, iou: detect.iou });
+                setDetShot({ url: URL.createObjectURL(f), boxes: r.boxes });
+                setDetInfo(`${r.boxes.length}개 찾음 · ${Math.round(r.ms)}ms`);
+              } catch { setErr('이 파일로는 탐지할 수 없어요. 사진 파일을 골라 주세요.'); }
+            }} />
+          </label>
+          {detShot && <div className="cam-box"><img className="shot-big" src={detShot.url} alt="탐지한 사진" onLoad={(ev) => { const im = ev.currentTarget; drawBoxes(im.nextElementSibling as HTMLCanvasElement, detShot.boxes, im.clientWidth, im.clientHeight); }} /><canvas className="cam-overlay" /></div>}
+        </div>
+      )}
       {live && (
         <div className="live">
           <h4>실시간 예측</h4>

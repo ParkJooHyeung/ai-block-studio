@@ -81,9 +81,9 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences']] }],
     provides: ['data'], preview: 'PREVIEW',
-    help: '도구에 들어 있는 연습용 데이터를 불러와요.',
+    help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
   },
   {
@@ -142,6 +142,24 @@ export const BLOCKS: BlockSpec[] = [
     help: '훈련 데이터를 일부러 줄여요. 데이터가 적으면 무슨 일이 생기는지 실험할 때 써요.',
   },
   {
+    type: 'data_shift', category: 'data', message: '그림을 %1 픽셀까지 무작위로 밀기 대상 %2',
+    args: [
+      { type: 'field_number', name: 'PX', value: 4, min: 0, max: 12, precision: 1 },
+      { type: 'field_dropdown', name: 'ON', options: [['테스트 데이터만', 'test'], ['모든 데이터', 'all']] },
+    ],
+    requires: ['data'], preview: 'PREVIEW',
+    help: '그림 속 내용을 상하좌우로 조금씩 옮겨요. 위치가 바뀌어도 모델이 알아보는지 시험할 때 써요.',
+  },
+  {
+    type: 'data_seq_task', category: 'data', message: '기억 과제 만들기 %1 길이 %2',
+    args: [
+      { type: 'field_dropdown', name: 'KIND', options: [['첫 글자 기억하기', 'first'], ['괄호 짝 맞추기', 'brackets']] },
+      { type: 'field_number', name: 'LEN', value: 10, min: 2, max: 60, precision: 1 },
+    ],
+    provides: ['data'], preview: 'PREVIEW',
+    help: '순서 데이터를 만들어요. 첫 글자 기억하기는 맨 앞 글자(A 또는 B)를 끝까지 기억해야 맞힐 수 있어요. 길이가 길수록 어려워요.',
+  },
+  {
     type: 'data_webcam', category: 'data', message: '웹캠으로 %1 사진 모으기 %2',
     args: [{ type: 'field_input', name: 'CLASS', text: '사과' }, PREVIEW()],
     provides: ['images'], preview: 'PREVIEW',
@@ -181,6 +199,45 @@ export const BLOCKS: BlockSpec[] = [
     inside: ['뉴런마다: 입력 × 가중치의 합 + 편향', '활성화 함수 통과'],
   },
   {
+    type: 'layer_conv', category: 'model', message: '합성곱 층 필터 %1 개 크기 %2 활성화 %3',
+    args: [
+      { type: 'field_number', name: 'FILTERS', value: 6, min: 1, max: 64, precision: 1 },
+      { type: 'field_number', name: 'SIZE', value: 5, min: 1, max: 9, precision: 1 },
+      { type: 'field_dropdown', name: 'ACT', options: [['ReLU', 'relu'], ['tanh', 'tanh'], ['시그모이드', 'sigmoid']] },
+    ],
+    requires: ['net'],
+    help: '작은 필터(크기×크기)를 그림 위로 미끄러뜨리며 선·모서리 같은 무늬를 찾아요. 필터마다 특징 맵이 하나씩 생겨요.',
+    inside: ['필터를 한 칸씩 옮기기', '칸마다: 필터 × 그림 조각의 합 + 편향', '활성화 함수 통과 → 특징 맵'],
+  },
+  {
+    type: 'layer_pool', category: 'model', message: '풀링 층 %1 칸씩 묶어 가장 큰 값 남기기',
+    args: [{ type: 'field_number', name: 'SIZE', value: 2, min: 2, max: 4, precision: 1 }],
+    requires: ['net'],
+    help: '칸 묶음에서 가장 큰 값만 남겨 특징 맵을 줄여요. 무늬가 조금 옮겨져도 같은 값이 남아요.',
+  },
+  {
+    type: 'layer_flatten', category: 'model', message: '펼치기 (2차원 → 1줄)',
+    requires: ['net'],
+    help: '특징 맵을 한 줄로 펼쳐 완전연결 층에 넣을 수 있게 해요. 빠뜨리면 자동으로 펼쳐요.',
+  },
+  {
+    type: 'layer_residual', category: 'model', message: '잔차 블록 필터 %1 개 지름길 %2',
+    args: [
+      { type: 'field_number', name: 'UNITS', value: 16, min: 1, max: 64, precision: 1 },
+      { type: 'field_dropdown', name: 'SKIP', options: [['켜기', 'on'], ['끄기', 'off']] },
+    ],
+    requires: ['net'],
+    help: '합성곱 층 2개를 묶은 블록이에요. 지름길을 켜면 입력을 출력에 그대로 더해서, 층을 깊게 쌓아도 기울기가 앞까지 잘 전해져요.',
+    inside: ['합성곱 3×3 → ReLU', '합성곱 3×3', '지름길: 위 결과 + 블록 입력', 'ReLU'],
+  },
+  {
+    type: 'layer_repeat', category: 'model', message: '층 %1 번 쌓기',
+    args: [{ type: 'field_number', name: 'TIMES', value: 4, min: 1, max: 30, precision: 1 }],
+    message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
+    requires: ['net'], providesInside: ['net'],
+    help: '안쪽 층들을 정한 번수만큼 이어 쌓아요. 깊은 신경망을 블록 몇 개로 만들 수 있어요.',
+  },
+  {
     type: 'model_l2', category: 'model', message: 'L2 정규화 %1',
     args: [{ type: 'field_number', name: 'L2', value: 0.01, min: 0, max: 1 }],
     requires: ['net'],
@@ -216,6 +273,29 @@ export const BLOCKS: BlockSpec[] = [
     requires: ['data'], provides: ['model'],
     help: '정답 없이 비슷한 점끼리 K개의 무리로 묶어요. 중심점을 정하고, 가까운 중심으로 나누고, 중심을 옮기기를 되풀이해요.',
     inside: ['중심점 K개를 아무 점에나 놓기', '각 점을 가장 가까운 중심의 무리로', '무리마다 평균 위치로 중심 옮기기'],
+  },
+  {
+    type: 'model_pretrained', category: 'model', message: '미리 학습된 모델 %1 %2',
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['도형 분류기 (16×16)', 'shape_classifier'], ['YOLOX-nano 물체 탐지 (COCO 80종)', 'yolox_nano']] }, PREVIEW()],
+    provides: ['model', 'trained'], preview: 'PREVIEW',
+    help: '이미 학습을 마친 모델을 불러와요. 도형 분류기는 16×16 조각이 원·네모·세모·배경 중 무엇인지 알려 주고, YOLOX-nano는 사진 속 사람·컵·의자 같은 물체 80종을 찾아요.',
+  },
+  {
+    type: 'model_yolo', category: 'model', message: 'YOLO 탐지 모델 격자 %1 칸 × 같은 수',
+    args: [{ type: 'field_number', name: 'GRID', value: 4, min: 1, max: 8, precision: 1 }],
+    requires: ['data'], provides: ['model'],
+    help: '사진을 격자로 나누고, 칸마다 "여기 물체 중심이 있나, 상자 크기는, 무슨 물체인가"를 한 번에 예측해요.',
+    inside: ['합성곱·풀링으로 사진을 격자 크기까지 줄이기', '칸마다: 물체 신뢰도, 상자 (x, y, 너비, 높이), 종류 확률', '신뢰도 기준 넘는 칸만 상자로'],
+  },
+  {
+    type: 'model_seq', category: 'model', message: '순환 모델 %1 은닉 크기 %2',
+    args: [
+      { type: 'field_dropdown', name: 'CELL', options: [['RNN', 'rnn'], ['LSTM', 'lstm']] },
+      { type: 'field_number', name: 'HIDDEN', value: 32, min: 2, max: 128, precision: 1 },
+    ],
+    requires: ['data'], provides: ['model'],
+    help: '글자를 하나씩 읽으며 은닉 상태(기억)를 갱신해요. LSTM은 입력·망각·출력 게이트로 무엇을 기억하고 잊을지 정해요.',
+    inside: ['글자 → 벡터', '은닉 상태 = f(지금 글자, 이전 은닉 상태)', 'LSTM: 게이트가 셀 기억을 지키거나 지움', '마지막 은닉 상태 → 출력'],
   },
   {
     type: 'model_transfer', category: 'model', message: '사전학습 특징 추출 + 분류 머리 만들기',
@@ -272,7 +352,72 @@ export const BLOCKS: BlockSpec[] = [
     help: '실제 정답과 예측을 표로 비교해 어떤 것을 무엇으로 헷갈렸는지 보여 줘요.',
   },
 
+  {
+    type: 'detect_slide', category: 'eval', message: '창 훑기 창 크기 %1 간격 %2 %3',
+    args: [
+      { type: 'field_number', name: 'WIN', value: 16, min: 8, max: 64, precision: 1 },
+      { type: 'field_number', name: 'STRIDE', value: 8, min: 1, max: 32, precision: 1 },
+      PREVIEW(),
+    ],
+    requires: ['trained'], preview: 'PREVIEW',
+    help: '분류 모델로 사진 위에서 작은 창을 옮겨 가며 칸마다 "여기 물체가 있나?"를 물어요. 창이 많을수록 느려요.',
+    inside: ['창을 왼쪽 위에서 시작', '창 안 그림을 분류기에 넣기', '간격만큼 옮겨 되풀이', '확률이 높은 창 = 후보 상자'],
+  },
+  {
+    type: 'detect_run', category: 'eval', message: '물체 탐지하기 %1', args: [PREVIEW()],
+    requires: ['trained'], preview: 'PREVIEW',
+    help: '탐지 모델로 시험 사진에서 후보 상자를 모두 찾아요. 아직 정리 전이라 상자가 많고 겹쳐 있어요.',
+  },
+  {
+    type: 'detect_conf', category: 'eval', message: '신뢰도 %1 보다 낮은 상자 지우기 %2',
+    args: [{ type: 'field_number', name: 'CONF', value: 0.5, min: 0, max: 1 }, PREVIEW()],
+    requires: ['trained'], preview: 'PREVIEW',
+    help: '모델이 자신 없어 하는 상자를 지워요. 기준이 높으면 놓치는 물체가, 낮으면 엉뚱한 상자가 늘어요.',
+  },
+  {
+    type: 'detect_nms', category: 'eval', message: '겹친 상자 정리 (NMS) IoU %1 %2',
+    args: [{ type: 'field_number', name: 'IOU', value: 0.5, min: 0, max: 1 }, PREVIEW()],
+    requires: ['trained'], preview: 'PREVIEW',
+    help: '같은 물체에 상자가 여러 개 겹치면 가장 자신 있는 상자만 남겨요. IoU가 기준보다 크게 겹치면 같은 물체로 봐요.',
+    inside: ['신뢰도 높은 순으로 줄 세우기', '맨 앞 상자를 남기기', '그 상자와 IoU가 기준보다 큰 상자 지우기', '남은 상자로 되풀이'],
+  },
+  {
+    type: 'eval_iou', category: 'eval', message: 'IoU 보기 (정답 상자와 겹친 정도) %1', args: [PREVIEW()],
+    requires: ['trained'], preview: 'PREVIEW',
+    help: '찾은 상자와 정답 상자가 얼마나 겹치는지 재요. IoU = 겹친 넓이 ÷ 합친 넓이, 1이면 꼭 맞아요.',
+  },
+  {
+    type: 'eval_detect', category: 'eval', message: '탐지 성적 보기 (정밀도·재현율) %1', args: [PREVIEW()],
+    requires: ['trained'], preview: 'PREVIEW',
+    help: '정밀도는 찾은 상자 중 맞은 비율, 재현율은 정답 물체 중 찾아낸 비율이에요 (IoU 0.5 이상이면 맞음).',
+  },
+  {
+    type: 'eval_by_length', category: 'eval', message: '거리별 정확도 보기 %1', args: [PREVIEW()],
+    requires: ['trained'], preview: 'PREVIEW',
+    help: '기억해야 할 글자와 답 사이가 멀수록 정확도가 어떻게 바뀌는지 막대로 보여 줘요. RNN과 LSTM을 번갈아 실행하면 함께 비교돼요.',
+  },
+  {
+    type: 'gen_text', category: 'eval', message: '%1 로 시작해 글자 %2 개 만들기 온도 %3',
+    args: [
+      { type: 'field_input', name: 'START', text: '가는' },
+      { type: 'field_number', name: 'N', value: 20, min: 1, max: 100, precision: 1 },
+      { type: 'field_number', name: 'TEMP', value: 1, min: 0.1, max: 3 },
+    ],
+    requires: ['trained'],
+    help: '학습한 모델이 다음 글자를 하나씩 골라 문장을 이어 써요. 온도가 낮으면 무난하게, 높으면 엉뚱하게 골라요.',
+  },
+
   // ---------- 결과 보기 ----------
+  { type: 'vis_featuremaps', category: 'vis', message: '특징 맵 보기', requires: ['trained'], help: '시험 그림 한 장이 합성곱·풀링 층을 지나며 어떤 무늬 지도(특징 맵)로 바뀌는지 보여 줘요.' },
+  { type: 'vis_filters', category: 'vis', message: '필터 보기', requires: ['trained'], help: '첫 합성곱 층이 학습한 필터(작은 무늬판)를 그림으로 보여 줘요.' },
+  { type: 'vis_mistakes', category: 'vis', message: '틀린 그림 보기', requires: ['trained'], help: '시험 데이터에서 모델이 틀린 그림을 정답·예측과 함께 보여 줘요.' },
+  { type: 'vis_grad_norms', category: 'vis', message: '층별 기울기 크기 보기', requires: ['model'], help: '학습할 때 층마다 기울기(고칠 양)가 얼마나 큰지 막대로 보여 줘요. 입력 쪽 층의 기울기가 0에 가까우면 그 층은 거의 배우지 못해요.' },
+  { type: 'vis_boxes', category: 'vis', message: '상자 그리기', requires: ['trained'], help: '시험 사진 위에 지금까지 찾은 상자(색)와 정답 상자(점선)를 그려요.' },
+  { type: 'vis_grid', category: 'vis', message: '격자와 칸별 신뢰도 그리기', requires: ['trained'], help: 'YOLO가 사진을 나눈 격자와 칸마다의 물체 신뢰도를 겹쳐 그려요.' },
+  { type: 'vis_live_detect', category: 'vis', message: '웹캠 실시간 탐지', requires: ['trained'], help: '웹캠 화면에서 물체를 계속 찾아 상자를 그려요. 사진은 기기 밖으로 나가지 않아요.' },
+  { type: 'vis_hidden', category: 'vis', message: '은닉 상태 펼쳐 보기', requires: ['trained'], help: '글자를 하나씩 읽을 때마다 은닉 상태가 어떻게 바뀌는지 시간 순서로 펼쳐 색 지도로 보여 줘요.' },
+  { type: 'vis_gates', category: 'vis', message: '게이트 열어 보기', requires: ['trained'], help: 'LSTM의 입력·망각·출력 게이트가 글자마다 얼마나 열렸는지(0~1) 보여 줘요.' },
+  // ---------- 결과 보기 (기존) ----------
   { type: 'eval_tree', category: 'vis', message: '트리 그림 보기', requires: ['trained'], help: '결정트리가 어떤 질문을 어떤 순서로 하는지 나무 그림으로 보여 줘요.' },
   { type: 'vis_truth', category: 'vis', message: '진리표 보기', requires: ['trained'], help: '입력 조합마다 가중합 z와 출력을 표로 보여 줘요.' },
   { type: 'vis_clusters', category: 'vis', message: '군집 그리기', requires: ['model'], help: '점을 무리별 색으로 칠하고, 중심점과 중심이 움직인 길을 그려요.' },

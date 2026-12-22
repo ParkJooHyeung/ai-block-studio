@@ -143,7 +143,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     if (!record || useSolution) return;
     const rec = { ...record, activities: { ...record.activities, [activity.id]: { completedAt: new Date().toISOString() } } };
     setRecord(rec); await store.saveRecord(rec);
-    showToast('활동을 마쳤어요! 단계 지도에서 다음 활동이 열렸는지 확인해 보세요.');
+    showToast(activity.track === 'history' ? '활동을 마쳤어요! 연표에서 다음 모델로 넘어가 보세요.' : '활동을 마쳤어요! 단계 지도에서 다음 활동이 열렸는지 확인해 보세요.');
   }
 
   async function run(stepMode = false, seed?: number) {
@@ -259,7 +259,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   return (
     <div className="activity">
       <header className="toolbar">
-        <a href="#" className="back" aria-label="활동 목록으로">←</a>
+        <a href={activity.track === 'history' ? '#history' : '#'} className="back" aria-label="활동 목록으로">←</a>
         <div className="title"><span className="aid">{activity.id}</span> {activity.title}</div>
         <div className="run-controls" role="group" aria-label="실행">
           <button className="btn run" onClick={() => run(false)} disabled={status === 'running'} title="실행 (Ctrl+Enter)">▶ {status === 'paused' || status === 'stepping' ? '이어서' : '실행'}</button>

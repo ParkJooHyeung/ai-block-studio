@@ -4,6 +4,7 @@ import type { UploadedFile } from '../storage/store';
 import { Boundary, Confusion, Contour, KHistory, LossCurve, Network, Scatter } from './charts';
 import { WebcamPanel } from './WebcamPanel';
 import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
+import { BoxesView, ByDistanceView, DetectStats, FeatureMapsView, FiltersView, GeneratedView, GradNormsView, HiddenView, LayerTable, MistakesView, PixelGallery, SequencePreview } from './charts3';
 
 export type Tab = 'data' | 'chart' | 'webcam' | 'code';
 
@@ -34,7 +35,7 @@ export function ResultPanel(p: Props) {
       <div className="tab-body">
         {p.tab === 'data' && <DataTab {...p} />}
         {p.tab === 'chart' && <ChartTab r={r} />}
-        {p.tab === 'webcam' && <WebcamPanel classes={p.webcamClasses} live={r.live} />}
+        {p.tab === 'webcam' && <WebcamPanel classes={p.webcamClasses} live={r.live} detect={r.liveDetect} />}
         {p.tab === 'code' && <pre className="code">{p.code ?? ''}</pre>}
       </div>
     </aside>
@@ -43,7 +44,8 @@ export function ResultPanel(p: Props) {
 
 function ChartTab({ r }: { r: ResultState }) {
   const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length
-    && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats;
+    && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats
+    && !r.featureMaps && !r.filters && !r.mistakes && !r.gradRuns?.length && !r.boxes && !r.detectStats && !r.hidden && !r.byDistance?.length && !r.generated?.length && !r.layerTable;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -54,6 +56,15 @@ function ChartTab({ r }: { r: ResultState }) {
         </div>
       )}
       {r.stats && <StatsView list={r.stats} />}
+      {r.generated && r.generated.length > 0 && <GeneratedView list={r.generated} />}
+      {r.boxes && <BoxesView b={r.boxes} stats={r.detectStats} />}
+      {!r.boxes && r.detectStats && <DetectStats s={r.detectStats} />}
+      {r.byDistance && r.byDistance.length > 0 && <ByDistanceView runs={r.byDistance} />}
+      {r.hidden && <HiddenView h={r.hidden} />}
+      {r.gradRuns && r.gradRuns.length > 0 && <GradNormsView runs={r.gradRuns} />}
+      {r.featureMaps && <FeatureMapsView f={r.featureMaps} />}
+      {r.filters && <FiltersView filters={r.filters} />}
+      {r.mistakes && <MistakesView m={r.mistakes} />}
       {r.truth && <TruthView t={r.truth} />}
       {r.clusters && <ClusterView c={r.clusters} kInertia={r.kInertia} />}
       {r.contour && <Contour c={r.contour} />}
@@ -64,6 +75,7 @@ function ChartTab({ r }: { r: ResultState }) {
       {(r.showLoss || (r.history.length > 1 && !r.contour && !r.clusters)) && <LossCurve history={r.history} title={r.clusters ? '군집 거리합' : undefined} />}
       {r.network && <Network n={r.network} />}
       {r.confusion && <Confusion c={r.confusion} />}
+      {r.layerTable && <LayerTable t={r.layerTable} />}
       <KHistory rows={r.kHistory} />
     </div>
   );
@@ -86,7 +98,7 @@ function DataTab(p: Props) {
       {p.files.length > 0 && (
         <ul className="files">{p.files.map((f) => <li key={f.name}><code>{f.name}</code> <button className="link" onClick={() => p.onRemoveFile(f.name)}>지우기</button></li>)}</ul>
       )}
-      {d ? <DataTable d={d} /> : <p className="muted">데이터 블록을 실행하면 표가 보여요.</p>}
+      {p.result.pixels ? <PixelGallery p={p.result.pixels} /> : p.result.sequence ? <SequencePreview ds={p.result.sequence.ds} /> : d ? <DataTable d={d} /> : <p className="muted">데이터 블록을 실행하면 표가 보여요.</p>}
     </div>
   );
 }
