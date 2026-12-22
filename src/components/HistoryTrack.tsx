@@ -33,7 +33,7 @@ export function HistoryTrack() {
     const done = completed.has(t.id);
     const body = (
       <>
-        <span className="tl-model">{t.model}</span>
+        <span className="tl-model"><span className="aid">{t.id}</span> {t.model} <span className="muted small">{t.year}</span></span>
         <span className="small">{t.idea}</span>
         <span className="small card-foot">
           {!a && <span className="muted">{t.priority === 2 ? '다음 차례로 준비 중' : '나중에 준비'}</span>}
@@ -60,6 +60,9 @@ export function HistoryTrack() {
       <div className="pairs">
         {PAIRS.map((p) => <div key={p.to} className="pair"><b>{p.from} → {p.to}</b><span className="small muted">{p.text}</span></div>)}
       </div>
+      <h2 className="tl-h">지금 할 수 있는 활동</h2>
+      <div className="tl-ready">{items.filter((t) => getActivity(t.id)).map(card)}</div>
+      <h2 className="tl-h">전체 연표 <span className="muted small">(옆으로 밀어서 보기)</span></h2>
       <div className="timeline" role="table" aria-label="모델 연표">
         <div className="tl-row tl-head" role="row">
           <div role="columnheader" />

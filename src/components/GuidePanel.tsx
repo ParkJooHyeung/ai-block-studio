@@ -69,6 +69,7 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, grades
           {!canNext && <p className="muted small">이 단계의 블록을 완성하면 '다음'이 열려요.</p>}
         </section>
       )}
+      {i <= 1 && <p className="assemble-tip small">🧩 오른쪽 작업대에 흩어진 블록을 <b>▶ 실행하면</b> 아래로 끌어다 순서대로 이어 붙여요. 필요한 블록이 더 있으면 왼쪽 묶음에서 꺼내요. 붙지 않으면 순서가 맞지 않는다는 뜻이에요.</p>}
       {activity.history && (
         <details className="history-card" open={i === 0}>
           <summary>🕰 {activity.model ?? '모델'}{activity.year ? ` (${activity.year})` : ''} 이야기</summary>

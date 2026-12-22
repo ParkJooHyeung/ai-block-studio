@@ -92,6 +92,30 @@ export interface ActivityDef {
   solutionParts?: Record<string, BlockNode[]>;
 }
 
+/**
+ * 학습자가 직접 조립하도록: '▶ 실행하면' 블록만 제자리에 두고, 나머지 시작 블록은 하나씩 떼어
+ * 오른쪽에 흩어 놓는다 (안쪽 층 블록도 따로). 순서는 섞되 활동마다 같게.
+ */
+export function toPartsJson(stack: BlockNode[]) {
+  const parts: BlockNode[] = [];
+  const walk = (nodes: BlockNode[]) => nodes.forEach((n) => {
+    if (n.type !== 'flow_start') parts.push({ type: n.type, fields: n.fields });
+    Object.values(n.inputs ?? {}).forEach(walk);
+  });
+  walk(stack);
+  // 정해진 섞기 (같은 활동은 늘 같은 배치)
+  let seed = parts.length * 7 + 3;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let i = parts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [parts[i], parts[j]] = [parts[j], parts[i]]; }
+  const blocks: Record<string, unknown>[] = [{ type: 'flow_start', x: 30, y: 30 }];
+  parts.forEach((p, i) => {
+    const b: Record<string, unknown> = { type: p.type, x: 40 + (i % 2) * 24, y: 150 + i * 58 };
+    if (p.fields) b.fields = p.fields;
+    blocks.push(b);
+  });
+  return { blocks: { languageVersion: 0, blocks } };
+}
+
 /** BlockNode[] → Blockly 직렬화 JSON */
 export function toWorkspaceJson(stack: BlockNode[], x = 30, y = 30) {
   const build = (nodes: BlockNode[]): Record<string, unknown> | undefined => {

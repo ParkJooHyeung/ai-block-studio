@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Blockly from 'blockly/core';
 import type { ActivityDef, StepCheck } from '../activities/schema';
-import { toWorkspaceJson } from '../activities/schema';
+import { toPartsJson, toWorkspaceJson } from '../activities/schema';
 import { BLOCK_MAP, CATEGORY_MAP } from '../blocks/catalog';
 import { setOpenBlockHandler } from '../blocks/register';
 import { getEngine, preloadImageModel } from '../engine';
@@ -53,8 +53,9 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     (async () => {
       const saved = useSolution ? null : await store.load(activity.id);
       if (!alive) return;
-      const start = useSolution && activity.solution ? activity.solution : activity.startBlocks;
-      setInitial(saved?.workspace ?? toWorkspaceJson(start));
+      // 예전(블록이 미리 맞춰진 채 시작) 저장본은 작업대를 쓰지 않고, 흩어진 블록에서 다시 시작한다
+      const keep = saved?.layout === 'parts' ? saved.workspace : undefined;
+      setInitial(keep ?? (useSolution && activity.solution ? toWorkspaceJson(activity.solution) : toPartsJson(activity.startBlocks)));
       if (saved) { setProgress(saved.progress); setSavedAt(saved.updatedAt); }
       setFiles(await store.listFiles());
       setRecord(await store.getRecord());
@@ -73,7 +74,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     if (!ws.current || useSolution) return;
     const project: SavedProject = {
       format: 'mlblocks-project', version: 1, activityId: activity.id,
-      workspace: Blockly.serialization.workspaces.save(ws.current), progress: p, updatedAt: new Date().toISOString(),
+      workspace: Blockly.serialization.workspaces.save(ws.current), progress: p, updatedAt: new Date().toISOString(), layout: 'parts',
     };
     try { await store.save(project); setSavedAt(project.updatedAt); } catch { showToast('기기 저장 공간이 부족해 저장하지 못했어요.'); }
   }, [activity.id, store, useSolution, showToast]);
@@ -237,10 +238,10 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   function restoreStart() {
     if (!ws.current || !confirmReset()) return;
     ws.current.clear();
-    Blockly.serialization.workspaces.load(toWorkspaceJson(activity.startBlocks), ws.current);
+    Blockly.serialization.workspaces.load(toPartsJson(activity.startBlocks), ws.current);
   }
   const [confirming, setConfirming] = useState(false);
-  function confirmReset() { if (!confirming) { setConfirming(true); showToast('한 번 더 누르면 시작 블록으로 되돌려요.'); setTimeout(() => setConfirming(false), 3000); return false; } setConfirming(false); return true; }
+  function confirmReset() { if (!confirming) { setConfirming(true); showToast('한 번 더 누르면 처음 상태(흩어진 블록)로 되돌려요.'); setTimeout(() => setConfirming(false), 3000); return false; } setConfirming(false); return true; }
 
   const webcamClasses = useMemo(() => {
     void wsVersion;
@@ -272,7 +273,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
           <button className={`btn ghost ${showCode ? 'on' : ''}`} onClick={() => { setShowCode(!showCode); setTab(showCode ? 'chart' : 'code'); }}>{'</>'} 코드</button>
           <button className="btn ghost" onClick={exportProject}>내보내기</button>
           <label className="btn ghost">가져오기<input type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} /></label>
-          <button className="btn ghost" onClick={restoreStart}>시작 블록으로</button>
+          <button className="btn ghost" onClick={restoreStart}>처음 상태로</button>
           <span className="muted small">{useSolution ? '모범 답안 (저장 안 함)' : savedAt ? `기기에 저장됨 ${new Date(savedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
         </div>
       </header>

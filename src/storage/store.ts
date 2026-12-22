@@ -13,6 +13,8 @@ export interface SavedProject {
   workspace: unknown;
   progress: { step: number; completed: number[]; quiz: Record<number, number> };
   updatedAt: string;
+  /** 'parts' = 학습자가 흩어진 블록을 직접 조립하는 시작 방식으로 저장된 작업 (없으면 예전 완성형 시작) */
+  layout?: 'parts';
 }
 
 export interface UploadedFile {

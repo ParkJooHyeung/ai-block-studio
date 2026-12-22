@@ -229,3 +229,8 @@ canvas.px { image-rendering: pixelated; border: 1px solid #e3e7ef; background: #
 .history-card { margin: 8px 0; padding: 8px 10px; background: #fffaf3; border-left: 4px solid #e1782a; border-radius: 6px; }
 .history-card summary { cursor: pointer; font-weight: 700; }
 .history-card p { margin: 6px 0; font-size: 14px; }
+.tl-h { font-size: 17px; margin: 18px 0 8px; }
+.tl-ready { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.tl-model .aid { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: #eef3ff; color: #3a6fd8; vertical-align: middle; }
+.tl-row { grid-template-columns: 110px repeat(12, minmax(130px, 1fr)); min-width: 1680px; }
+.assemble-tip { margin: 8px 0; padding: 8px 10px; background: #eef8f1; border-left: 4px solid #2f9e64; border-radius: 6px; }
