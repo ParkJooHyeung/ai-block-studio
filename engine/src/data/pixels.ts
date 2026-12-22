@@ -74,7 +74,7 @@ export function generatePatches({ n, size = 20, seed = 1, noise = 0.05 }: { n: n
     } else if (rng.next() < 0.7) {
       // 가장자리에 걸친 도형: 중심이 조각 밖 또는 가장자리 근처
       const ang = rng.next() * Math.PI * 2;
-      const dist = S * (0.42 + rng.next() * 0.35);
+      const dist = S * (0.25 + rng.next() * 0.5);
       draw(img, S, rng.int(3), S / 2 + Math.cos(ang) * dist, S / 2 + Math.sin(ang) * dist, r, 0.8 + rng.next() * 0.2);
     }
     addNoise(img, rng, noise);

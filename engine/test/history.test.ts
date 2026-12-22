@@ -181,6 +181,10 @@ describe('v0.4 순환 모델 (T9 RNN, T10 LSTM)', () => {
     expect(d.sequences.some((s) => s.slice(1).some((t) => t < 4))).toBe(true);
     expect(generateSequenceTask('remember_first', { n: 40, length: 20, easy: true }).sequences.every((s) => s.slice(1).every((t) => t >= 4))).toBe(true);
     expect(d.distances![0]).toBe(19);
+    const mx = generateSequenceTask('remember_first', { n: 400, length: 20, mixed: true });
+    expect(new Set(mx.distances).size).toBeGreaterThan(10);
+    expect(Math.max(...mx.distances!)).toBe(19);
+    expect(mx.sequences.every((q, i) => q.length - 1 === mx.distances![i])).toBe(true);
   });
 
   it('LSTM: 첫 글자 기억(L=12)을 배우고 게이트·시간별 기울기를 보여 준다', async () => {

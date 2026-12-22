@@ -160,14 +160,14 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 | `shiftPixels(d, px)` | 그림(과 상자)을 상하좌우 최대 px 무작위 밀기 (T1 위치 실험) |
 | `splitAny(d, ratio)` | 그림·순서 데이터 나누기 (클래스 비율 유지) |
 | `textToSequences(text, {window=40})` | 문장 → 글자 순서 (`'\n'` = 문장 끝) |
-| `generateSequenceTask('remember_first', {n, length, easy?})` | 첫 글자(가·나·다·라) 기억. 뒤 글자는 8종 전체(콘텐츠 시뮬과 같은 정의). 우연 25% |
+| `generateSequenceTask('remember_first', {n, length, easy?, mixed?})` | 첫 글자(가·나·다·라) 기억. 뒤 글자는 8종 전체(콘텐츠 시뮬과 같은 정의). 우연 25%. `mixed` 면 길이를 2~length 로 섞어 `distances`·`byDistance` 가 여러 개 |
 | `generateSequenceTask('brackets', {n, length})` | 괄호 짝 맞나 (맞음·틀림 반반) |
 
 ### 모델
 - `cnn`: `blocks` (conv, pool, flatten, dense, dropout, residual)를 TF.js 로 컴파일. 출력층(softmax)은 엔진이 붙인다. `inspect` → `layers`(영문 `name` + 한국어 `label`), `totalParams`, `filters`(첫 합성곱), `featureMaps`(`featureMapsFor`), `gradNorms`/`gradHistory`/`firstGradNorms`. `evaluate` → `mistakeIndices`. `predictMany`(창 훑기용 묶음 예측).
   - TF.js 변수 이름에 한글을 쓸 수 없어서 층 `name` 은 `conv1`, `pool1`, `res1_a`, `res1_proj`(지름길 맞춤 1×1), `res1_add`, `out` 처럼 영문이다. 화면에는 `label` 을 쓴다.
 - `mlp` + `shortcut: true` (T3): 크기가 같은 은닉층 사이에 a ← a + f(Wa+b). 은닉층은 최대 24개. `inspect` → `gradNorms`(에폭 평균), `gradHistory`, `firstGradNorms`(첫 배치, 갱신 전). 콘텐츠 T3 시뮬(나선, 깊이 20)과 같은 경향을 확인했다.
-- `yolo` (T7): S×S 격자(기본 4), 칸마다 [신뢰도, x, y, √w, √h, 클래스]. `detect(img, {score, iou, nms})`, `inspect({gridFor})` → `cells`, `evaluate` → `precision`·`recall`·`meanIoU`.
+- `yolo` (T7): 기본 학습률 0.005 (도형 장면 400장 30에폭에 정밀도 0.89·재현율 0.87, 800장이면 0.93·0.91). S×S 격자(기본 4), 칸마다 [신뢰도, x, y, √w, √h, 클래스]. `detect(img, {score, iou, nms})`, `inspect({gridFor})` → `cells`, `evaluate` → `precision`·`recall`·`meanIoU`.
 - `rnn`, `lstm` (T9, T10): 순수 JS, 원-핫 입력, 시간 역전파 전체, Adam(0.01), 배치 16, 기울기 노름 5로 자르기, LSTM 망각 편향 1. `generate(prompt, n, {temperature})` 는 이어 쓴 부분만 돌려준다. `inspect({statesFor})` → `states`, `memory`, `gates`(lstm), `nextProbs`, `gradThroughTime`(‖∂L/∂z_t‖, 시간을 거슬러 기울기가 얼마나 남는지). 분류 `evaluate` → `byDistance`.
 - `pretrained('shape_classifier')` (T5): 20×20 조각 분류기. 가중치 파일 없이 처음 부를 때 합성 조각으로 학습(고정 seed)하고 기억한다.
 
