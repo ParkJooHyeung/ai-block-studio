@@ -28,9 +28,16 @@ import { classifyRegions, proposeRegions } from './detect/rcnn';
 import { Word2VecModel } from './models/word2vec';
 import { ViTModel } from './models/transformer';
 import { TransformerModel } from './models/gpt';
+import { SSMModel } from './models/ssm';
+import { captionPairs, CLIPModel } from './models/clip';
+import { audioToPixels, melSpectrogram, synthSpeech } from './data/audio';
+import { glossaryDocs, ragAnswer, ragEval, ragIndex, ragSearch } from './data/rag';
+import { DETRModel } from './models/detr';
+import { generateVideoShapes, motionScore, spacetimePatches, VideoDiffusionModel } from './models/video';
+import { CaptionerModel, generateShapeCaptions } from './models/captioner';
 import { Seq2SeqModel } from './models/seq2seq';
 import { UNetModel } from './models/unet';
-import { ContrastiveModel, DiffusionModel, GANModel, VAEModel } from './models/generative';
+import { ContrastiveModel, DiffusionModel, FlowModel, GANModel, VAEModel } from './models/generative';
 import { getTf } from './models/cnn';
 
 export interface EngineOptions {
@@ -87,6 +94,18 @@ export function createModel(type: ModelType, config: ModelConfig = {}): ModelHan
       return new ContrastiveModel(config);
     case 'diffusion':
       return new DiffusionModel(config);
+    case 'flow':
+      return new FlowModel(config);
+    case 'ssm':
+      return new SSMModel(config);
+    case 'clip':
+      return new CLIPModel(config);
+    case 'detr':
+      return new DETRModel(config);
+    case 'video_diffusion':
+      return new VideoDiffusionModel(config);
+    case 'captioner':
+      return new CaptionerModel(config);
     default:
       throw new EngineError('UNKNOWN_MODEL', `'${type}' 모델은 아직 없어요.`);
   }
@@ -98,7 +117,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
   if (opts.mobilenet) configureMobileNet(opts.mobilenet);
   if (opts.yolox) configureYolox(opts.yolox);
   return {
-    name: 'ml-engine 0.6',
+    name: 'ml-engine 0.7',
     async loadSample(name) {
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
@@ -222,6 +241,45 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async takeSome(d, n, o) {
       return takeSome(d as never, n, o) as never;
+    },
+    async captionPairs(images, o) {
+      return captionPairs(images, o);
+    },
+    async generateShapeCaptions(o) {
+      return generateShapeCaptions(o);
+    },
+    async generateVideoShapes(o) {
+      return generateVideoShapes(o);
+    },
+    async spacetimePatches(o) {
+      return spacetimePatches(o);
+    },
+    async motionScore(v, o) {
+      return motionScore(v, o);
+    },
+    async melSpectrogram(c, o) {
+      return melSpectrogram(c, o);
+    },
+    async audioToPixels(c, o) {
+      return audioToPixels(c, o);
+    },
+    async synthSpeech(o) {
+      return synthSpeech(o);
+    },
+    async ragIndex(docs, o) {
+      return ragIndex(docs, o);
+    },
+    async glossaryDocs(g) {
+      return glossaryDocs(g);
+    },
+    async ragSearch(i, q, k) {
+      return ragSearch(i, q, k);
+    },
+    async ragEval(i, qs, ks) {
+      return ragEval(i, qs, ks);
+    },
+    async ragAnswer(i, q, k) {
+      return ragAnswer(i, q, k);
     },
     async configurePretrained(o) {
       configurePretrained(o);

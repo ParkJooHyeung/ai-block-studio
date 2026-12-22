@@ -58,7 +58,7 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
 
   /** 데이터셋이면 참조로 바꾼다 (처음이면 먼저 보낸다) */
   async function ref(v: unknown): Promise<unknown> {
-    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence', 'segmentation', 'words', 'seq2seq'].includes((v as any).kind)) return v;
+    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence', 'segmentation', 'words', 'seq2seq', 'captions', 'video'].includes((v as any).kind)) return v;
     const s = sig(v);
     let e = sent.get(v as object);
     if (!e || e.sig !== s) {
@@ -101,16 +101,25 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
         return mcall('step', [data, opts.validation ? { validation: await ref(opts.validation) } : {}]);
       },
       predict: (x) => mcall('predict', [x]),
-      evaluate: (d) => mcall('evaluate', [d]),
+      evaluate: (d, o) => mcall('evaluate', o === undefined ? [d] : [d, o]),
       inspect: async (req = {}) => mcall('inspect', [req.lossSurface ? { ...req, lossSurface: { ...req.lossSurface, data: await ref(req.lossSurface.data) } } : req]),
       reset: () => void mcall('reset', []),
       ...(type === 'cnn' ? { predictMany: (xs: unknown[]) => mcall('predictMany', [xs]) } : {}),
       ...(type === 'unet' ? { segment: (x: unknown) => mcall('segment', [x]) } : {}),
       ...(type === 'word2vec' ? { similar: (w: string, k?: number) => mcall('similar', [w, k]), analogy: (a: string, b: string, c: string, k?: number) => mcall('analogy', [a, b, c, k]) } : {}),
       ...(type === 'seq2seq' ? { translate: (t: string) => mcall('translate', [t]) } : {}),
-      ...(type === 'gan' || type === 'vae' || type === 'diffusion' ? { sample: (n: number, o?: unknown) => mcall('sample', [n, o]) } : {}),
+      ...(type === 'gan' || type === 'vae' || type === 'diffusion' || type === 'flow' || type === 'video_diffusion' ? { sample: (n: number, o?: unknown) => mcall('sample', [n, o]) } : {}),
       ...(type === 'vae' ? { reconstruct: (x: unknown) => mcall('reconstruct', [x]), latent: (d: unknown) => mcall('latent', [d]) } : {}),
       ...(type === 'contrastive' ? { embeddings: (d: unknown) => mcall('embeddings', [d]) } : {}),
+      ...(type === 'clip'
+        ? {
+            retrieve: async (t: string, d: unknown, k?: number) => mcall('retrieve', [t, await ref(d as never), k]),
+            textEmbeddings: (t: string[]) => mcall('textEmbeddings', [t]),
+            imageEmbeddings: (d: unknown) => mcall('imageEmbeddings', [d]),
+          }
+        : {}),
+      ...(type === 'detr' ? { detect: (img: unknown, o?: unknown) => mcall('detect', [img, o]), queryPredictions: (r: unknown) => mcall('queryPredictions', [r]) } : {}),
+      ...(type === 'captioner' ? { caption: (imgs: unknown) => mcall('caption', [imgs]) } : {}),
       ...(type === 'yolo' ? { detect: (img: unknown, o?: unknown) => mcall('detect', [img, o]) } : {}),
       ...(type === 'transformer'
         ? {
@@ -124,7 +133,10 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
             styleRate: (o?: unknown) => mcall('styleRate', [o]),
             collectPreferences: (o?: unknown) => mcall('collectPreferences', [o]),
             dpo: (pairs: unknown, o?: unknown) => mcall('dpo', [pairs, o]),
-            trainRL: async (d: unknown, o?: unknown) => mcall('trainRL', [await ref(d as never), o]),
+            trainRL: async (d: unknown, o?: { onStep?: (s: never) => void } & Record<string, unknown>) => {
+              const { onStep, ...rest } = o ?? {};
+              return mcall('trainRL', [await ref(d as never), rest], onStep as never);
+            },
           }
         : {}),
       ...(type === 'cnn' ? { quantize: (b: number) => mcall('quantize', [b]), sizeInfo: () => mcall('sizeInfo', []) } : {}),
@@ -136,7 +148,7 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
   }
 
   return {
-    name: 'ml-engine 0.6 (worker)',
+    name: 'ml-engine 0.7 (worker)',
     loadSample: (n) => engineCall('loadSample', n),
     generate: (k, o) => engineCall('generate', k, o),
     parseCSV: (t, o) => engineCall('parseCSV', t, o),
@@ -176,6 +188,19 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     labelSentences: (t, k, o) => engineCall('labelSentences', t, k, o),
     configurePretrained: (o) => engineCall('configurePretrained', o),
     takeSome: (d, n, o) => engineCall('takeSome', d, n, o),
+    captionPairs: (d, o) => engineCall('captionPairs', d, o),
+    generateShapeCaptions: (o) => engineCall('generateShapeCaptions', o),
+    generateVideoShapes: (o) => engineCall('generateVideoShapes', o),
+    spacetimePatches: (o) => engineCall('spacetimePatches', o),
+    motionScore: (v, o) => engineCall('motionScore', v, o),
+    melSpectrogram: (c, o) => engineCall('melSpectrogram', c, o),
+    audioToPixels: (c, o) => engineCall('audioToPixels', c, o),
+    synthSpeech: (o) => engineCall('synthSpeech', o),
+    ragIndex: (d, o) => engineCall('ragIndex', d, o),
+    glossaryDocs: (g) => engineCall('glossaryDocs', g),
+    ragSearch: (i, q, k) => engineCall('ragSearch', i, q, k),
+    ragEval: (i, q, k) => engineCall('ragEval', i, q, k),
+    ragAnswer: (i, q, k) => engineCall('ragAnswer', i, q, k),
     splitPairs: (d, r, s) => engineCall('splitPairs', d, r, s),
     setBackend: (n) => engineCall('setBackend', n),
     getBackend: () => engineCall('getBackend'),

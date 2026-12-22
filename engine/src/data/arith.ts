@@ -118,7 +118,7 @@ export function labelSentences(text: string[], task: 'animal', { vocab, balance 
  */
 export function takeSome<T extends SequenceDataset | { kind: 'pixels'; rows: { y: number }[] }>(d: T, n: number, { stratified = true }: { stratified?: boolean } = {}): T {
   const N = Math.max(0, Math.round(n));
-  if (d.kind === 'pixels') {
+  if (Array.isArray((d as { rows?: unknown }).rows)) {
     const rows = (d as { rows: { y: number }[] }).rows;
     return { ...d, rows: pickIdx(rows.map((r) => r.y), N, stratified).map((i) => rows[i]) } as T;
   }
