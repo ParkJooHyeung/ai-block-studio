@@ -14,6 +14,8 @@ export interface UNetSpec {
   skip: boolean;
   outActivation: 'softmax' | 'linear' | 'sigmoid';
   name: string;
+  /** 조건 입력 채널 수 (디퓨전: 시간 1 + 이름표 K). 주면 두 번째 입력을 받아 모든 단계에 크기를 맞춰 이어 붙인다 */
+  condChannels?: number;
 }
 
 /**
@@ -26,23 +28,31 @@ export function buildUNet(tf: typeof TF, s: UNetSpec): TF.LayersModel {
   const L = tf.layers;
   const input = tf.input({ shape: [s.size, s.size, s.inChannels], name: `${s.name}_in` });
   const conv = (x: TF.SymbolicTensor, f: number, nm: string) => L.conv2d({ filters: f, kernelSize: 3, padding: 'same', activation: 'relu', name: `${s.name}_${nm}` }).apply(x) as TF.SymbolicTensor;
-  let x = input;
+  const cond = s.condChannels ? tf.input({ shape: [s.size, s.size, s.condChannels], name: `${s.name}_cond` }) : undefined;
+  // 단계 level 의 크기(size / 2^level)에 맞춘 조건 맵
+  const condAt: TF.SymbolicTensor[] = [];
+  if (cond) {
+    condAt.push(cond);
+    for (let i = 1; i <= s.levels; i++) condAt.push(L.averagePooling2d({ poolSize: 2 ** i, name: `${s.name}_cond${i}` }).apply(cond) as TF.SymbolicTensor);
+  }
+  const withCond = (x: TF.SymbolicTensor, level: number, nm: string) => (cond ? (L.concatenate({ name: `${s.name}_${nm}` }).apply([x, condAt[level]]) as TF.SymbolicTensor) : x);
+  let x: TF.SymbolicTensor = input;
   const saved: TF.SymbolicTensor[] = [];
   for (let i = 1; i <= s.levels; i++) {
     const f = s.filters * 2 ** (i - 1);
-    x = conv(conv(x, f, `down${i}_a`), f, `down${i}_b`);
+    x = conv(conv(withCond(x, i - 1, `cin_d${i}`), f, `down${i}_a`), f, `down${i}_b`);
     saved.push(x);
     x = L.maxPooling2d({ poolSize: 2, name: `${s.name}_pool${i}` }).apply(x) as TF.SymbolicTensor;
   }
-  x = conv(x, s.filters * 2 ** s.levels, 'bottom_a');
+  x = conv(withCond(x, s.levels, 'cin_b'), s.filters * 2 ** s.levels, 'bottom_a');
   for (let i = s.levels; i >= 1; i--) {
     const f = s.filters * 2 ** (i - 1);
     x = L.upSampling2d({ size: [2, 2], name: `${s.name}_up${i}` }).apply(x) as TF.SymbolicTensor;
     if (s.skip) x = L.concatenate({ name: `${s.name}_skip${i}` }).apply([x, saved[i - 1]]) as TF.SymbolicTensor;
-    x = conv(conv(x, f, `up${i}_a`), f, `up${i}_b`);
+    x = conv(conv(withCond(x, i - 1, `cin_u${i}`), f, `up${i}_a`), f, `up${i}_b`);
   }
   const out = L.conv2d({ filters: s.outChannels, kernelSize: 1, padding: 'same', activation: s.outActivation, name: `${s.name}_out` }).apply(x) as TF.SymbolicTensor;
-  return tf.model({ inputs: input, outputs: out, name: s.name });
+  return tf.model({ inputs: cond ? [input, cond] : input, outputs: out, name: s.name });
 }
 
 export function koreanUNetName(n: string) {

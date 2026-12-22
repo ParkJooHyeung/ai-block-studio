@@ -58,3 +58,4 @@ export * from './models/unet';
 export * from './models/generative';
 export { TfModel } from './models/tfbase';
 export { ring8 } from './data/generators';
+export * from './data/arith';

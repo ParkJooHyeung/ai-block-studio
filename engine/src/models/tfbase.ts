@@ -17,6 +17,7 @@ export abstract class TfModel extends BaseModel {
   protected opt?: TF.Optimizer;
   protected rng: Rng;
   protected clip = 5;
+  private optSig?: string;
 
   constructor(config: ModelConfig = {}) {
     super(config);
@@ -65,6 +66,15 @@ export abstract class TfModel extends BaseModel {
       names.forEach((n, i) => (out[n] = tf.mul(gl[i], f)));
       return out;
     }) as Record<string, TF.Tensor>;
+    if (!opt) {
+      // TF.js Adam 은 변수의 "순서"로 모멘트를 기억한다. 학습할 변수 묶음이 바뀌면(얼리기·LoRA·분류 머리) 새로 만든다
+      const sig = names.join('|');
+      if (this.optSig !== undefined && this.optSig !== sig) {
+        this.opt?.dispose();
+        this.opt = undefined;
+      }
+      this.optSig = sig;
+    }
     (opt ?? this.optimizer()).applyGradients(clipped as TF.NamedTensorMap);
     const v = (await value.data())[0];
     tf.dispose([value, ...gl, ...Object.values(clipped)]);
@@ -94,6 +104,7 @@ export abstract class TfModel extends BaseModel {
     this.layerModels().forEach((m) => m.dispose());
     this.opt?.dispose();
     this.opt = undefined;
+    this.optSig = undefined;
     this.epoch = 0;
     this.rng = new Rng(this.config.seed ?? 42);
     this.resetState();
