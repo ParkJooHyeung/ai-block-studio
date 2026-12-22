@@ -1,7 +1,7 @@
 {
  "version": "0.1",
  "level": "high",
- "count": 167,
+ "count": 201,
  "note": "문제 은행. build = 빈 작업대(또는 부품 일부)에서 조립해 goals를 모두 통과하면 정답(도전 카드와 같은 채점). choice·number는 바로 채점. startBlocks: 난이도 1 = 부품 모두, 2 = 데이터 블록만, 3 = ▶만.",
  "problems": [
   {
@@ -665,7 +665,7 @@
    "kind": "build",
    "difficulty": 1,
    "title": "얕은 트리",
-   "text": "깊이 2인 결정트리로 테스트 정확도 85%를 넘겨 보자.",
+   "text": "깊이 2인 결정트리로 테스트 정확도 80%를 넘겨 보자.",
    "toolbox": [
     "data_sample",
     "data_features",
@@ -721,7 +721,7 @@
     {
      "metric": "testAccuracy",
      "op": ">=",
-     "value": 0.85
+     "value": 0.8
     }
    ],
    "hint": "질문 두 번이면 충분할까?",
@@ -762,7 +762,7 @@
      "type": "eval_accuracy"
     }
    ],
-   "basis": "깊이 2: 테스트 평균 0.913, 최소 0.833",
+   "basis": "깊이 2: 테스트 평균 0.913, 최소 0.833 / 화면 고정 시드 0.833",
    "constraints": {
     "requireBlocks": [
      "model_tree"
@@ -814,7 +814,7 @@
    "kind": "build",
    "difficulty": 2,
    "title": "정규화 없이 이기기",
-   "text": "특징 크기 맞추기 블록 없이, 정규화 안 한 KNN(약 81%)보다 높은 85% 이상을 만들어 보자.",
+   "text": "특징 크기 맞추기 블록 없이, 정규화 안 한 KNN(약 81%)보다 높은 82% 이상을 만들어 보자.",
    "toolbox": [
     "data_sample",
     "data_features",
@@ -844,7 +844,7 @@
     {
      "metric": "testAccuracy",
      "op": ">=",
-     "value": 0.85
+     "value": 0.82
     }
    ],
    "hint": "결정트리는 특징마다 따로 질문하므로 단위가 달라도 괜찮다.",
@@ -885,7 +885,7 @@
      "type": "eval_accuracy"
     }
    ],
-   "basis": "트리 깊이 3: 평균 0.908 / KNN 정규화 없음 0.81",
+   "basis": "트리 깊이 3: 평균 0.908, 화면 고정 시드 0.833 / KNN 정규화 없음 0.81",
    "constraints": {
     "forbidBlocks": [
      "data_normalize",
@@ -4381,7 +4381,7 @@
    "kind": "build",
    "difficulty": 3,
    "title": "일찍 멈추기",
-   "text": "L2 없이, 반복 횟수만 줄여서 검증 손실 상승을 0.1 이하로 만들어 보자.",
+   "text": "L2 없이, 반복 횟수만 줄여서 검증 손실 상승을 0.15 이하로 만들어 보자(L2 없이 오래 학습하면 약 1.2).",
    "toolbox": [
     "data_generate",
     "data_split",
@@ -4408,7 +4408,7 @@
     {
      "metric": "valLossRise",
      "op": "<=",
-     "value": 0.1
+     "value": 0.15
     }
    ],
    "hint": "검증 손실이 가장 낮았던 걸음 근처에서 멈추자.",
@@ -4495,7 +4495,7 @@
      "type": "vis_loss_curve"
     }
    ],
-   "basis": "15~20걸음으로 줄이면 상승 거의 0 (조기 종료)",
+   "basis": "화면 고정 시드 20걸음: 상승 0.119 / 오래 학습하면 약 1.2",
    "constraints": {
     "forbidBlocks": [
      "model_l2"
@@ -5086,7 +5086,7 @@
    "kind": "build",
    "difficulty": 2,
    "title": "합성곱 없이 증강으로",
-   "text": "합성곱 층 없이, 훈련 사진도 무작위로 옮기는 데이터 증강만으로 옮긴 시험 정확도 90%를 넘겨 보자.",
+   "text": "합성곱 층 없이, 훈련 사진도 무작위로 옮기는 데이터 증강만으로 옮긴 시험 정확도 85%를 넘겨 보자.",
    "toolbox": [
     "data_sample",
     "data_split",
@@ -5121,7 +5121,7 @@
     {
      "metric": "shiftedAccuracy",
      "op": ">=",
-     "value": 0.9
+     "value": 0.85
     }
    ],
    "hint": "밀기 블록의 대상을 '전체'로.",
@@ -5173,7 +5173,7 @@
      "type": "eval_accuracy"
     }
    ],
-   "basis": "MLP + 훈련도 ±3px 옮기기: 옮긴 시험 0.972 / 증강 없음 0.384",
+   "basis": "MLP + 훈련도 ±3px 옮기기: 화면 고정 시드 옮긴 시험 0.882 / 증강 없음 약 0.38",
    "constraints": {
     "forbidBlocks": [
      "layer_conv"
@@ -5296,13 +5296,6 @@
      }
     },
     {
-     "type": "data_shift",
-     "fields": {
-      "PX": 3,
-      "ON": "test"
-     }
-    },
-    {
      "type": "model_nn",
      "inputs": {
       "LAYERS": [
@@ -5366,7 +5359,7 @@
      "type": "vis_mistakes"
     }
    ],
-   "basis": "모범 답안 그대로: 테스트 1.0",
+   "basis": "LeNet 5에폭, 시험 사진 안 옮김: 1.0 (활동 모범 답안은 시험 사진을 옮겨 일부러 52%)",
    "constraints": {
     "requireBlocks": [
      "vis_filters",
@@ -5389,13 +5382,6 @@
      "fields": {
       "RATIO": 80,
       "AS": "test"
-     }
-    },
-    {
-     "type": "data_shift",
-     "fields": {
-      "PX": 3,
-      "ON": "test"
      }
     },
     {
@@ -5872,8 +5858,8 @@
    "tier": "advanced",
    "kind": "build",
    "difficulty": 3,
-   "title": "30층도 거뜬히",
-   "text": "지름길을 켠 잔차 블록을 30번 쌓아 나선 정확도 95%를 넘겨 보자.",
+   "title": "20층도 거뜬히",
+   "text": "지름길을 켠 잔차 블록을 20번 쌓아 나선 정확도 95%를 넘겨 보자.",
    "toolbox": [
     "data_generate",
     "model_nn",
@@ -5931,7 +5917,7 @@
        {
         "type": "layer_repeat",
         "fields": {
-         "TIMES": 30
+         "TIMES": 20
         },
         "inputs": {
          "DO": [
@@ -5968,7 +5954,7 @@
      "type": "eval_accuracy"
     }
    ],
-   "basis": "엔진 실측 20층 지름길 켬 1.0 (30층은 20층과 같은 원리로 예상, Q2에서 확인)",
+   "basis": "엔진 실측 20층 지름길 켬 1.0 (엔진 은닉층 한도 24개라 20번까지)",
    "constraints": {
     "requireBlocks": [
      "layer_residual"
@@ -7045,8 +7031,8 @@
    "tier": "advanced",
    "kind": "build",
    "difficulty": 1,
-   "title": "RNN도 20글자는 기억한다",
-   "text": "RNN(은닉 16)으로 첫 글자 기억 과제 길이 20을 5에폭 이하로 95% 넘게 풀어 보자.",
+   "title": "20글자 기억하기",
+   "text": "첫 글자 기억 과제 길이 20을 15에폭 이하로 95% 넘게 풀어 보자.",
    "toolbox": [
     "data_seq_task",
     "data_split",
@@ -7080,14 +7066,14 @@
     {
      "type": "model_seq",
      "fields": {
-      "CELL": "rnn",
+      "CELL": "lstm",
       "HIDDEN": 16
      }
     },
     {
      "type": "train_epochs",
      "fields": {
-      "EPOCHS": 5
+      "EPOCHS": 15
      }
     },
     {
@@ -7106,10 +7092,10 @@
     {
      "metric": "steps",
      "op": "<=",
-     "value": 5
+     "value": 15
     }
    ],
-   "hint": "길이만 20으로.",
+   "hint": "RNN으로 안 되면 칸을 바꿔 보자.",
    "solution": [
     {
      "type": "flow_start"
@@ -7131,14 +7117,14 @@
     {
      "type": "model_seq",
      "fields": {
-      "CELL": "rnn",
+      "CELL": "lstm",
       "HIDDEN": 16
      }
     },
     {
      "type": "train_epochs",
      "fields": {
-      "EPOCHS": 5
+      "EPOCHS": 15
      }
     },
     {
@@ -7148,7 +7134,7 @@
      "type": "eval_by_length"
     }
    ],
-   "basis": "엔진 실측 길이 20 RNN: 2에폭 0.99",
+   "basis": "화면 고정 시드 RNN 5에폭 0.567 → LSTM 사용 (엔진 실측 길이 50 LSTM 13에폭 1.0)",
    "constraints": {
     "requireBlocks": [
      "data_seq_task"
@@ -7175,14 +7161,14 @@
     {
      "type": "model_seq",
      "fields": {
-      "CELL": "rnn",
+      "CELL": "lstm",
       "HIDDEN": 16
      }
     },
     {
      "type": "train_epochs",
      "fields": {
-      "EPOCHS": 5
+      "EPOCHS": 15
      }
     },
     {
@@ -11017,6 +11003,1284 @@
    ],
    "answer": 1,
    "explain": ""
+  },
+  {
+   "id": "P168",
+   "activity": "T6",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "R-CNN 조립",
+   "text": "후보 뽑기 → 영역마다 분류 → 겹친 상자 정리 → 탐지 채점 순서로 R-CNN식 탐지기를 조립하자. 블록 9개 이하.",
+   "toolbox": [
+    "data_sample",
+    "model_pretrained",
+    "detect_propose",
+    "detect_classify",
+    "detect_slide",
+    "detect_conf",
+    "detect_nms",
+    "vis_boxes",
+    "eval_iou",
+    "eval_detect"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "shapes"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 9
+    }
+   ],
+   "hint": "후보만으로는 배경이 섞인다.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "shapes"
+     }
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "shape_classifier"
+     }
+    },
+    {
+     "type": "detect_propose",
+     "fields": {
+      "MAX": 30
+     }
+    },
+    {
+     "type": "detect_classify"
+    },
+    {
+     "type": "detect_nms",
+     "fields": {
+      "IOU": 0.3
+     }
+    },
+    {
+     "type": "vis_boxes"
+    },
+    {
+     "type": "eval_iou"
+    },
+    {
+     "type": "eval_detect"
+    }
+   ],
+   "basis": "모범 9블록. 재현율 목표는 엔진 실측 후 추가",
+   "constraints": {
+    "requireBlocks": [
+     "detect_propose",
+     "detect_classify",
+     "detect_nms"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "shapes"
+     }
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "shape_classifier"
+     }
+    },
+    {
+     "type": "detect_propose",
+     "fields": {
+      "MAX": 30
+     }
+    },
+    {
+     "type": "detect_classify"
+    },
+    {
+     "type": "detect_nms",
+     "fields": {
+      "IOU": 0.3
+     }
+    },
+    {
+     "type": "vis_boxes"
+    },
+    {
+     "type": "eval_iou"
+    },
+    {
+     "type": "eval_detect"
+    }
+   ]
+  },
+  {
+   "id": "P169",
+   "activity": "T21",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "패치 32개",
+   "text": "16×16, 8프레임 영상을 시공간 패치가 정확히 32개가 되게 자르자.",
+   "toolbox": [
+    "data_video",
+    "vis_spacetime",
+    "diff_noise",
+    "model_video_denoiser",
+    "train_epochs",
+    "diff_sample",
+    "vis_video"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_video",
+     "fields": {
+      "N": 300,
+      "FRAMES": 8
+     }
+    },
+    {
+     "type": "vis_spacetime",
+     "fields": {
+      "PATCH": 4,
+      "TPATCH": 4
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "patchCount",
+     "op": "<=",
+     "value": 32
+    },
+    {
+     "metric": "patchCount",
+     "op": ">=",
+     "value": 32
+    }
+   ],
+   "hint": "(16÷p)² × (8÷t) = 32",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_video",
+     "fields": {
+      "N": 300,
+      "FRAMES": 8
+     }
+    },
+    {
+     "type": "vis_spacetime",
+     "fields": {
+      "PATCH": 4,
+      "TPATCH": 4
+     }
+    }
+   ],
+   "basis": "4 × 4 × 2 = 32 (패치 8·두께 1도 32)",
+   "constraints": {
+    "requireBlocks": [
+     "vis_spacetime"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_video",
+     "fields": {
+      "N": 300,
+      "FRAMES": 8
+     }
+    },
+    {
+     "type": "vis_spacetime",
+     "fields": {
+      "PATCH": 4,
+      "TPATCH": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "P170",
+   "activity": "T21",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "패치 128개",
+   "text": "같은 영상을 시공간 패치 128개로 자르자.",
+   "toolbox": [
+    "data_video",
+    "vis_spacetime",
+    "diff_noise",
+    "model_video_denoiser",
+    "train_epochs",
+    "diff_sample",
+    "vis_video"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_video",
+     "fields": {
+      "N": 300,
+      "FRAMES": 8
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "patchCount",
+     "op": "<=",
+     "value": 128
+    },
+    {
+     "metric": "patchCount",
+     "op": ">=",
+     "value": 128
+    }
+   ],
+   "hint": "두께를 줄이면 시간 방향 패치가 는다.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_video",
+     "fields": {
+      "N": 300,
+      "FRAMES": 8
+     }
+    },
+    {
+     "type": "vis_spacetime",
+     "fields": {
+      "PATCH": 4,
+      "TPATCH": 1
+     }
+    }
+   ],
+   "basis": "4 × 4 × 8 = 128 (패치 2·두께 4: 8 × 8 × 2 = 128도 됨)",
+   "constraints": {
+    "requireBlocks": [
+     "vis_spacetime"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_video",
+     "fields": {
+      "N": 300,
+      "FRAMES": 8
+     }
+    },
+    {
+     "type": "vis_spacetime",
+     "fields": {
+      "PATCH": 4,
+      "TPATCH": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P171",
+   "activity": "T28",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "근거 찾기 조립",
+   "text": "빈 작업대에서 문단 사전 만들기 → 질문 검색 → 정확도 평가를 조립해 상위 3 정확도 0.95 이상을 만들자.",
+   "toolbox": [
+    "rag_index",
+    "rag_search",
+    "rag_eval",
+    "vis_say"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "hitAtK",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "hint": "평가 블록의 k를 확인하자.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "rag_index",
+     "fields": {
+      "SOURCE": "glossary",
+      "EMB": "tfidf"
+     }
+    },
+    {
+     "type": "rag_search",
+     "fields": {
+      "QUESTION": "학습할 때 뉴런 일부를 무작위로 끄는 이유가 뭐야?",
+      "K": 3
+     }
+    },
+    {
+     "type": "rag_eval",
+     "fields": {
+      "K": 3
+     }
+    }
+   ],
+   "basis": "직접 계산(용어집 201개, 글자 2-그램 TF-IDF): 상위 1·3·5 모두 0.95",
+   "constraints": {
+    "requireBlocks": [
+     "rag_index",
+     "rag_eval"
+    ]
+   }
+  },
+  {
+   "id": "P172",
+   "activity": "T28",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "한 개만 보고",
+   "text": "상위 1개만으로 정확도 0.9 이상을 만들어 보자.",
+   "toolbox": [
+    "rag_index",
+    "rag_search",
+    "rag_eval",
+    "vis_say"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "rag_index",
+     "fields": {
+      "SOURCE": "glossary",
+      "EMB": "tfidf"
+     }
+    },
+    {
+     "type": "rag_eval",
+     "fields": {
+      "K": 1
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "hitAtK",
+     "op": ">=",
+     "value": 0.9
+    },
+    {
+     "metric": "topK",
+     "op": "<=",
+     "value": 1
+    }
+   ],
+   "hint": "k = 1.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "rag_index",
+     "fields": {
+      "SOURCE": "glossary",
+      "EMB": "tfidf"
+     }
+    },
+    {
+     "type": "rag_eval",
+     "fields": {
+      "K": 1
+     }
+    }
+   ],
+   "basis": "직접 계산: 상위 1 → 0.95",
+   "constraints": {
+    "requireBlocks": [
+     "rag_eval"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "rag_index",
+     "fields": {
+      "SOURCE": "glossary",
+      "EMB": "tfidf"
+     }
+    },
+    {
+     "type": "rag_eval",
+     "fields": {
+      "K": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P173",
+   "activity": "T31",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "LLM 시연 조립",
+   "text": "SmolLM2 불러오기 → 다음 토큰 확률 → 이어 쓰기를 3블록으로 조립하자.",
+   "toolbox": [
+    "model_pretrained",
+    "gen_llm",
+    "vis_next_token"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "smollm2_135m"
+     }
+    },
+    {
+     "type": "vis_next_token",
+     "fields": {
+      "PROMPT": "The capital of France is"
+     }
+    },
+    {
+     "type": "gen_llm",
+     "fields": {
+      "PROMPT": "Once upon a time",
+      "N": 30,
+      "TEMP": 0.7,
+      "TOPK": 40
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 3
+    }
+   ],
+   "hint": "불러오기가 맨 위.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "smollm2_135m"
+     }
+    },
+    {
+     "type": "vis_next_token",
+     "fields": {
+      "PROMPT": "The capital of France is"
+     }
+    },
+    {
+     "type": "gen_llm",
+     "fields": {
+      "PROMPT": "Once upon a time",
+      "N": 30,
+      "TEMP": 0.7,
+      "TOPK": 40
+     }
+    }
+   ],
+   "basis": "블록 구성만 채점 (교사 시연)",
+   "constraints": {
+    "requireBlocks": [
+     "model_pretrained",
+     "gen_llm",
+     "vis_next_token"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "smollm2_135m"
+     }
+    },
+    {
+     "type": "vis_next_token",
+     "fields": {
+      "PROMPT": "The capital of France is"
+     }
+    },
+    {
+     "type": "gen_llm",
+     "fields": {
+      "PROMPT": "Once upon a time",
+      "N": 30,
+      "TEMP": 0.7,
+      "TOPK": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "P174",
+   "activity": "T33",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "DETR 조립",
+   "text": "쿼리 8개 DETR을 조립해 학습하고 쿼리별 상자와 탐지 성적을 보이자. NMS는 쓰지 않는다.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "model_detr",
+    "model_yolo",
+    "train_epochs",
+    "vis_loss_curve",
+    "detect_run",
+    "detect_conf",
+    "detect_nms",
+    "vis_queries",
+    "vis_boxes",
+    "eval_detect"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 8
+    }
+   ],
+   "hint": "신뢰도로 '없음'에 가까운 상자를 거르자.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "shapes"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_detr",
+     "fields": {
+      "QUERIES": 8
+     }
+    },
+    {
+     "type": "train_epochs",
+     "fields": {
+      "EPOCHS": 30
+     }
+    },
+    {
+     "type": "detect_run"
+    },
+    {
+     "type": "detect_conf",
+     "fields": {
+      "CONF": 0.5
+     }
+    },
+    {
+     "type": "vis_queries"
+    },
+    {
+     "type": "eval_detect"
+    }
+   ],
+   "basis": "모범 8블록. 정밀도·재현율 목표는 엔진 실측 후 추가",
+   "constraints": {
+    "requireBlocks": [
+     "model_detr",
+     "vis_queries"
+    ],
+    "forbidBlocks": [
+     "detect_nms"
+    ]
+   }
+  },
+  {
+   "id": "P175",
+   "activity": "T34",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "상자로 분할",
+   "text": "사전학습 분할 모델로 도형 장면을 상자 프롬프트로 분할하자. 블록 4개 이하.",
+   "toolbox": [
+    "model_pretrained",
+    "data_sample",
+    "data_webcam",
+    "seg_prompt",
+    "vis_segment"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "sam_lite"
+     }
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "shapes"
+     }
+    },
+    {
+     "type": "seg_prompt",
+     "fields": {
+      "KIND": "box"
+     }
+    },
+    {
+     "type": "vis_segment"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 4
+    }
+   ],
+   "hint": "프롬프트 종류를 '상자'로.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "sam_lite"
+     }
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "shapes"
+     }
+    },
+    {
+     "type": "seg_prompt",
+     "fields": {
+      "KIND": "box"
+     }
+    },
+    {
+     "type": "vis_segment"
+    }
+   ],
+   "basis": "블록 구성만 채점",
+   "constraints": {
+    "requireBlocks": [
+     "seg_prompt",
+     "vis_segment"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "model_pretrained",
+     "fields": {
+      "NAME": "sam_lite"
+     }
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "shapes"
+     }
+    },
+    {
+     "type": "seg_prompt",
+     "fields": {
+      "KIND": "box"
+     }
+    },
+    {
+     "type": "vis_segment"
+    }
+   ]
+  },
+  {
+   "id": "P176",
+   "activity": "T36",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "소리 분류 조립",
+   "text": "낱말 3개를 녹음하고 멜 스펙트로그램 위에 합성곱 분류기를 조립하자. 훈련 정확도 90% 이상.",
+   "toolbox": [
+    "data_mic",
+    "vis_mel",
+    "model_nn",
+    "layer_conv",
+    "layer_pool",
+    "layer_flatten",
+    "model_layer",
+    "train_epochs",
+    "eval_accuracy",
+    "vis_live",
+    "model_pretrained",
+    "asr_transcribe"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "hint": "층 블록은 '신경망 만들기' 안쪽.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_mic",
+     "fields": {
+      "CLASS": "예"
+     }
+    },
+    {
+     "type": "data_mic",
+     "fields": {
+      "CLASS": "아니요"
+     }
+    },
+    {
+     "type": "data_mic",
+     "fields": {
+      "CLASS": "다음"
+     }
+    },
+    {
+     "type": "vis_mel"
+    },
+    {
+     "type": "model_nn",
+     "inputs": {
+      "LAYERS": [
+       {
+        "type": "layer_conv",
+        "fields": {
+         "FILTERS": 8,
+         "SIZE": 3,
+         "ACT": "relu"
+        }
+       },
+       {
+        "type": "layer_pool",
+        "fields": {
+         "SIZE": 2
+        }
+       },
+       {
+        "type": "layer_flatten"
+       },
+       {
+        "type": "model_layer",
+        "fields": {
+         "UNITS": 32,
+         "ACT": "relu"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "train_epochs",
+     "fields": {
+      "EPOCHS": 20
+     }
+    },
+    {
+     "type": "eval_accuracy"
+    },
+    {
+     "type": "vis_live"
+    }
+   ],
+   "basis": "자동 채점은 엔진 합성 소리로 대신 (실제 녹음은 화면에서)",
+   "constraints": {
+    "requireBlocks": [
+     "data_mic",
+     "vis_mel",
+     "layer_conv"
+    ]
+   }
+  },
+  {
+   "id": "P177",
+   "activity": "T6",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "후보 분류 시간",
+   "text": "후보 영역 2,000개를 하나에 0.05초씩 분류하면 사진 한 장에 몇 초인가?",
+   "answer": 100,
+   "tolerance": 0,
+   "explain": "2,000 × 0.05 = 100초.",
+   "unitLabel": "초"
+  },
+  {
+   "id": "P178",
+   "activity": "T6",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "1단계와 2단계",
+   "text": "R-CNN(2단계)과 YOLO(1단계)를 비교한 것으로 옳은 것은?",
+   "choices": [
+    "R-CNN이 항상 빠르다",
+    "R-CNN은 후보마다 분류해 느리고, YOLO는 한 번에 예측해 빠르다",
+    "둘은 같다",
+    "YOLO는 상자를 못 그린다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P179",
+   "activity": "T8",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "픽셀 정확도의 함정",
+   "text": "64×64 그림에 물체가 200픽셀이고 모델이 전부 배경으로 예측했다. 픽셀 정확도는 몇 %인가? (소수 첫째 자리)",
+   "answer": 95.1,
+   "tolerance": 0.1,
+   "explain": "3,896 ÷ 4,096 ≈ 95.1%. 물체 IoU는 0이다.",
+   "unitLabel": "%"
+  },
+  {
+   "id": "P180",
+   "activity": "T8",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "분할 IoU",
+   "text": "예측 영역 120픽셀, 정답 영역 100픽셀, 겹친 영역 80픽셀이면 IoU는? (소수 둘째 자리)",
+   "answer": 0.57,
+   "tolerance": 0.01,
+   "explain": "80 ÷ (120 + 100 − 80) = 80 ÷ 140 ≈ 0.57."
+  },
+  {
+   "id": "P181",
+   "activity": "T8",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "건너 잇기의 역할",
+   "text": "U-Net의 건너 잇기를 끄면 가장 먼저 나빠지는 것은?",
+   "choices": [
+    "색",
+    "물체 윤곽의 정확도",
+    "학습 속도만",
+    "클래스 수"
+   ],
+   "answer": 1,
+   "explain": "세밀한 위치 정보가 키우기 단계에 전달되지 않는다."
+  },
+  {
+   "id": "P182",
+   "activity": "T15",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "유사도 표",
+   "text": "CLIP 학습 묶음에 그림 32장, 문장 32개가 있다. 짝이 아닌 칸은 몇 개인가?",
+   "answer": 992,
+   "tolerance": 0,
+   "explain": "1,024 − 32 = 992칸.",
+   "unitLabel": "칸"
+  },
+  {
+   "id": "P183",
+   "activity": "T15",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "제로샷",
+   "text": "CLIP으로 '사과', '바나나', '포도' 사진을 분류하려면?",
+   "choices": [
+    "세 과일 사진으로 다시 학습한다",
+    "'사과 사진' 등 세 문장의 벡터와 사진 벡터를 비교해 가장 가까운 것을 고른다",
+    "분류할 수 없다",
+    "사진 크기를 비교한다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P184",
+   "activity": "T20",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "직선 위의 점",
+   "text": "x₀ = −2, x₁ = 6일 때 t = 0.75의 점 xₜ = (1 − t)x₀ + t·x₁는?",
+   "answer": 4.0,
+   "tolerance": 0.001,
+   "explain": "−0.5 + 4.5 = 4."
+  },
+  {
+   "id": "P185",
+   "activity": "T20",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "속도",
+   "text": "x₀ = −2, x₁ = 6일 때 흐름 매칭이 맞혀야 할 속도 x₁ − x₀는?",
+   "answer": 8,
+   "tolerance": 0,
+   "explain": "6 − (−2) = 8."
+  },
+  {
+   "id": "P186",
+   "activity": "T20",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "적은 걸음",
+   "text": "흐름 매칭이 디퓨전보다 적은 걸음으로 생성할 수 있는 주된 이유는?",
+   "choices": [
+    "모델이 커서",
+    "곧은 경로를 배워 한 걸음에 멀리 가도 덜 벗어나기 때문",
+    "노이즈가 없어서",
+    "데이터가 적어서"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P187",
+   "activity": "T21",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "시공간 패치 수",
+   "text": "64×64, 16프레임 영상을 패치 8, 두께 4로 자르면 패치는 몇 개인가?",
+   "answer": 256,
+   "tolerance": 0,
+   "explain": "8 × 8 × 4 = 256개.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P188",
+   "activity": "T21",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "따로 만들면",
+   "text": "영상 프레임을 하나씩 따로 생성하면 생기는 문제는?",
+   "choices": [
+    "색이 사라진다",
+    "프레임끼리 이어지지 않아 물체가 깜빡이거나 튄다",
+    "더 부드럽다",
+    "없다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P189",
+   "activity": "T28",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "RAG의 순서",
+   "text": "RAG가 질문에 답하는 순서로 옳은 것은?",
+   "choices": [
+    "답 쓰기 → 검색",
+    "질문을 벡터로 → 가까운 문단 찾기 → 문단을 근거로 답 쓰기",
+    "모델 다시 학습 → 답",
+    "문단 지우기 → 답"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P190",
+   "activity": "T28",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "글자 겹침의 약점",
+   "text": "'가짜를 만드는 망과 가려내는 망이 경쟁하는 학습'이 '적대적 학습' 문단을 못 찾은 이유는?",
+   "choices": [
+    "질문이 길어서",
+    "'생성자'·'판별자' 문단과 겹치는 글자가 더 많아서. 글자 겹침은 뜻을 모른다",
+    "용어집에 없어서",
+    "k가 커서"
+   ],
+   "answer": 1,
+   "explain": "직접 계산 결과 상위 3: 생성자, 판별자, 디퓨전."
+  },
+  {
+   "id": "P191",
+   "activity": "T30",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "어텐션 점수 수",
+   "text": "길이 1,000인 순서에서 셀프 어텐션 점수(헤드 하나)는 몇 개인가?",
+   "answer": 1000000,
+   "tolerance": 0,
+   "explain": "1,000 × 1,000 = 100만 개.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P192",
+   "activity": "T30",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "길이 늘리기",
+   "text": "길이를 1,000에서 3,000으로 늘리면 어텐션 계산은 몇 배인가?",
+   "answer": 9,
+   "tolerance": 0,
+   "explain": "(3,000 ÷ 1,000)² = 9배. 상태공간 모델은 3배.",
+   "unitLabel": "배"
+  },
+  {
+   "id": "P193",
+   "activity": "T31",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 3,
+   "title": "상위 k",
+   "text": "다음 토큰 확률이 [0.5, 0.2, 0.1, 0.1, 0.05, 0.05]일 때 상위 2만 남겨 다시 맞추면 첫 토큰 확률은? (소수 셋째 자리)",
+   "answer": 0.714,
+   "tolerance": 0.001,
+   "explain": "0.5 ÷ (0.5 + 0.2) ≈ 0.714."
+  },
+  {
+   "id": "P194",
+   "activity": "T31",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "작은 모델의 한국어",
+   "text": "SmolLM2-135M이 한국어 문장을 어색하게 이어 쓰는 주된 이유는?",
+   "choices": [
+    "온도가 낮아서",
+    "학습 데이터가 주로 영어라서",
+    "토큰이 없어서",
+    "기기가 느려서"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P195",
+   "activity": "T33",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "DETR과 NMS",
+   "text": "DETR이 NMS 없이도 겹친 상자를 거의 내지 않는 이유는?",
+   "choices": [
+    "상자가 작아서",
+    "학습 때 일대일 짝 맞추기로 한 물체를 두 쿼리가 맡으면 벌을 받기 때문",
+    "신뢰도가 없어서",
+    "격자가 커서"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P196",
+   "activity": "T33",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "짝 없는 쿼리",
+   "text": "쿼리 8개 DETR에 도형 3개인 그림을 넣었다. '없음'을 맞혀야 하는 쿼리는 몇 개인가?",
+   "answer": 5,
+   "tolerance": 0,
+   "explain": "8 − 3 = 5개.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P197",
+   "activity": "T34",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "프롬프트 분할",
+   "text": "SAM 같은 프롬프트 분할 모델이 U-Net과 다른 점은?",
+   "choices": [
+    "분할을 못 한다",
+    "학습한 클래스가 아니어도 점·상자가 가리키는 물체를 분할한다",
+    "더 작다",
+    "그림이 필요 없다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P198",
+   "activity": "T35",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "연결 층",
+   "text": "VLM에서 이미지 인코더와 언어 모델 사이 연결 층이 필요한 이유는?",
+   "choices": [
+    "색을 바꾸려고",
+    "이미지 특징 벡터를 언어 모델이 읽는 토큰 공간으로 옮겨야 하기 때문",
+    "속도를 늦추려고",
+    "라이선스 때문"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P199",
+   "activity": "T35",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "이미지 토큰 수",
+   "text": "224×224 사진을 14×14 패치로 자르면 이미지 토큰은 몇 개인가?",
+   "answer": 256,
+   "tolerance": 0,
+   "explain": "16 × 16 = 256개.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P200",
+   "activity": "T36",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "소리 숫자 수",
+   "text": "1초에 16,000번 잰 소리 30초 분량은 숫자 몇 개인가?",
+   "answer": 480000,
+   "tolerance": 0,
+   "explain": "16,000 × 30 = 480,000개.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P201",
+   "activity": "T36",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 3,
+   "title": "멜 값",
+   "text": "주파수 700Hz의 멜 값 m = 2595 log₁₀(1 + f/700)은? (정수로 반올림)",
+   "answer": 781,
+   "tolerance": 0,
+   "explain": "2595 × log₁₀2 ≈ 2595 × 0.301 ≈ 781."
   }
  ]
 }
