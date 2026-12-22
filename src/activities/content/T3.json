@@ -1,0 +1,425 @@
+{
+  "id": "T3",
+  "level": "high",
+  "unit": 3,
+  "tier": "advanced",
+  "track": "history",
+  "branch": "vision",
+  "model": "ResNet",
+  "year": 2015,
+  "prerequisites": [
+    "H5",
+    "H6"
+  ],
+  "history": {
+    "before": "AlexNet(8층), VGG(19층) 이후 '층을 더 쌓으면 더 좋아진다'고 믿었지만, 일정 깊이를 넘자 훈련 정확도조차 오히려 떨어졌다. 과적합이 아니라 학습 자체가 안 되는 '성능 저하' 문제였다.",
+    "idea": "층의 출력에 입력을 그대로 더하는 지름길(잔차 연결): h → h + F(h). 층은 '전부'가 아니라 '고칠 부분'만 배우면 된다.",
+    "after": "ResNet은 152층으로 2015년 이미지 인식 대회에서 우승했고, 지름길 연결은 이후 거의 모든 깊은 신경망(트랜스포머 포함)의 기본 부품이 되었다.",
+    "people": "허카이밍(Kaiming He) 등, 마이크로소프트 연구소"
+  },
+  "title": "ResNet: 지름길로 깊은 망 학습하기",
+  "minutes": 50,
+  "summary": "나선 데이터로 4층과 20층 신경망을 비교해 '깊을수록 오히려 학습이 안 되는' 현상을 직접 만들고, 층별 기울기 크기로 원인을 확인한 뒤, 지름길 연결 하나로 20층 망이 다시 학습되는 것을 본다.",
+  "goals": [
+    "층을 많이 쌓으면 훈련 정확도까지 떨어질 수 있다는 것(성능 저하 문제)을 실험으로 보일 수 있다.",
+    "기울기가 앞쪽 층으로 갈수록 작아지는 기울기 소실을 층별 기울기 그래프로 설명할 수 있다.",
+    "잔차 연결 h + F(h)가 기울기의 지름길이 되는 이유를 설명할 수 있다.",
+    "ResNet이 이후 모델(트랜스포머 등)에 남긴 영향을 말할 수 있다."
+  ],
+  "concepts": [
+    "residual_connection",
+    "degradation_problem",
+    "vanishing_gradient",
+    "network_depth",
+    "backpropagation"
+  ],
+  "dataset": "generate:spiral",
+  "engine": {
+    "type": "mlp",
+    "config": {
+      "optimizer": "adam",
+      "learningRate": 0.01,
+      "batchSize": 32,
+      "residualActivation": "relu"
+    }
+  },
+  "explanation": {
+    "title": "깊이 쌓을수록 왜 막힐까",
+    "body": [
+      "역전파에서는 출력의 오차가 층을 하나씩 거꾸로 지나며 기울기가 된다. 층을 지날 때마다 그 층의 가중치와 활성화 함수의 기울기가 곱해진다. 1보다 작은 수를 20번 곱하면 0에 가까워지므로, 앞쪽 층에는 기울기가 거의 도착하지 않는다. 이것이 기울기 소실(vanishing gradient)이다.",
+      "기울기가 0에 가까우면 앞쪽 층은 처음 무작위 가중치에서 거의 바뀌지 않는다. 그래서 깊은 망이 얕은 망보다 훈련 데이터조차 못 맞히는 성능 저하(degradation)가 생긴다. 이론적으로는 깊은 망이 남는 층을 '그대로 통과'로만 만들어도 얕은 망만큼은 해야 하는데, 그 '그대로 통과'를 배우는 것조차 어렵다.",
+      "ResNet의 잔차 블록(residual block)은 층의 출력을 h_new = h + F(h)로 만든다. F(h)는 층이 새로 배운 '고칠 부분(잔차)'이다. F가 0이면 그대로 통과가 되므로, 쓸모없는 층은 쉽게 '없는 셈'이 된다.",
+      "역전파 때 덧셈은 기울기를 그대로 나눠 주므로, 지름길을 따라 기울기가 곱셈 없이 앞쪽 층까지 직접 전달된다. 20층이든 100층이든 앞쪽 층도 배울 수 있게 된다.",
+      "실제 ResNet은 합성곱 층 두 개를 묶은 잔차 블록을 쌓지만, 원리는 오늘의 작은 완전연결 잔차 블록과 같다.",
+      "식 읽기: 잔차 블록의 출력은 입력 h에 층이 계산한 F(h)를 더한 값이다. 기울기는 '1 + F의 기울기'가 되어, F의 기울기가 작아도 1이 남는다."
+    ],
+    "formula": "h_{l+1} = h_l + F(h_l), \\qquad \\frac{\\partial h_{l+1}}{\\partial h_l} = I + \\frac{\\partial F}{\\partial h_l}"
+  },
+  "toolbox": [
+    "data_generate",
+    "model_nn",
+    "model_layer",
+    "layer_residual",
+    "layer_repeat",
+    "train_config",
+    "train_epochs",
+    "train_step",
+    "eval_accuracy",
+    "vis_grad_norms",
+    "vis_loss_curve",
+    "vis_boundary",
+    "vis_network",
+    "vis_say",
+    "flow_repeat",
+    "flow_every"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_generate",
+      "fields": {
+        "KIND": "spiral",
+        "N": 300,
+        "NOISE": 0.05
+      }
+    },
+    {
+      "type": "model_nn",
+      "inputs": {
+        "LAYERS": [
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 16,
+              "ACT": "tanh"
+            }
+          },
+          {
+            "type": "layer_repeat",
+            "fields": {
+              "TIMES": 4
+            },
+            "inputs": {
+              "DO": [
+                {
+                  "type": "layer_residual",
+                  "fields": {
+                    "UNITS": 16,
+                    "SKIP": "off"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "train_config",
+      "fields": {
+        "LOSS": "crossentropy",
+        "LR": 0.01
+      }
+    },
+    {
+      "type": "vis_grad_norms"
+    },
+    {
+      "type": "train_epochs",
+      "fields": {
+        "EPOCHS": 200
+      }
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "vis_boundary"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_generate",
+      "fields": {
+        "KIND": "spiral",
+        "N": 300,
+        "NOISE": 0.05
+      }
+    },
+    {
+      "type": "model_nn",
+      "inputs": {
+        "LAYERS": [
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 16,
+              "ACT": "tanh"
+            }
+          },
+          {
+            "type": "layer_repeat",
+            "fields": {
+              "TIMES": 20
+            },
+            "inputs": {
+              "DO": [
+                {
+                  "type": "layer_residual",
+                  "fields": {
+                    "UNITS": 16,
+                    "SKIP": "on"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "train_config",
+      "fields": {
+        "LOSS": "crossentropy",
+        "LR": 0.01
+      }
+    },
+    {
+      "type": "vis_grad_norms"
+    },
+    {
+      "type": "train_epochs",
+      "fields": {
+        "EPOCHS": 200
+      }
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "vis_boundary"
+    },
+    {
+      "type": "vis_loss_curve"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "H6에서 층을 하나에서 둘로 늘리자 나선을 더 잘 풀었다. 그렇다면 20층으로 쌓으면 훨씬 더 잘할까?",
+      "minutes": 4,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "시작 블록(층 [4]번 쌓기, 지름길 끔)을 실행해 정확도와 결정 경계를 본다. 학습 전 '층별 기울기 크기' 그래프도 확인한다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "ran"
+      },
+      "answer": "4층 평범한 망은 200에폭이면 나선을 거의 100% 맞힌다. 층별 기울기는 앞쪽과 뒤쪽이 비슷한 크기다."
+    },
+    {
+      "kind": "task",
+      "text": "'[4]번 쌓기'를 '[20]번 쌓기'로 바꿔 다시 실행한다. 다른 것은 바꾸지 않는다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 2
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "20층은 4층보다 잘했나? 훈련 정확도는? 층별 기울기 그래프에서 첫 층과 마지막 층의 기울기 크기를 비교하자.",
+      "minutes": 6,
+      "widget": "chart",
+      "check": null,
+      "answer": "20층 평범한 망은 정확도가 60% 안팎에 머물고 결정 경계도 단순하다. 테스트가 아니라 훈련 데이터에서조차 그렇다. 첫 층의 기울기는 4층일 때보다 10분의 1 정도로 작아져 앞쪽 층이 거의 배우지 못한다. 층이 많다고 좋은 것이 아니라, 학습이 막힌다.",
+      "reflection": true
+    },
+    {
+      "kind": "task",
+      "text": "잔차 블록의 '지름길'을 '켜기'로 바꿔 20층으로 다시 실행한다.",
+      "minutes": 6,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "layer_residual"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "지름길을 켠 20층의 정확도와 층별 기울기는 어떻게 바뀌었나? 왜 그럴까?",
+      "minutes": 6,
+      "widget": "chart",
+      "check": null,
+      "answer": "지름길을 켜면 20층 망도 100% 가까이 맞힌다. 첫 층에도 큰 기울기가 도착한다. 덧셈 지름길을 따라 기울기가 곱셈 없이 앞쪽까지 전달되기 때문이다. (지름길이 있으면 오히려 기울기가 매우 커지기도 하는데, 실제 ResNet은 배치 정규화로 이를 조절한다.)",
+      "reflection": true
+    },
+    {
+      "kind": "task",
+      "text": "자유 실험: 층 안 활성화가 시그모이드라면 어떨까? 결과 패널의 '층 안 활성화' 선택을 시그모이드로 바꿔 4층·20층, 지름길 켬·끔 네 경우를 비교한다.",
+      "minutes": 6,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 4
+      },
+      "answer": "시그모이드는 기울기가 최대 0.25라서 기울기 소실이 더 심하다. 4층 평범한 망도 잘 못 배우고(약 65%), 20층 평범한 망은 찍기 수준(50%)이다. 지름길을 켜면 20층도 90% 가까이 회복한다."
+    },
+    {
+      "kind": "observe",
+      "text": "지름길 연결이 '층을 깊게 쌓아도 되는 이유'가 된다는 것을 오늘 본 그래프 두 개로 설명해 보자.",
+      "minutes": 3,
+      "widget": "chart",
+      "check": null,
+      "answer": "층별 기울기 그래프: 지름길이 없으면 앞쪽 층 기울기가 사라지고, 있으면 유지된다. 정확도: 지름길이 없으면 20층이 4층보다 못하고, 있으면 20층도 잘 배운다.",
+      "reflection": true
+    },
+    {
+      "kind": "quiz",
+      "id": "T3-q1",
+      "text": "기울기가 층마다 0.5배씩 줄어든다면, 20층 앞쪽에 도착하는 기울기는 마지막 층의 약 몇 배인가?",
+      "choices": [
+        "0.5배",
+        "0.1배",
+        "약 0.000001배",
+        "10배"
+      ],
+      "answer": 2,
+      "explain": "0.5²⁰ ≈ 0.00000095. 거의 0이 되어 앞쪽 층은 배우지 못한다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "T3-q2",
+      "text": "20층 평범한 망이 4층 망보다 '훈련' 정확도까지 낮았다. 이것은 무엇인가?",
+      "choices": [
+        "과적합",
+        "성능 저하(학습이 막힘)",
+        "데이터 부족",
+        "학습률이 0"
+      ],
+      "answer": 1,
+      "explain": "과적합이면 훈련 정확도는 높고 테스트만 낮다. 훈련 정확도까지 낮으니 학습 자체가 막힌 성능 저하 문제다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "T3-q3",
+      "text": "잔차 블록 h + F(h)에서 층이 아무것도 배우지 않아 F(h) = 0이면 출력은?",
+      "choices": [
+        "0",
+        "h (그대로 통과)",
+        "2h",
+        "F(h)"
+      ],
+      "answer": 1,
+      "explain": "F가 0이면 입력이 그대로 나간다. 그래서 필요 없는 층은 쉽게 '없는 셈'이 되고, 깊은 망이 얕은 망보다 나빠지지 않는다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "T3-q4",
+      "text": "잔차 연결이 오늘날 쓰이는 곳으로 알맞은 것은?",
+      "choices": [
+        "결정트리",
+        "트랜스포머를 포함한 대부분의 깊은 신경망",
+        "k-평균",
+        "퍼셉트론 하나"
+      ],
+      "answer": 1,
+      "explain": "트랜스포머의 층마다 '입력 + 어텐션 결과', '입력 + 피드포워드 결과'처럼 잔차 연결이 들어 있다.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "T3-c1",
+      "title": "깊고도 정확하게",
+      "text": "층 20개 이상을 쌓은 신경망으로 나선 정확도 95%를 넘겨 보자.",
+      "goals": [
+        {
+          "metric": "trainAccuracy",
+          "op": ">=",
+          "value": 0.95
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "layer_repeat",
+          "layer_residual"
+        ]
+      },
+      "hint": "지름길이 기울기를 앞쪽까지 전해 준다.",
+      "basis": "20층 잔차(ReLU) 50에폭 0.993, 200에폭 1.0 / 20층 평범한 망 0.637 (시뮬레이션). 반복 횟수 20 이상은 화면에서 확인"
+    },
+    {
+      "id": "T3-c2",
+      "title": "앞쪽까지 기울기 보내기",
+      "text": "20층 망에서 첫 층의 기울기 크기를 마지막 층의 10% 이상으로 만들어 보자.",
+      "goals": [
+        {
+          "metric": "firstGradNorm",
+          "op": ">=",
+          "value": 0.01
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "vis_grad_norms",
+          "layer_repeat"
+        ]
+      },
+      "hint": "지름길을 켜거나 활성화를 바꿔 보자.",
+      "basis": "학습 전 첫 층 기울기 노름: 20층 평범한 ReLU 0.0076, 20층 잔차 ReLU 242 (시뮬레이션). 엔진 계산 방식에 맞춰 기준값을 확인할 것"
+    }
+  ],
+  "ethics": "아주 깊은 신경망은 학습에 엄청난 전기와 계산을 쓴다. 정확도를 1% 올리려고 전기를 열 배 쓴다면 그만한 가치가 있을까? 누가 그 판단을 해야 할까?",
+  "showCode": true,
+  "ethicsTeacherNote": "대형 모델 학습의 에너지·탄소 비용, 계산 자원을 가진 소수 기업에 연구가 집중되는 문제를 다룬다. 작은 모델로 충분한 문제에는 작은 모델을 쓰는 것도 책임 있는 선택이다.",
+  "solutionExpect": {
+    "trainAccuracy": {
+      "min": 0.95
+    },
+    "plain20": {
+      "trainAccuracy": {
+        "max": 0.75
+      }
+    },
+    "reference": "qa/history-reference-values.json → T3_plain_vs_residual (Adam 0.01, 200에폭: 4층 평범 1.0, 20층 평범 0.637, 20층 잔차 1.0; 시그모이드 4층 평범 0.657, 20층 평범 0.5, 20층 잔차 0.893)"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "쌓기 블록을 신경망 밖에 둠",
+      "message": "'[ ]번 쌓기'는 '신경망 만들기' 안쪽에 넣고, 그 안에 잔차 블록을 넣어요."
+    },
+    {
+      "pattern": "20층 실패를 과적합이라고 생각함",
+      "message": "훈련 정확도까지 낮다면 과적합이 아니라 학습이 막힌 거예요. 층별 기울기 그래프를 보세요."
+    },
+    {
+      "pattern": "학습률을 크게 올려 해결하려 함",
+      "message": "앞쪽 층 기울기가 수백 배 작으면 학습률을 올려도 뒤쪽 층만 흔들려요. 기울기가 전달되는 길을 만들어야 해요."
+    }
+  ],
+  "glossary": [
+    "residual_connection",
+    "degradation_problem",
+    "vanishing_gradient",
+    "network_depth",
+    "backpropagation"
+  ]
+}
