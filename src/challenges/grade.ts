@@ -14,6 +14,7 @@ const isRate = (m: string) => /Accuracy$/.test(m);
 const fmt = (m: string, v: number) => (isRate(m) ? `${(v * 100).toFixed(1)}%` : m === 'diverged' ? (v ? '발산함' : '발산 안 함') : Number.isInteger(v) ? String(v) : v.toFixed(3));
 
 export function goalText(g: ChallengeGoal) {
+  if (g.metric === 'diverged') return g.value <= 0 ? '발산하지 않기' : '발산시켜 보기';
   const name = g.metric === 'stepsToLoss' ? `손실 ${g.threshold}까지 걸음 수` : METRIC_NAMES[g.metric] ?? g.metric;
   const op = { '<': '보다 작게', '<=': ' 이하', '>': '보다 크게', '>=': ' 이상' }[g.op];
   return `${name} ${fmt(g.metric, g.value)}${op}`;

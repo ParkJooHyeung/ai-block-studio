@@ -1,9 +1,11 @@
 /** 1순위 확장 활동의 결과 그림: 트리, 진리표, 군집, 시그모이드, 특징 범위 */
+import { useState } from 'react';
 import type { TreeNode } from '../engine/types';
 import type { ResultState } from '../runner/runner';
 import { CLASS_COLORS, Legend } from './charts';
 
-const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+const fmt = (v: number) => fmtRaw(Math.abs(v) < 5e-3 ? 0 : v);
+const fmtRaw = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
 
 // ---------- 결정트리 ----------
 export function TreeView({ t }: { t: NonNullable<ResultState['tree']> }) {
@@ -78,7 +80,9 @@ export function TruthView({ t }: { t: NonNullable<ResultState['truth']> }) {
 }
 
 // ---------- 군집 ----------
-export function ClusterView({ c }: { c: NonNullable<ResultState['clusters']> }) {
+export function ClusterView({ c, kInertia }: { c: NonNullable<ResultState['clusters']>; kInertia?: ResultState['kInertia'] }) {
+  const [truth, setTruth] = useState(false);
+  const hasLabels = c.data.task === 'classification' && !!c.data.classNames?.length;
   const W = 360, H = 300, P = 30;
   const xs = c.data.rows.map((r) => r.x[0]), ys = c.data.rows.map((r) => r.x[1]);
   const pad = (a: number, b: number) => { const m = (b - a) * 0.08 || 1; return [a - m, b + m]; };
@@ -92,7 +96,7 @@ export function ClusterView({ c }: { c: NonNullable<ResultState['clusters']> }) 
         <rect x={P} y={8} width={W - P - 8} height={H - P - 8} fill="none" stroke="#9aa3b2" />
         <text x={(W + P) / 2} y={H - 6} fontSize={11} textAnchor="middle" fill="#4a5363">{c.data.features[0]}</text>
         <text x={10} y={(H - P) / 2} fontSize={11} textAnchor="middle" fill="#4a5363" transform={`rotate(-90 10 ${(H - P) / 2})`}>{c.data.features[1]}</text>
-        {c.data.rows.map((r, i) => <circle key={i} cx={X(r.x[0])} cy={Y(r.x[1])} r={3.3} fill={c.assignments[i] === undefined ? '#9aa3b2' : CLASS_COLORS[c.assignments[i] % CLASS_COLORS.length]} fillOpacity={0.75} />)}
+        {c.data.rows.map((r, i) => <circle key={i} cx={X(r.x[0])} cy={Y(r.x[1])} r={3.3} fill={truth ? CLASS_COLORS[r.y % CLASS_COLORS.length] : c.assignments[i] === undefined ? '#9aa3b2' : CLASS_COLORS[c.assignments[i] % CLASS_COLORS.length]} fillOpacity={0.75} />)}
         {Array.from({ length: k }, (_, j) => {
           const pts = c.path.map((p) => p[j]).filter(Boolean);
           return <polyline key={j} points={pts.map((p) => `${X(p[0])},${Y(p[1])}`).join(' ')} fill="none" stroke="#1f2836" strokeWidth={1.4} strokeDasharray="3 2" />;
@@ -104,13 +108,30 @@ export function ClusterView({ c }: { c: NonNullable<ResultState['clusters']> }) 
           </g>
         ))}
       </svg>
-      <div className="legend"><span className="muted">✕ 중심점, 점선은 중심이 지나온 길. 점 색은 무리(정답이 아니에요).</span></div>
+      <div className="legend">
+        {hasLabels && <label className="small"><input type="checkbox" checked={truth} onChange={(e) => setTruth(e.target.checked)} /> 정답 색 보기</label>}
+        <span className="muted">✕ 중심점, 점선은 중심이 지나온 길. {truth ? `점 색 = 정답 (${c.data.classNames!.join(', ')})` : '점 색 = 무리 (정답이 아니에요)'}</span>
+      </div>
+      {!!kInertia?.length && (
+        <div className="bars kinertia">
+          <div className="small"><b>K별 관성(거리합)</b> <span className="muted">· K를 바꿔 실행할 때마다 쌓여요. 꺾이는 곳(팔꿈치)을 찾아보세요</span></div>
+          {kInertia.map((x) => {
+            const mx = Math.max(...kInertia.map((y) => y.inertia)) || 1;
+            return <div key={x.k} className="bar-row"><span className="bar-label">K={x.k}</span><span className="bar"><i style={{ width: `${(x.inertia / mx) * 100}%`, background: '#2f9e64' }} /></span><span className="bar-val">{fmt(x.inertia)}</span></div>;
+          })}
+        </div>
+      )}
     </figure>
   );
 }
 
 // ---------- 시그모이드 ----------
 export function SigmoidView({ s }: { s: NonNullable<ResultState['sigmoid']> }) {
+  const [th, setTh] = useState(0.5);
+  const zt = Math.log(th / (1 - th));
+  const cm = [[0, 0], [0, 0]];
+  s.points.forEach((p) => { cm[p.y][1 / (1 + Math.exp(-p.z)) >= th ? 1 : 0]++; });
+  const acc = (cm[0][0] + cm[1][1]) / (s.points.length || 1);
   const W = 360, H = 260, P = 32;
   const zs = s.points.map((p) => p.z);
   const lim = Math.max(4, ...zs.map(Math.abs)) * 1.05;
@@ -128,9 +149,22 @@ export function SigmoidView({ s }: { s: NonNullable<ResultState['sigmoid']> }) {
         <text x={P - 4} y={Y(0) + 4} fontSize={10} textAnchor="end" fill="#4a5363">0</text>
         <text x={(W + P) / 2} y={H - 8} fontSize={11} textAnchor="middle" fill="#4a5363">z = w·x + b (0보다 크면 1로 예측)</text>
         <path d={curve} fill="none" stroke="#8a52cf" strokeWidth={2.5} />
+        <line x1={P} x2={W - 8} y1={Y(th)} y2={Y(th)} stroke="#c0392b" strokeWidth={1.5} />
+        <line x1={X(Math.max(-lim, Math.min(lim, zt)))} x2={X(Math.max(-lim, Math.min(lim, zt)))} y1={8} y2={H - P} stroke="#c0392b" strokeWidth={1} strokeDasharray="2 2" />
         {s.points.map((p, i) => <circle key={i} cx={X(Math.max(-lim, Math.min(lim, p.z)))} cy={Y(p.y) + (p.y ? 6 : -6)} r={3.2} fill={CLASS_COLORS[p.y % CLASS_COLORS.length]} fillOpacity={0.7} />)}
       </svg>
       <div className="legend"><span className="muted">점: 데이터 (위 줄 = 정답 1, 아래 줄 = 정답 0). 가로 위치가 그 점의 z예요.</span></div>
+      <div className="threshold">
+        <label className="small"><b>판정 기준</b> 확률 {th.toFixed(2)} 이상이면 1
+          <input type="range" min={0.1} max={0.9} step={0.05} value={th} onChange={(e) => setTh(Number(e.target.value))} aria-label="판정 기준" />
+        </label>
+        <div className="th-presets">{[0.3, 0.5, 0.7].map((v) => <button key={v} className={`btn ghost ${Math.abs(th - v) < 1e-9 ? 'on' : ''}`} onClick={() => setTh(v)}>{v}</button>)}</div>
+        <table className="confusion">
+          <thead><tr><th>실제 \ 예측</th><th>0</th><th>1</th></tr></thead>
+          <tbody>{cm.map((row, i) => <tr key={i}><th>{i}</th>{row.map((v, j) => <td key={j} style={{ background: `rgba(${i === j ? '47,158,100' : '225,120,42'},${v / Math.max(1, ...cm.flat())})` }}>{v}</td>)}</tr>)}</tbody>
+        </table>
+        <span className="small">훈련 데이터 정확도 {(acc * 100).toFixed(1)}% · 놓친 1: {cm[1][0]}개 · 잘못 고른 1: {cm[0][1]}개</span>
+      </div>
     </figure>
   );
 }

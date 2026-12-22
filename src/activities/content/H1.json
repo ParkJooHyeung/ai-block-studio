@@ -2,6 +2,7 @@
   "id": "H1",
   "level": "high",
   "unit": 1,
+  "tier": "basic",
   "title": "블록 작업대와 데이터",
   "minutes": 50,
   "summary": "블록을 처음 조립해 보면서, 머신러닝이 다루는 데이터가 '특징'과 '정답'으로 이루어진 표라는 것을 익힌다.",
@@ -211,6 +212,54 @@
       "explain": "150 × 0.2 = 30개가 테스트 데이터, 나머지 120개가 훈련 데이터다.",
       "widget": null,
       "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H1-c1",
+      "title": "블록 4개로 데이터 지도 만들기",
+      "text": "▶ 아래 블록 4개만으로, 훈련 데이터와 테스트 데이터가 구분되어 보이는 과일 산점도를 그려 보자.",
+      "goals": [
+        {
+          "metric": "blocks",
+          "op": "<=",
+          "value": 4
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "data_sample",
+          "data_features",
+          "data_split",
+          "vis_scatter"
+        ]
+      },
+      "hint": "불러오기 → 특징 고르기 → 나누기 → 산점도.",
+      "basis": "모범 흐름이 정확히 4블록"
+    },
+    {
+      "id": "H1-c2",
+      "title": "내 데이터로 산점도",
+      "text": "직접 만든 CSV 파일(예: 반 친구들의 하루 수면 시간과 등교 시간을 이름 없이)을 불러와 특징 두 개로 산점도를 그려 보자.",
+      "goals": [
+        {
+          "metric": "blocks",
+          "op": "<=",
+          "value": 4
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "data_csv",
+          "data_features",
+          "vis_scatter"
+        ],
+        "forbidBlocks": [
+          "data_sample"
+        ]
+      },
+      "hint": "첫 줄은 열 이름, 이름이나 학번 같은 개인정보는 넣지 않는다.",
+      "basis": "자동 채점은 블록 구성만 확인"
     }
   ],
   "ethics": "학교에서 학생들의 키, 몸무게, 성적을 모아 표로 만든다면, 어떤 열은 넣지 말아야 하거나 이름을 지워야 할까? 그 이유는?",

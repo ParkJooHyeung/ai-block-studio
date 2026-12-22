@@ -227,7 +227,7 @@ export function Confusion({ c }: { c: NonNullable<ResultState['confusion']> }) {
     <figure>
       <figcaption>혼동행렬 (행: 실제, 열: 예측)</figcaption>
       <table className="confusion">
-        <thead><tr><th /> {c.classNames.map((n) => <th key={n}>{n}</th>)}</tr></thead>
+        <thead><tr><th />{c.classNames.map((n) => <th key={n}>{n}</th>)}</tr></thead>
         <tbody>{c.matrix.map((row, i) => (
           <tr key={i}><th>{c.classNames[i]}</th>{row.map((v, j) => <td key={j} style={{ background: `rgba(${i === j ? '47,158,100' : '225,120,42'},${v / max})` }}>{v}</td>)}</tr>
         ))}</tbody>

@@ -25,6 +25,7 @@ export const BUILTIN_ACTIVITIES: ActivityDef[] = [
   },
   {
     id: 'H2', level: 'high', unit: 1, title: '가까운 이웃과 결정 경계', minutes: 50,
+    challenges: [{ id: 'c1', title: '작고 정확하게', text: '▶ 아래 블록 6개 이하로 테스트 정확도 90%를 넘겨 보자.', goals: [{ metric: 'blocks', op: '<=', value: 6 }, { metric: 'testAccuracy', op: '>=', value: 0.9 }] }],
     summary: 'KNN으로 과일을 분류하고, K와 정규화가 결정 경계를 어떻게 바꾸는지 본다.',
     toolbox: ['data_sample', 'data_features', 'data_normalize', 'data_split', 'model_knn', 'train_fit', 'eval_accuracy', 'vis_scatter', 'vis_boundary', 'vis_say', 'flow_repeat'],
     startBlocks: [{ type: 'flow_start' }, { type: 'data_sample', fields: { NAME: 'fruit' } }, { type: 'data_split', fields: { RATIO: 80, AS: 'test' } }],
@@ -43,6 +44,7 @@ export const BUILTIN_ACTIVITIES: ActivityDef[] = [
   },
   {
     id: 'H4', level: 'high', unit: 2, title: '손실의 산 내려가기', minutes: 50,
+    challenges: [{ id: 'c1', title: '빠르게 골짜기로', text: '20걸음 안에 손실을 40 아래로 내려 보자. 학습률을 잘 골라야 해요. 너무 크면 발산해요.', goals: [{ metric: 'stepsToLoss', threshold: 40, op: '<=', value: 20 }, { metric: 'diverged', op: '<=', value: 0 }] }],
     summary: '직선 모델을 한 걸음씩 학습시키며 손실 등고선 위에서 경사하강법을 눈으로 본다.',
     toolbox: ['data_sample', 'model_linear', 'train_config', 'train_step', 'train_epochs', 'vis_scatter', 'vis_fit_line', 'vis_contour', 'vis_loss_curve', 'vis_say', 'flow_repeat', 'flow_every'],
     startBlocks: [{ type: 'flow_start' }, { type: 'data_sample', fields: { NAME: 'study' } }, { type: 'model_linear' }],
@@ -80,6 +82,7 @@ export const BUILTIN_ACTIVITIES: ActivityDef[] = [
   },
   {
     id: 'H7', level: 'high', unit: 3, title: '외우기 vs 이해하기', minutes: 50,
+    challenges: [{ id: 'c1', title: '다시 오르지 않게', text: '훈련 데이터 30개 그대로, 검증 손실이 가장 낮았던 때보다 0.05 넘게 다시 오르지 않게 만들어 보자.', goals: [{ metric: 'valLossRise', op: '<=', value: 0.05 }, { metric: 'valAccuracy', op: '>=', value: 0.75 }], constraints: { requireBlocks: ['data_take'] } }],
     summary: '데이터를 줄이고 신경망을 키워 과적합을 일부러 만든 뒤, L2 정규화로 줄여 본다.',
     toolbox: ['data_generate', 'data_split', 'data_take', 'model_nn', 'model_layer', 'model_l2', 'train_config', 'train_epochs', 'train_step', 'eval_accuracy', 'vis_boundary', 'vis_loss_curve', 'vis_say', 'flow_repeat', 'flow_every'],
     startBlocks: [

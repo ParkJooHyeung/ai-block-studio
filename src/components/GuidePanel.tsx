@@ -87,6 +87,7 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, grades
               <div key={c.id} className={`card-ch ${g?.passed || passedBefore ? 'pass' : ''}`}>
                 <div className="ch-head"><b>{c.title}</b>{(g?.passed || passedBefore) && <span className="badge">통과</span>}</div>
                 <p className="small">{c.text}</p>
+                {c.hint && <details className="small"><summary>힌트</summary>{c.hint}</details>}
                 <ul className="small goals">
                   {g ? g.results.map((r, k) => <li key={k} className={r.passed ? 'right-text' : 'wrong-text'}>{r.passed ? '✔' : '✘'} {r.message}</li>)
                     : c.goals.map((gl, k) => <li key={k} className="muted">○ {goalText(gl)}</li>)}

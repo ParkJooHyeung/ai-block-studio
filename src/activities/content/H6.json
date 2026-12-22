@@ -2,6 +2,7 @@
   "id": "H6",
   "level": "high",
   "unit": 3,
+  "tier": "basic",
   "title": "신경망 놀이터",
   "minutes": 50,
   "summary": "나선 모양 데이터를 분류하는 신경망을 층과 뉴런을 쌓아 직접 만들고, 층이 늘어날수록 결정 경계가 직선에서 복잡한 곡선으로 바뀌는 과정을 관찰한다.",
@@ -326,6 +327,58 @@
       "explain": "역전파는 연쇄법칙으로 출력층부터 입력 쪽으로 거슬러 가며 모든 가중치의 기울기를 효율적으로 계산한다. 그 기울기로 경사하강을 한다.",
       "widget": null,
       "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H6-c1",
+      "title": "나선 95% 정복",
+      "text": "나선 데이터에서 200걸음 안에 정확도 95%를 넘겨 보자.",
+      "goals": [
+        {
+          "metric": "trainAccuracy",
+          "op": ">=",
+          "value": 0.95
+        },
+        {
+          "metric": "steps",
+          "op": "<=",
+          "value": 200
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "model_nn",
+          "model_layer"
+        ]
+      },
+      "hint": "층마다 뉴런을 늘리거나 활성화를 바꿔 보자.",
+      "basis": "Adam lr 0.03 200에폭: [16,16] ReLU 1.0, [8,8] tanh 0.92~1.0, [8,8] ReLU 0.82~1.0"
+    },
+    {
+      "id": "H6-c2",
+      "title": "작은 신경망으로 동심원",
+      "text": "동심원 데이터를 층 하나로 100걸음 안에 98% 넘게 맞혀 보자.",
+      "goals": [
+        {
+          "metric": "trainAccuracy",
+          "op": ">=",
+          "value": 0.98
+        },
+        {
+          "metric": "steps",
+          "op": "<=",
+          "value": 100
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "model_nn",
+          "model_layer"
+        ]
+      },
+      "hint": "원 하나를 둘러싸려면 직선이 몇 개 필요할까?",
+      "basis": "[8] ReLU 50에폭 1.0, [4] ReLU 50에폭 0.96 / 200에폭 1.0"
     }
   ],
   "ethics": "신경망 그림을 보면 가중치 숫자는 다 보이지만 '왜 이 점을 주황이라고 했는지'를 한 문장으로 설명하기는 어렵다. 병원이나 법원에서 이런 모델이 판단한다면, 설명할 수 없다는 점이 왜 문제가 될까?",

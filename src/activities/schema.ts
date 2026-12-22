@@ -47,6 +47,7 @@ export interface ChallengeCard {
   title: string;
   text: string;
   goals: ChallengeGoal[];
+  hint?: string;
   constraints?: { requireBlocks?: string[]; forbidBlocks?: string[] };
 }
 

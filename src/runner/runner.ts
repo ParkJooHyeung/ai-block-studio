@@ -21,6 +21,8 @@ export interface ResultState {
   accuracy?: { value?: number; mse?: number; on: string; count: number };
   confusion?: { matrix: number[][]; classNames: string[] };
   kHistory: { k: number; accuracy: number; normalized: boolean }[];
+  /** k-평균: 실행마다 K별 관성(거리합) */
+  kInertia?: { k: number; inertia: number }[];
   live?: { model: ModelHandle; classNames: string[] };
   tree?: { root: TreeNode; features: string[]; classNames: string[] };
   truth?: { rows: { x: number[]; y: number; z: number; out: number }[]; weights: number[]; bias: number; features: string[] };
@@ -108,6 +110,8 @@ export class Runner {
     try {
       await this.runSteps(plan.steps, ctx);
       this.hooks.highlight(null);
+      const hist = ctx.history.slice();
+      this.hooks.panel((p) => ({ ...p, history: hist }));
       const metrics = await this.collectMetrics(ctx);
       this.hooks.status('done');
       return { ok: true as const, ctx, metrics };
@@ -503,7 +507,11 @@ export class Runner {
         const ins = await m.inspect();
         if (!ins.centroids?.length) this.fail(s, "먼저 '한 단계 군집'을 실행해야 중심점이 생겨요.");
         const st = ctx.lastFit;
-        this.hooks.panel((p) => ({ ...p, clusters: { data: tr, assignments: ins.assignments ?? [], centroids: ins.centroids!, path: ins.centroidPath ?? [ins.centroids!], inertia: st?.loss, step: st?.epoch ?? 0 }, focus: 'chart' }));
+        const kk = ins.centroids!.length;
+        this.hooks.panel((p) => ({
+          ...p, clusters: { data: tr, assignments: ins.assignments ?? [], centroids: ins.centroids!, path: ins.centroidPath ?? [ins.centroids!], inertia: st?.loss, step: st?.epoch ?? 0 }, focus: 'chart',
+          kInertia: st?.loss !== undefined ? [...(p.kInertia ?? []).filter((x) => x.k !== kk), { k: kk, inertia: st.loss }].sort((x, y) => x.k - y.k) : p.kInertia,
+        }));
         break;
       }
       case 'vis_sigmoid': {

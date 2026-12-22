@@ -55,7 +55,7 @@ function ChartTab({ r }: { r: ResultState }) {
       )}
       {r.stats && <StatsView list={r.stats} />}
       {r.truth && <TruthView t={r.truth} />}
-      {r.clusters && <ClusterView c={r.clusters} />}
+      {r.clusters && <ClusterView c={r.clusters} kInertia={r.kInertia} />}
       {r.contour && <Contour c={r.contour} />}
       {r.boundary && <Boundary s={r.boundary} />}
       {!r.boundary && r.scatter && <Scatter s={r.scatter} />}

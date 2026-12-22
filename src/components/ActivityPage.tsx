@@ -164,7 +164,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   }
   const lastMetrics = useRef<Record<string, number>>({});
   const pause = () => runner.current?.pause();
-  const reset = () => { runner.current?.stop(); clearMarks(); setResult((p) => ({ ...emptyResult(), dataset: p.dataset, kHistory: p.kHistory })); setStatus('idle'); };
+  const reset = () => { runner.current?.stop(); clearMarks(); setResult((p) => ({ ...emptyResult(), dataset: p.dataset, kHistory: p.kHistory, kInertia: p.kInertia })); setStatus('idle'); };
 
   // 자동 테스트(Q2)용 훅: window.__mlblocks.run() 은 실행이 끝나면 결과를 돌려준다
   const resultRef = useRef(result);

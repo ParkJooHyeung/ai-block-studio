@@ -89,7 +89,7 @@ export const BLOCKS: BlockSpec[] = [
   {
     type: 'data_generate', category: 'data', message: '예제 데이터 만들기 %1 점 %2 개 흩어짐 %3',
     args: [
-      { type: 'field_dropdown', name: 'KIND', options: [['나선', 'spiral'], ['동심원', 'circles'], ['반달', 'moons'], ['XOR', 'xor'], ['두 덩어리', 'blobs']] },
+      { type: 'field_dropdown', name: 'KIND', options: [['나선', 'spiral'], ['동심원', 'circles'], ['반달', 'moons'], ['XOR', 'xor'], ['두 덩어리', 'blobs'], ['AND 진리표', 'gate_and'], ['OR 진리표', 'gate_or'], ['NAND 진리표', 'gate_nand'], ['XOR 진리표', 'gate_xor']] },
       { type: 'field_number', name: 'N', value: 300, min: 20, max: 1000, precision: 1 },
       { type: 'field_number', name: 'NOISE', value: 0.1, min: 0, max: 1 },
     ],

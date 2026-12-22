@@ -52,6 +52,7 @@
     "train_fit",
     "eval_accuracy",
     "eval_tree",
+    "vis_stats",
     "vis_table",
     "vis_scatter",
     "vis_boundary",
@@ -165,7 +166,13 @@
         }
       },
       {
+        "type": "vis_stats"
+      },
+      {
         "type": "data_normalize"
+      },
+      {
+        "type": "vis_stats"
       },
       {
         "type": "data_split",
@@ -212,7 +219,7 @@
     },
     {
       "kind": "task",
-      "text": "'특징 고르기' 다음에 '특징 크기 맞추기 (정규화)'를 넣어 실행하고, 그 블록을 '0~1로 맞추기 (최소-최대)'로 바꿔 다시 실행한다. 두 경우의 정확도와 산점도 축 범위를 비교한다.",
+      "text": "'특징 고르기' 다음에 '특징 크기 맞추기 (정규화)'를 넣어 실행하고, 그 블록을 '0~1로 맞추기 (최소-최대)'로 바꿔 다시 실행한다. 정규화 블록 앞뒤에 '특징 범위 보기'를 하나씩 두면 바뀌기 전후의 범위가 두 줄로 비교된다. 두 경우의 정확도와 범위를 비교한다.",
       "minutes": 6,
       "widget": "chart",
       "check": {
@@ -343,6 +350,52 @@
       "explain": "좋은 특징을 만들면 단순한 모델로도 어려운 문제를 풀 수 있다. 딥러닝은 이런 특징을 층이 스스로 만들게 한 방법이라고 볼 수 있다(H6).",
       "widget": null,
       "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H13-c1",
+      "title": "질문 하나로 XOR",
+      "text": "XOR 데이터를 깊이 1 결정트리로 95% 넘게 맞혀 보자. 블록은 7개 이하.",
+      "goals": [
+        {
+          "metric": "testAccuracy",
+          "op": ">=",
+          "value": 0.95
+        },
+        {
+          "metric": "blocks",
+          "op": "<=",
+          "value": 7
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "data_product",
+          "model_tree"
+        ]
+      },
+      "hint": "x1과 x2의 부호가 같은지 다른지를 숫자 하나로 나타내 보자.",
+      "basis": "x1×x2 특징, 깊이 1: 평균 0.982"
+    },
+    {
+      "id": "H13-c2",
+      "title": "이상값을 이겨라",
+      "text": "이상값이 섞인 과일 데이터로 KNN 테스트 정확도 88%를 넘겨 보자.",
+      "goals": [
+        {
+          "metric": "testAccuracy",
+          "op": ">=",
+          "value": 0.88
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "model_knn"
+        ]
+      },
+      "hint": "어떤 정규화가 이상값에 덜 흔들릴까? 다른 특징을 써 보는 것도 방법이다.",
+      "basis": "fruit_outlier 무게·당도 K=5: 없음 0.805, 표준화 0.882, 최소-최대 0.865 (30회 평균). 당도·지름을 쓰면 무게 이상값을 피함(fruit 기준 0.92)"
     }
   ],
   "ethics": "데이터의 이상값을 '틀린 값'이라며 지우는 것은 언제 괜찮고 언제 위험할까? 예를 들어 병원 데이터에서 아주 드문 증상을 가진 환자의 기록을 이상값으로 지운다면?",

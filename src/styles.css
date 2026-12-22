@@ -170,3 +170,7 @@ svg.fit { max-width: 100%; height: auto; }
   .sm-cell::before { font-weight: 700; font-size: 12px; color: var(--muted); }
   .sm-cell.t-basic::before { content: '기초'; } .sm-cell.t-advanced::before { content: '심화'; } .sm-cell.t-challenge::before { content: '도전'; }
 }
+.threshold { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.threshold input[type=range] { width: 100%; }
+.th-presets { display: flex; gap: 6px; }
+.kinertia { margin-top: 8px; }

@@ -66,15 +66,6 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
-  /** tree */
-  tree?: TreeNode;
-  /** perceptron, logistic: z = weights·x + bias */
-  linearModel?: { weights: number[]; bias: number };
-  /** kmeans */
-  centroids?: number[][];
-  assignments?: number[];
-  /** kmeans: 반복마다의 중심 위치 [반복][군집][좌표] */
-  centroidPath?: number[][][];
   /** knn */
   k?: number;
   /** mlp: 은닉층 목록 (출력층은 데이터의 클래스 수로 엔진이 정한다) */
