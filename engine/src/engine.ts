@@ -117,7 +117,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
   if (opts.mobilenet) configureMobileNet(opts.mobilenet);
   if (opts.yolox) configureYolox(opts.yolox);
   return {
-    name: 'ml-engine 0.7',
+    name: 'ml-engine 0.8',
     async loadSample(name) {
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
