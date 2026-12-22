@@ -68,7 +68,7 @@ export function CaptionsView({ c, examples }: { c: NonNullable<ModernResult['cap
       <div className="img-grid">{c.items.map((it, i) => (
         <div key={i} className="cap-cell">
           <Gray data={it.image} w={c.w} h={c.h} scale={c.w > 40 ? 2 : 3} />
-          <span className={it.truth !== undefined ? (it.truth === it.text ? 'ok' : 'bad') : ''}>{it.text || '(빈 문장)'}</span>
+          <span className={it.truth !== undefined && !c.plain ? (it.truth === it.text ? 'ok' : 'bad') : ''}>{it.text || '(빈 문장)'}</span>
           {it.truth !== undefined && it.truth !== it.text && <span className="muted small">{it.truth}</span>}
         </div>
       ))}</div>
@@ -197,8 +197,8 @@ export function QueriesView({ q }: { q: NonNullable<ModernResult['queries']> }) 
               const col = obj ? css(PAL[(p.cls % (PAL.length - 1)) + 1]) : '#999';
               return (
                 <g key={p.query}>
-                  <rect x={p.box.x} y={p.box.y} width={p.box.w} height={p.box.h} fill="none" stroke={col} strokeWidth={obj ? 0.7 : 0.3} strokeDasharray={obj ? undefined : '1 1'} />
-                  {obj && <text x={p.box.x + 0.5} y={p.box.y + 3} fontSize={3} fill={col}>{p.query}:{p.label ?? q.classNames[p.cls]}</text>}
+                  <rect x={p.box.x * q.w} y={p.box.y * q.h} width={p.box.w * q.w} height={p.box.h * q.h} fill="none" stroke={col} strokeWidth={obj ? 0.7 : 0.3} strokeDasharray={obj ? undefined : '1 1'} />
+                  {obj && <text x={p.box.x * q.w + 0.5} y={p.box.y * q.h + 3} fontSize={3} fill={col}>{p.query}:{p.label ?? q.classNames[p.cls]}</text>}
                 </g>
               );
             })}
@@ -261,5 +261,50 @@ export function MicRecorder({ classes }: { classes: string[] }) {
       ))}
       {err && <p className="bad small">{err}</p>}
     </div>
+  );
+}
+
+export function HfLoadView({ l }: { l: NonNullable<ModernResult['hfLoad']> }) {
+  const r = Math.min(1, l.loadedMB / Math.max(1, l.totalMB));
+  return (
+    <figure>
+      <figcaption>{l.name} {l.done ? '준비됨' : '내려받는 중'} <span className="muted small">(공개 사전학습 모델, 처음 한 번만 내려받아요)</span></figcaption>
+      <div className="bar" style={{ maxWidth: 360 }}><i style={{ width: `${(l.done ? 1 : r) * 100}%`, background: '#3a6fd8' }} /></div>
+      <p className="small">{l.done ? `${l.totalMB}MB · ${l.device ?? ''}${l.loadMs ? ` · 불러오기 ${(l.loadMs / 1000).toFixed(1)}초` : ''}` : `${l.loadedMB.toFixed(0)} / ${l.totalMB.toFixed(0)}MB`}</p>
+    </figure>
+  );
+}
+
+export function NextTokensView({ n }: { n: NonNullable<ModernResult['nextTokens']> }) {
+  const max = Math.max(...n.items.map((x) => x.prob), 1e-6);
+  return (
+    <figure>
+      <figcaption>“{n.prompt}” 다음에 올 토큰</figcaption>
+      <table className="mini"><tbody>{n.items.map((x, i) => (
+        <tr key={i}><td><code>{JSON.stringify(x.token)}</code></td><td><span className="bar" style={{ width: `${Math.max(2, (x.prob / max) * 180)}px` }} /> {pct(x.prob)}</td></tr>
+      ))}</tbody></table>
+    </figure>
+  );
+}
+
+export function LlmTextView({ l }: { l: NonNullable<ModernResult['llmText']> }) {
+  return (
+    <figure>
+      <figcaption>이어 쓴 글 {l.running && <span className="muted small">(쓰는 중…)</span>}</figcaption>
+      <p className="llm-out"><b>{l.prompt}</b>{l.text}</p>
+      {!l.running && l.tokensPerSec !== undefined && <p className="muted small">첫 토큰 {Math.round(l.firstTokenMs ?? 0)}ms · 초당 {l.tokensPerSec.toFixed(1)}토큰</p>}
+    </figure>
+  );
+}
+
+export function TranscriptsView({ list }: { list: NonNullable<ModernResult['transcripts']> }) {
+  return (
+    <figure>
+      <figcaption>받아쓰기 결과 (whisper-tiny)</figcaption>
+      <table className="mini"><tbody>{list.map((x, i) => (
+        <tr key={i}><td>‘{x.word}’ {x.real ? '녹음' : '합성 소리'}</td><td>→ <b>{x.text || '(빈 글)'}</b></td><td className="muted">{Math.round(x.ms)}ms</td></tr>
+      ))}</tbody></table>
+      {list.some((x) => !x.real) && <p className="muted small">합성 소리는 말이 아니어서 엉뚱한 글이 나올 수 있어요 (환각).</p>}
+    </figure>
   );
 }

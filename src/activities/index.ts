@@ -110,7 +110,7 @@ export const HISTORY_TRACK: TrackItem[] = [
   { id: 'T32', model: '자기지도 학습', year: 2020, lane: 'mvision', era: 'modern', idea: '이름표 없이 같은 그림의 두 변형을 가깝게 배운다', priority: 2 },
   { id: 'T33', model: 'DETR', year: 2020, lane: 'mvision', era: 'modern', idea: '쿼리마다 물체 하나씩, NMS 없이 찾는다', priority: 3 },
   { id: 'T29', model: '양자화', year: 2022, lane: 'mvision', era: 'modern', idea: '가중치 숫자를 줄여 작고 빠르게 만든다', priority: 2 },
-  { id: 'T34', model: '무엇이든 분할', year: 2023, lane: 'mvision', era: 'modern', idea: '점 하나만 찍어도 물체를 잘라 낸다', priority: 3, demo: true },
+  { id: 'T34', model: '무엇이든 분할', year: 2023, lane: 'mvision', era: 'modern', idea: '점 하나만 찍어도 물체를 잘라 낸다', priority: 3 },
   { id: 'T35', model: '이미지 설명 VLM', year: 2023, lane: 'mvision', era: 'modern', idea: '그림을 보고 문장으로 설명한다', priority: 3 },
   { id: 'T36', model: '음성 인식', year: 2022, lane: 'speech', era: 'modern', idea: '소리를 그림(멜 스펙트로그램)으로 바꾸고 글로 옮긴다', priority: 3 },
 ];

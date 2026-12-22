@@ -8,6 +8,7 @@ import { rawEngine } from '../engine';
 import type { PlanStep } from './plan';
 import { countBoxes, showDet, type DetState, type TrackCtx, type TrackHooks } from './track';
 import type { Box } from '../engine/types';
+import type { LlmHandle, SamHandle, AsrHandle, VlmHandle } from '../../engine/src/pretrained/hf';
 import type { MLEngine as MLEngineC, CaptionDataset, ShapeCaptionDataset, VideoDataset, SegmentationDataset, AudioClip, RagIndex, RagHit } from '../../engine/src/types';
 
 // ---------- 엔진 v0.5 모양 (engine/src/types.ts 의 필요한 부분만) ----------
@@ -41,9 +42,13 @@ type V05Model = ModelHandle & {
 
 /** 결과 패널에 더하는 칸 */
 export interface ModernResult {
+  hfLoad?: { name: string; loadedMB: number; totalMB: number; done?: boolean; device?: string; loadMs?: number };
+  llmText?: { prompt: string; text: string; running: boolean; tokensPerSec?: number; firstTokenMs?: number };
+  nextTokens?: { prompt: string; items: { token: string; prob: number }[] };
+  transcripts?: { word: string; text: string; ms: number; real: boolean }[];
   seg?: { items: { image: number[]; truth: number[]; pred?: number[] }[]; w: number; h: number; classNames: string[]; title: string };
   segScore?: { pixelAccuracy?: number; classIoU?: number[]; meanIoU?: number; classNames: string[] };
-  captions?: { items: { image: number[]; text: string; truth?: string }[]; w: number; h: number; title: string };
+  captions?: { items: { image: number[]; text: string; truth?: string }[]; w: number; h: number; title: string; plain?: boolean };
   captionExamples?: { truth: string; caption: string }[];
   retrieved?: { text: string; items: { image: number[]; score: number; label: string }[]; w: number; h: number };
   video?: { videos: number[][]; w: number; h: number; frames: number; title: string };
@@ -101,6 +106,7 @@ export interface ModernCtx {
   tpatch?: number;
   rag?: RagIndex;
   audio?: { classNames: string[]; clips: AudioClip[] };
+  hf?: 'llm' | 'sam' | 'asr' | 'vlm';
   patch?: number;
   pretrainVocab?: string[];
   cond?: boolean;
@@ -117,6 +123,12 @@ interface ParamCountsT { total: number; trainable: number; active: number; train
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 type EngC = MLEngineC;
+/** v0.8 공개 모델은 크니까 한 번 내려받으면 다시 실행해도 그대로 쓴다 */
+const HF_NAME: Record<string, 'llm' | 'sam' | 'asr' | 'vlm'> = { smollm2_135m: 'llm', sam_lite: 'sam', whisper_tiny: 'asr', florence2: 'vlm' };
+const HF_LOADER = { llm: 'loadLLM', sam: 'loadSAM', asr: 'loadASR', vlm: 'loadVLM' } as const;
+const HF_MB = { llm: 118, sam: 14, asr: 41, vlm: 215 };
+const HF_TITLE = { llm: 'SmolLM2-135M', sam: 'SlimSAM', asr: 'whisper-tiny', vlm: 'Florence-2' };
+const hfCache: { llm?: LlmHandle; sam?: SamHandle; asr?: AsrHandle; vlm?: VlmHandle } = {};
 const setM = (h: TrackHooks, m: unknown) => h.setModel(m as ModelHandle);
 function vc(h: TrackHooks, s: PlanStep): EngC {
   const e = rawEngine() as EngC | null;
@@ -651,7 +663,39 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       return true;
     }
     case 'model_pretrained': {
-      if (a.NAME === 'smollm2_135m' || a.NAME === 'sam_lite') h.fail(s, '이 모델은 큰 공개 모델을 내려받아 쓰는 교사 시연용이라 아직 준비 중이에요.');
+      if (HF_NAME[String(a.NAME)]) {
+        const key = HF_NAME[String(a.NAME)];
+        const eng = rawEngine() as Record<string, unknown> | null;
+        const loader = eng?.[HF_LOADER[key]] as ((o: unknown) => Promise<unknown>) | undefined;
+        const load = loader ?? ((await import('../../engine/src')) as unknown as Record<string, (o: unknown) => Promise<unknown>>)[HF_LOADER[key]];
+        if (!hfCache[key]) {
+          h.preview(s.id, '내려받기 준비 중…');
+          try {
+            const tj = await import('@huggingface/transformers');
+            const wasm = tj.env.backends.onnx.wasm as { wasmPaths?: string } | undefined;
+            if (wasm) wasm.wasmPaths = import.meta.env.DEV ? '/node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/' : new URL(`${BASE}ort-hf/`, location.href).href;
+          } catch { /* 엔진이 오류를 알려 준다 */ }
+          const files = new Map<string, { loadedMB: number; totalMB: number }>();
+          try {
+            hfCache[key] = await load({
+              onProgress: (p: { file: string; progress: number; loadedMB: number; totalMB: number }) => {
+                files.set(p.file, { loadedMB: p.loadedMB, totalMB: p.totalMB });
+                const got = [...files.values()].reduce((n, f) => n + f.loadedMB, 0), all = [...files.values()].reduce((n, f) => n + f.totalMB, 0);
+                h.preview(s.id, `내려받는 중 ${got.toFixed(0)}/${Math.max(all, HF_MB[key]).toFixed(0)}MB`);
+                h.panel((pp) => ({ ...pp, hfLoad: { name: HF_TITLE[key], loadedMB: got, totalMB: Math.max(all, HF_MB[key]) }, focus: 'chart' }));
+              },
+            }) as never;
+          } catch (err) {
+            h.fail(s, `모델을 내려받지 못했어요. 학교 인터넷에서 huggingface.co가 막혀 있지 않은지 확인해 주세요. (${String((err as Error)?.message ?? err).slice(0, 120)})`);
+          }
+        }
+        const hd = hfCache[key] as { loadMs?: number; device?: string };
+        h.setModel(undefined);
+        md.hf = key;
+        h.preview(s.id, `✔ ${HF_TITLE[key]} 준비됨 · ${hd.device ?? ''}`);
+        h.panel((pp) => ({ ...pp, hfLoad: { name: HF_TITLE[key], loadedMB: HF_MB[key], totalMB: HF_MB[key], done: true, device: hd.device, loadMs: hd.loadMs }, focus: 'chart' }));
+        return true;
+      }
       if (a.NAME !== 'ko_gpt') return false;
       const e = v05(h, s);
       h.preview(s.id, '모델 내려받는 중…');
@@ -907,6 +951,7 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       return true;
     }
     case 'vis_segment': {
+      if (md.hf === 'sam') { if (!(t.trackMetrics.meanIoU >= 0)) h.warn(s, "'프롬프트로 분할' 블록 다음에 놓아요."); h.panel((p) => ({ ...p, focus: 'chart' })); return true; }
       const m = model(h, s, '먼저 U-Net을 학습해야 해요.') as V05Model & { segment?(x: ArrayLike<number>): Promise<number[][] | number[]> };
       const sg = need(h, s, segOf(t), '분할 데이터가 없어요.');
       if (typeof m.segment !== 'function') h.fail(s, '분할 지도는 U-Net에서 볼 수 있어요.');
@@ -1097,6 +1142,19 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       return true;
     }
     case 'gen_caption': {
+      if (md.hf === 'vlm' && hfCache.vlm) {
+        const px = t.px ?? capOf(t);
+        const ds = need(h, s, px, '설명할 그림 데이터가 있어야 해요.');
+        const src = (ds as { test?: PixelDataset; data: PixelDataset }).test ?? (ds as { data: PixelDataset }).data;
+        const rows = src.rows.slice(0, 4);
+        const items: { image: number[]; text: string; truth?: string }[] = [];
+        for (const r of rows) {
+          const out = await hfCache.vlm.describe({ x: r.x, width: src.width, height: src.height, channels: src.channels } as never, '<CAPTION>');
+          items.push({ image: Array.from(r.x), text: out.text, truth: (r as { caption?: string }).caption });
+          h.panel((p) => ({ ...p, captions: { items: items.slice(), w: src.width, h: src.height, title: 'Florence-2가 쓴 설명 (영어, 회색 = 우리 데이터의 한국어 설명)', plain: true }, focus: 'chart' }));
+        }
+        return true;
+      }
       const m = model(h, s, '먼저 그림 설명 모델을 학습해야 해요.') as V05Model & { caption?(rows: { x: ArrayLike<number> }[]): Promise<string[]> };
       const c = need(h, s, capOf(t), '그림-설명 데이터가 없어요.');
       if (typeof m.caption !== 'function') h.fail(s, '설명 쓰기는 그림 설명 모델에서 써요.');
@@ -1152,12 +1210,84 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       h.warn(s, '마이크로 실시간 듣기는 준비 중이에요. 지금은 모은 소리로 학습하고 평가만 해요.');
       return true;
     }
-    case 'gen_llm':
-    case 'vis_next_token':
-    case 'seg_prompt':
-    case 'asr_transcribe':
-      h.fail(s, '이 블록은 큰 공개 모델을 내려받아 쓰는 교사 시연용이라 아직 준비 중이에요.');
+    // ================= v0.8 공개 사전학습 모델 (교사 시연) =================
+    case 'gen_llm': {
+      const llm = need(h, s, md.hf === 'llm' ? hfCache.llm : undefined, "먼저 '미리 학습된 모델' 블록에서 SmolLM2를 골라야 해요.");
+      const prompt = String(a.PROMPT ?? '');
+      let text = '';
+      const r = await llm.generate(prompt, {
+        maxNew: Number(a.N), temperature: Number(a.TEMP), topK: Number(a.TOPK),
+        onToken: (tok) => { text += tok; h.panel((p) => ({ ...p, llmText: { prompt, text, running: true }, focus: 'chart' })); },
+      });
+      t.trackMetrics.tokensPerSec = r.tokensPerSec;
+      t.trackMetrics.firstTokenMs = r.firstTokenMs;
+      h.preview(s.id, `${r.tokens}토큰 · 초당 ${r.tokensPerSec.toFixed(1)}개`);
+      h.panel((p) => ({ ...p, llmText: { prompt, text: r.text, running: false, tokensPerSec: r.tokensPerSec, firstTokenMs: r.firstTokenMs }, focus: 'chart' }));
       return true;
+    }
+    case 'vis_next_token': {
+      const llm = need(h, s, md.hf === 'llm' ? hfCache.llm : undefined, "먼저 '미리 학습된 모델' 블록에서 SmolLM2를 골라야 해요.");
+      const prompt = String(a.PROMPT ?? '');
+      const top = await llm.nextToken(prompt, 10);
+      h.panel((p) => ({ ...p, nextTokens: { prompt, items: top }, focus: 'chart' }));
+      return true;
+    }
+    case 'seg_prompt': {
+      const sam = need(h, s, md.hf === 'sam' ? hfCache.sam : undefined, "먼저 '미리 학습된 모델' 블록에서 경량 분할 모델을 골라야 해요.");
+      const px = need(h, s, t.px, "분할할 그림 데이터('도형 장면')가 있어야 해요.");
+      const src = px.test ?? px.data;
+      const rows = src.rows.filter((r) => r.boxes?.length).slice(0, 4);
+      if (!rows.length) h.fail(s, "정답 상자가 있는 '도형 장면' 데이터를 써요.");
+      const W = src.width, H = src.height;
+      const items: { image: number[]; truth: number[]; pred: number[] }[] = [];
+      const ious: number[] = [];
+      let enc = 0, dec = 0, n = 0;
+      for (const r of rows) {
+        const img = { x: r.x, width: W, height: H, channels: src.channels };
+        const truth = new Array(W * H).fill(0), pred = new Array(W * H).fill(0);
+        r.boxes!.forEach((b0, k) => {
+          // 도형끼리 겹치지 않으므로 상자 안의 밝은 픽셀 = 그 물체의 정답 마스크
+          for (let yy = Math.max(0, Math.floor(b0.y * H)); yy < Math.min(H, Math.ceil((b0.y + b0.h) * H)); yy++) for (let xx = Math.max(0, Math.floor(b0.x * W)); xx < Math.min(W, Math.ceil((b0.x + b0.w) * W)); xx++) if (Number(r.x[yy * W + xx]) > 0.5) truth[yy * W + xx] = k + 1;
+        });
+        for (let k = 0; k < r.boxes!.length; k++) {
+          const b0 = r.boxes![k];
+          const pad = 0.02;
+          const b = { x: Math.max(0, b0.x - pad), y: Math.max(0, b0.y - pad), w: Math.min(1, b0.w + 2 * pad), h: Math.min(1, b0.h + 2 * pad) };
+          const out = a.KIND === 'point' ? await sam.segmentPoint(img, { x: b0.x + b0.w / 2, y: b0.y + b0.h / 2 }) : await sam.segmentBox(img, b);
+          enc += out.encodeMs; dec += out.decodeMs; n++;
+          let inter = 0, uni = 0;
+          for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
+            const pv = out.mask[yy]?.[xx] ? 1 : 0, tv = truth[yy * W + xx] === k + 1 ? 1 : 0;
+            if (pv) pred[yy * W + xx] = k + 1;
+            inter += pv & tv; uni += pv | tv;
+          }
+          ious.push(uni ? inter / uni : 0);
+        }
+        items.push({ image: Array.from(r.x), truth, pred });
+        h.panel((p) => ({ ...p, seg: { items: items.slice(), w: W, h: H, classNames: ['배경', '물체 1', '물체 2', '물체 3'], title: `${a.KIND === 'point' ? '점' : '상자'} 프롬프트 분할 (그림 · 정답 · SAM 마스크)` }, focus: 'chart' }));
+      }
+      const mean = ious.reduce((x, y) => x + y, 0) / Math.max(1, ious.length);
+      t.trackMetrics.meanIoU = mean;
+      t.trackMetrics.encodeMs = enc / Math.max(1, rows.length);
+      t.trackMetrics.decodeMs = dec / Math.max(1, n);
+      h.preview(s.id, `평균 IoU ${mean.toFixed(2)} · 물체 ${n}개`);
+      h.panel((p) => ({ ...p, segScore: { meanIoU: mean, classNames: [] }, focus: 'chart' }));
+      return true;
+    }
+    case 'asr_transcribe': {
+      const asr = need(h, s, md.hf === 'asr' ? hfCache.asr : undefined, "먼저 '미리 학습된 모델' 블록에서 whisper-tiny를 골라야 해요.");
+      const au = md.audio;
+      const clips = au ? au.classNames.map((name, i) => ({ name, clip: [...(micStore.get(name) ?? [])].pop() ?? au.clips.find((c) => c.label === i) })).filter((x) => x.clip) : [];
+      if (!clips.length) h.fail(s, "먼저 '마이크 소리 모으기'로 소리를 모아야 해요.");
+      const out: { word: string; text: string; ms: number; real: boolean }[] = [];
+      for (const c of clips) {
+        const r = await asr.transcribe(c.clip!.samples, c.clip!.sampleRate, { language: 'korean' });
+        out.push({ word: c.name, text: r.text, ms: r.ms, real: (micStore.get(c.name)?.length ?? 0) > 0 });
+      }
+      h.preview(s.id, `${out.length}개 받아씀`);
+      h.panel((p) => ({ ...p, transcripts: out, focus: 'chart' }));
+      return true;
+    }
     case 'vis_scaling': {
       h.panel((p) => ({ ...p, focus: 'chart' }));
       return true;

@@ -174,10 +174,11 @@
   },
   {
    "kind": "observe",
-   "text": "선택: 교사 시연으로 Florence-2(MIT, 내려받기 큼)로 교실 사진을 설명해 본다. 설명이 틀린 곳이 있나?",
+   "text": "선택: 교사 시연으로 Florence-2(MIT, 약 215MB)로 교실 사진을 설명해 본다. 설명이 틀린 곳이 있나?",
    "minutes": 3,
    "widget": null,
-   "check": null
+   "check": null,
+   "answer": "엔진 실측 예: 방 사진에 'A dog sitting next to a bike in a room.'(2.2초). 설명은 영어로 나오고, 사진에 없는 물건을 말하거나(환각) 개수를 틀리기도 한다."
   },
   {
    "kind": "quiz",

@@ -316,3 +316,4 @@ table.mini td, table.mini th { border-bottom: 1px solid #eee; padding: 3px 8px; 
 table.mini span.bar { display: inline-block; height: 10px; background: #3a6fd8; border-radius: 2px; vertical-align: middle; }
 table.mini tr.on td { font-weight: 600; }
 .legend i { display: inline-block; width: 10px; height: 10px; margin: 0 2px 0 8px; vertical-align: middle; }
+.llm-out { white-space: pre-wrap; background: #f6f7fb; padding: 8px; border-radius: 6px; }

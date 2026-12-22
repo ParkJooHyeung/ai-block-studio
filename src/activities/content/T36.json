@@ -203,6 +203,15 @@
    "answer": "또박또박 말한 짧은 문장은 대체로 맞지만, 작은 모델이라 한국어에서 틀리는 낱말이 많다. 사투리와 잡음이 있으면 더 틀린다. 학습 데이터에 그런 소리가 적었기 때문이다."
   },
   {
+   "kind": "observe",
+   "text": "선택: 말소리가 아닌 소리(휘파람, 박수, 음악)를 받아쓰게 하면?",
+   "minutes": 3,
+   "widget": null,
+   "check": null,
+   "answer": "엔진 실측에서 사인파 소리를 넣자 '이 노래의 노래의 부모님의 노래는' 같은 그럴듯한 한국어를 지어냈다. 음성 인식 모델도 말이 없는 소리에 글을 지어내는 환각을 일으킨다. 자동 자막이나 회의록을 그대로 믿으면 안 되는 이유다.",
+   "reflection": true
+  },
+  {
    "kind": "quiz",
    "id": "T36-q1",
    "text": "1초에 1만 6천 번 잰 소리 3초 분량은 숫자 몇 개인가?",
@@ -288,7 +297,7 @@
  "showCode": true,
  "ethicsTeacherNote": "음성 합성 사기(보이스피싱), 가족 확인 암호, 음성 데이터 보호.",
  "solutionExpect": {
-  "note": "자동 테스트는 엔진 synthSpeech(예·아니요·다음 각 40개, 멜 40칸 × 98프레임)로 data_mic를 흉내 낸다. 10에폭부터 1.00, 멜 변환 약 4초. whisper-tiny는 교사 시연"
+  "note": "whisper-tiny 41MB(MIT). 사인파 소리에 '이 노래의 노래의 부모님의 노래는' 같은 환각. 자동 테스트는 엔진 synthSpeech(예·아니요·다음 각 40개, 멜 40칸 × 98프레임)로 data_mic를 흉내 낸다. 10에폭부터 1.00, 멜 변환 약 4초. whisper-tiny는 교사 시연"
  },
  "commonMistakes": [
   {
@@ -299,7 +308,8 @@
  "glossary": [
   "mel_spectrogram",
   "speech_recognition",
-  "transfer_learning"
+  "transfer_learning",
+  "hallucination"
  ],
  "assembleGuide": [
   {
