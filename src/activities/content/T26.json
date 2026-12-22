@@ -1,0 +1,347 @@
+{
+ "id": "T26",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "Mixture of Experts",
+ "year": 2023,
+ "prerequisites": [
+  "T13"
+ ],
+ "history": {
+  "before": "모델을 키우면 좋아지지만(T23), 모든 토큰이 모든 파라미터를 거쳐 계산하므로 크기만큼 계산도 늘었다.",
+  "idea": "피드포워드 층을 '전문가' 여러 개로 나누고, 라우터가 토큰마다 일부 전문가(예: 8명 중 2명)만 골라 계산하게 한다. 전체 파라미터는 크지만 토큰 하나가 쓰는 양은 작다.",
+  "after": "Mixtral 8x7B(2023), DeepSeek-V3(2024, 전체 6,710억 중 토큰당 약 370억 사용) 등 최신 대형 모델 상당수가 MoE를 쓴다.",
+  "people": "노엄 샤지어 등(희소 게이트 MoE, 2017), 미스트랄 AI(Mixtral, 2023)"
+ },
+ "title": "전문가 혼합: 크지만 가볍게",
+ "minutes": 55,
+ "summary": "전문가 4명 중 1~2명을 고르는 초소형 MoE 트랜스포머를 학습해, 같은 계산량의 보통 모델과 손실을 비교하고, 라우터가 어떤 토큰을 어느 전문가에게 보내는지 색으로 본다.",
+ "goals": [
+  "전체 파라미터와 활성 파라미터의 차이를 설명할 수 있다.",
+  "라우터와 top-k 선택을 설명할 수 있다.",
+  "전문가가 고르게 쓰이지 않는 문제(쏠림)를 설명할 수 있다."
+ ],
+ "concepts": [
+  "moe",
+  "router",
+  "active_parameters",
+  "load_balancing"
+ ],
+ "dataset": "ko_sentences",
+ "engine": {
+  "type": "transformer",
+  "config": {
+   "moe": true
+  }
+ },
+ "explanation": {
+  "title": "모두가 다 하지 말고, 맡을 사람만",
+  "body": [
+   "트랜스포머 층의 피드포워드 부분을 똑같은 모양의 작은 망(전문가) N개로 바꾼다. 라우터는 토큰마다 N개 전문가에 점수를 매기고 상위 k개만 골라 그 결과를 섞는다.",
+   "전문가 8명 중 2명을 고르면 피드포워드 파라미터는 8배가 되지만, 토큰 하나의 계산은 2명 분량이다. 그래서 '전체 파라미터'와 '활성 파라미터'를 따로 말한다.",
+   "학습하다 보면 라우터가 몇 명에게만 일을 몰아 주기 쉽다. 그래서 전문가를 고르게 쓰도록 벌점(부하 균형)을 더한다.",
+   "전문가가 사람처럼 '수학 담당', '역사 담당'으로 깔끔하게 나뉘지는 않는다. 오늘 라우터 색칠에서 실제로 무엇으로 나뉘는지 직접 보자."
+  ],
+  "formula": "y=\\sum_{i\\in \\mathrm{TopK}(g(x))} g_i(x)\\,E_i(x)"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "model_moe",
+  "model_transformer",
+  "train_epochs",
+  "vis_loss_curve",
+  "eval_trainable",
+  "vis_router",
+  "gen_text"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 90,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_moe",
+   "fields": {
+    "EXPERTS": 4,
+    "TOPK": 1,
+    "DIM": 32
+   }
+  },
+  {
+   "type": "eval_trainable"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 8
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "vis_router"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "병원에는 의사가 수십 명 있지만 환자 한 명은 의사 한두 명만 만난다. 모든 의사가 모든 환자를 보면 어떻게 될까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [한국어 문장]' → '훈련용 [90]%, 나머지는 [테스트]으로 나누기' → '트랜스포머 층 [2] 헤드 [2] 차원 [32] 위치 정보 [켬]' → '학습하는 파라미터 수 보기' → '[8]번 반복 학습' → '손실 곡선 그리기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_loss_curve"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(보통 트랜스포머)을 실행해 파라미터 수와 손실을 적는다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "트랜스포머 블록을 '전문가 [4]명 중 [1]명 고르는 트랜스포머 차원 [32]'로 바꿔 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "model_moe"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "'학습하는 파라미터 수 보기'의 전체 파라미터와 토큰당 활성 파라미터는? 손실은 보통 모델과 비교해 어떤가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "전체 파라미터는 보통 모델보다 많지만, 토큰당 활성 파라미터는 비슷하다. 엔진 실측에서는 보통 0.326, 4명 중 2명 0.309, 8명 중 2명 0.313으로, 활성 비율이 33%여도 손실이 더 낮았다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'라우터 선택 보기'를 붙여 문장 하나의 글자마다 고른 전문가를 색으로 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_router"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "어떤 글자들이 같은 전문가에게 가나? 네 전문가가 고르게 쓰이나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "띄어쓰기·마침표, 문장 끝 '다', 받침 글자처럼 모양이나 자리가 비슷한 글자끼리 같은 전문가에게 가는 경향이 보인다(학습마다 다름). 한두 전문가에게 쏠리는 경우도 있다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "고르는 전문가 수를 2로, 전문가 수를 8로 바꿔 파라미터 수와 손실을 비교한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "T26-q1",
+   "text": "전문가 8명(각 100만 파라미터) 중 2명을 고르면 토큰당 쓰는 전문가 파라미터는?",
+   "choices": [
+    "100만",
+    "200만",
+    "800만",
+    "1,600만"
+   ],
+   "answer": 1,
+   "explain": "2 × 100만 = 200만. 전체는 800만.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T26-q2",
+   "text": "라우터가 하는 일은?",
+   "choices": [
+    "토큰을 지운다",
+    "토큰마다 어느 전문가에게 보낼지 점수를 매겨 고른다",
+    "학습률을 정한다",
+    "데이터를 나눈다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T26-q3",
+   "text": "부하 균형 벌점이 필요한 이유는?",
+   "choices": [
+    "속도를 늦추려고",
+    "라우터가 몇몇 전문가에게만 몰아 주어 나머지가 놀고 학습되지 않는 것을 막으려고",
+    "정확도를 낮추려고",
+    "토큰을 늘리려고"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T26-q4",
+   "text": "MoE 모델의 단점으로 알맞은 것은?",
+   "choices": [
+    "계산이 많다",
+    "전체 파라미터를 모두 메모리에 올려야 해서 메모리가 많이 든다",
+    "학습이 불가능",
+    "활성 파라미터가 전체보다 많다"
+   ],
+   "answer": 1,
+   "explain": "계산은 적어도 저장과 메모리는 전체 크기만큼 필요하다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T26-c1",
+   "title": "같은 계산, 더 낮은 손실",
+   "text": "MoE로 보통 트랜스포머(같은 차원)보다 낮은 손실 0.6 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "loss",
+     "op": "<=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_moe"
+    ]
+   },
+   "basis": "엔진 실측 8에폭: 보통 0.326, 4명 중 2명 0.309"
+  },
+  {
+   "id": "T26-c2",
+   "title": "가볍게 크게",
+   "text": "활성 파라미터 비율(활성 ÷ 전체) 40% 이하로 손실 0.7 아래를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "loss",
+     "op": "<=",
+     "value": 0.7
+    },
+    {
+     "metric": "activeRatio",
+     "op": "<=",
+     "value": 0.4
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_moe"
+    ]
+   },
+   "basis": "엔진 실측: 8명 중 2명 활성 0.33, 손실 0.313 / 4명 중 1명 0.39, 0.344"
+  }
+ ],
+ "ethics": "MoE 같은 기술로 같은 전기로 더 큰 모델을 돌릴 수 있게 되었다. 효율이 좋아지면 전체 전기 사용은 줄어들까, 오히려 사용이 늘어 더 많아질까?",
+ "showCode": true,
+ "ethicsTeacherNote": "제번스 역설(효율 향상이 총소비를 늘리는 현상)과 AI 에너지 정책.",
+ "solutionExpect": {
+  "note": "엔진 실측: 보통 vs MoE(4명 중 1/2명, 8명 중 2명) 전체·활성 파라미터와 손실"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "전체 파라미터만 보고 비교",
+   "message": "MoE는 전체 파라미터와 토큰당 활성 파라미터를 함께 봐야 공정하게 비교할 수 있어요."
+  }
+ ],
+ "glossary": [
+  "moe",
+  "router",
+  "active_parameters",
+  "load_balancing"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 90,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_transformer",
+   "fields": {
+    "DEPTH": 2,
+    "HEADS": 2,
+    "DIM": 32,
+    "POS": "on"
+   }
+  },
+  {
+   "type": "eval_trainable"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 8
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ]
+}

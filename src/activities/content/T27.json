@@ -1,0 +1,373 @@
+{
+ "id": "T27",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "추론 모델 (o1, DeepSeek-R1 계열)",
+ "year": 2024,
+ "prerequisites": [
+  "T13",
+  "T25"
+ ],
+ "history": {
+  "before": "언어 모델은 질문을 받자마자 답의 첫 토큰을 내야 해서, 여러 단계 계산이 필요한 문제에서 자주 틀렸다.",
+  "idea": "답 전에 중간 풀이(생각의 사슬)를 쓰게 하고, 최종 답이 맞았는지 자동으로 확인할 수 있는 문제(수학·코드)에서 '맞으면 보상'으로 강화학습해 풀이 능력을 키운다.",
+  "after": "OpenAI o1(2024), DeepSeek-R1(2025) 이후 많은 최신 모델이 '생각하는 시간'을 늘려 어려운 수학·과학·코딩 문제를 푼다. 대신 답 하나에 토큰과 시간이 더 든다.",
+  "people": "제이슨 웨이 등(생각의 사슬, 2022), OpenAI(o1, 2024), DeepSeek(R1, 2025)"
+ },
+ "title": "추론 모델: 풀이를 쓰고 답하기",
+ "minutes": 55,
+ "summary": "두 자리 덧셈을 '바로 답하기'와 '자릿수별로 풀이 쓰기' 두 방식으로 작은 트랜스포머에 학습시켜 정확도를 비교하고, 정답 확인 보상으로 강화학습해 본다.",
+ "goals": [
+  "중간 단계를 쓰면 여러 단계 계산이 쉬워지는 이유를 설명할 수 있다.",
+  "검증 가능한 보상으로 하는 강화학습을 설명할 수 있다.",
+  "추론 시간과 비용의 맞바꿈을 설명할 수 있다."
+ ],
+ "concepts": [
+  "chain_of_thought",
+  "verifiable_reward",
+  "reinforcement_learning",
+  "test_time_compute"
+ ],
+ "dataset": "arith_task",
+ "engine": {
+  "type": "transformer",
+  "config": {
+   "task": "add2"
+  }
+ },
+ "explanation": {
+  "title": "암산 말고 세로셈",
+  "body": [
+   "47 + 38을 머릿속에서 한 번에 답하기는 어렵지만, '7 + 8 = 15, 1 올림 / 4 + 3 + 1 = 8 / 답 85'처럼 쓰면 쉽다. 단계마다 할 일이 작아지기 때문이다.",
+   "언어 모델은 토큰 하나를 낼 때마다 정해진 양의 계산만 한다. 풀이 토큰을 먼저 쓰게 하면, 답을 쓸 때 앞에 쓴 중간 결과를 다시 보며 계산을 나눠 할 수 있다.",
+   "수학 문제는 답이 맞는지 자동으로 확인할 수 있다. 모델이 여러 풀이를 써 보게 하고, 답이 맞으면 +1, 틀리면 0을 주는 강화학습으로 '맞는 풀이를 쓰는 습관'을 키운다. 사람이 일일이 고를 필요가 없다(T25와 비교).",
+   "생각을 길게 할수록 정확해지지만 토큰과 시간이 더 든다. 쉬운 질문에도 오래 생각하면 낭비다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_arith_task",
+  "data_split",
+  "vis_table",
+  "model_transformer",
+  "train_mode",
+  "train_epochs",
+  "train_rl",
+  "eval_accuracy",
+  "eval_by_length",
+  "vis_loss_curve"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_arith_task",
+   "fields": {
+    "OP": "add",
+    "DIGITS": 2
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_transformer",
+   "fields": {
+    "DEPTH": 2,
+    "HEADS": 2,
+    "DIM": 32,
+    "POS": "on"
+   }
+  },
+  {
+   "type": "train_mode",
+   "fields": {
+    "MODE": "steps"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "train_rl",
+   "fields": {
+    "STEPS": 200
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "47 + 38을 3초 안에 말로 답해 보자. 이번에는 종이에 세로셈으로 풀어 보자. 어느 쪽이 더 정확한가? AI도 그럴까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '[add] 과제 [2]자리' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '데이터 표 보기' → '트랜스포머 층 [2] 헤드 [2] 차원 [32] 위치 정보 [켬]' → '학습 방식 [direct]' → '[20]번 반복 학습' → '정확도 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_accuracy"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. 데이터 표에서 '바로 답하기' 예시를 보고 테스트 정확도를 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'학습 방식 [단계 쓰기]'로 바꿔 실행한다. 데이터 표에서 풀이가 붙은 예시를 확인한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "두 방식의 정확도는 어떻게 다른가? 어떤 문제(받아올림 있음/없음)에서 차이가 큰가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서 단계 쓰기는 1.000, 바로 답하기는 0.885였다. 예상과 달리 바로 답하기는 받아올림이 없는 문제(0.81)를 받아올림이 있는 문제(0.91)보다 더 많이 틀렸다. 모델은 사람처럼 계산하지 않고 자주 본 모양을 외우기도 한다. 풀이를 쓰게 하면 자리마다 작은 계산만 하면 되어 둘 다 맞힌다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'정답 확인 보상으로 강화학습 [200]번'을 붙여 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "train_rl"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "강화학습 뒤 정확도는 올랐나? 사람이 답을 고르지 않았는데 어떻게 학습했나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서 바로 답하기가 0.885에서 0.958로 올랐다. 덧셈 답은 계산기로 자동 확인할 수 있어, 맞으면 보상 1을 주는 규칙만으로 학습했다. 이렇게 확인 가능한 문제에서 추론 모델이 크게 발전했다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "과제를 세 자리 덧셈으로 바꿔 두 방식을 다시 비교한다(학습한 길이보다 긴 문제).",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "세 자리 덧셈은 맞혔나? 왜 그럴까?",
+   "minutes": 3,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서 두 방식 모두 0이었다. 두 자리 문제만 보고 배워서, 세 자리의 형식을 처음 본다. 작은 모델은 배운 범위 밖으로 일반화하기 어렵다. 큰 추론 모델도 학습 범위를 크게 벗어난 문제에서는 자주 틀린다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T27-q1",
+   "text": "풀이를 쓰면 정확도가 오르는 가장 큰 이유는?",
+   "choices": [
+    "토큰이 예뻐서",
+    "한 토큰마다 할 계산이 작아지고, 앞에 쓴 중간 결과를 다시 볼 수 있어서",
+    "데이터가 줄어서",
+    "모델이 커져서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T27-q2",
+   "text": "'검증 가능한 보상'에 해당하는 것은?",
+   "choices": [
+    "사람이 고른 더 좋은 답",
+    "수학 답이 정답과 같으면 1",
+    "문장의 길이",
+    "모델의 확신도"
+   ],
+   "answer": 1,
+   "explain": "자동으로 확인할 수 있어 대량으로 학습할 수 있다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T27-q3",
+   "text": "추론 모델이 쉬운 질문에도 길게 생각하면 생기는 문제는?",
+   "choices": [
+    "정확도 하락",
+    "불필요한 토큰과 시간, 전기 사용",
+    "학습 불가",
+    "없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T27-q4",
+   "text": "모델이 쓴 풀이가 그럴듯해도 주의해야 할 점은?",
+   "choices": [
+    "풀이는 항상 맞다",
+    "풀이가 실제 계산 과정과 다를 수 있고, 틀린 풀이로 맞는 답을 내기도 한다",
+    "풀이는 읽을 수 없다",
+    "풀이가 없으면 더 정확하다"
+   ],
+   "answer": 1,
+   "explain": "풀이를 근거로 믿기 전에 검토가 필요하다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T27-c1",
+   "title": "세로셈 선수",
+   "text": "두 자리 덧셈 테스트 정확도 95%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "train_mode"
+    ]
+   },
+   "basis": "엔진 실측 20에폭: 단계 쓰기 1.000, 바로 답하기 0.885"
+  },
+  {
+   "id": "T27-c2",
+   "title": "보상만으로",
+   "text": "강화학습 블록을 써서 정확도 90%를 넘겨 보자. 학습 에폭은 10 이하.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    },
+    {
+     "metric": "steps",
+     "op": "<=",
+     "value": 10
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "train_rl"
+    ]
+   },
+   "basis": "엔진 실측: 단계 쓰기 10에폭 0.99 / 바로 답하기 20에폭 + RL 200번(lr 1e-4) 0.958"
+  }
+ ],
+ "ethics": "추론 모델이 숙제를 풀이까지 써 준다. 풀이를 베껴 내는 것과 풀이를 보고 배우는 것은 어떻게 다를까? 학교는 어떤 규칙을 정해야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "AI 풀이 도구의 학습 활용과 부정행위의 경계, 과정 중심 평가.",
+ "solutionExpect": {
+  "note": "엔진 실측: 바로/단계 정확도, 받아올림 유무별, RL 200번 뒤, 세 자리 일반화"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "강화학습만 하고 사전 학습 없음",
+   "message": "처음부터 강화학습만 하면 맞는 답을 거의 못 내서 보상이 없어요. 먼저 반복 학습을 한 뒤 강화학습을 붙여요."
+  }
+ ],
+ "glossary": [
+  "chain_of_thought",
+  "verifiable_reward",
+  "reinforcement_learning",
+  "test_time_compute"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_arith_task",
+   "fields": {
+    "OP": "add",
+    "DIGITS": 2
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "vis_table"
+  },
+  {
+   "type": "model_transformer",
+   "fields": {
+    "DEPTH": 2,
+    "HEADS": 2,
+    "DIM": 32,
+    "POS": "on"
+   }
+  },
+  {
+   "type": "train_mode",
+   "fields": {
+    "MODE": "direct"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ]
+}

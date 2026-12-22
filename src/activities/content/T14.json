@@ -1,0 +1,370 @@
+{
+ "id": "T14",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "BERT · GPT",
+ "year": 2018,
+ "prerequisites": [
+  "T13"
+ ],
+ "history": {
+  "before": "언어 모델마다 감정 분류, 질문 답하기 같은 작업별로 이름표 달린 데이터를 많이 모아 처음부터 학습해야 했다.",
+  "idea": "이름표 없는 많은 글로 먼저 '빈칸 맞히기'(BERT)나 '다음 낱말 맞히기'(GPT)를 학습해 언어 자체를 익힌 뒤(사전학습), 작은 이름표 데이터로 조금만 더 학습한다(미세조정).",
+  "after": "사전학습-미세조정은 자연어 처리의 표준이 되었고, 모델과 데이터를 더 키운 GPT-3(T23), 대화형 AI(T25)로 이어졌다.",
+  "people": "제이콥 데블린 등(구글, BERT), 알렉 래드퍼드 등(OpenAI, GPT)"
+ },
+ "title": "BERT·GPT: 먼저 읽고, 나중에 배우기",
+ "minutes": 53,
+ "summary": "한국어 문장으로 초소형 트랜스포머를 '빈칸 맞히기'로 사전학습한 뒤, 빈칸 채우기로 무엇을 배웠는지 본다. 그다음 몸통을 얼리고 이름표 20개로 '주어가 동물인 문장' 분류기를 미세조정해, 빈칸식과 다음 글자식 사전학습을 비교한다.",
+ "goals": [
+  "사전학습과 미세조정을 구분해 설명할 수 있다.",
+  "BERT(빈칸 맞히기)와 GPT(다음 낱말 맞히기)의 차이를 설명할 수 있다.",
+  "이름표 데이터가 적을 때 사전학습이 도움이 되는 이유를 설명할 수 있다."
+ ],
+ "concepts": [
+  "pretraining",
+  "finetuning",
+  "masked_lm",
+  "next_token_prediction",
+  "transfer_learning"
+ ],
+ "dataset": "ko_sentences",
+ "engine": {
+  "type": "transformer",
+  "config": {
+   "depth": 2,
+   "heads": 2,
+   "dim": 32
+  }
+ },
+ "explanation": {
+  "title": "책을 많이 읽은 학생이 새 과목도 빨리 배운다",
+  "body": [
+   "사전학습: 이름표 없는 문장만으로 할 수 있는 과제로 모델을 먼저 학습한다. BERT는 문장 낱말의 약 15%를 가리고 맞히게 한다('나는 [?]에 빵을 먹었다'). GPT는 앞 내용으로 다음 낱말을 맞힌다. 이 과정에서 '언제·어디서·무엇을'이 어느 자리에 오는지 같은 언어의 규칙을 익힌다.",
+   "미세조정: 사전학습한 몸통 위에 작은 분류 머리를 붙이고, 원하는 작업의 이름표 데이터로 조금만 더 학습한다. 몸통을 얼리면(가중치 고정) 머리만 배우고, 풀면 몸통도 조금씩 바뀐다.",
+   "오늘의 작업은 '주어가 동물(강아지·고양이)인 문장인가?'를 가리는 것이다. 이름표가 붙은 문장은 동물 반, 아닌 것 반으로 맞춘다. 몸통을 얼리고 머리만 배우게 하면, 사전학습이 몸통에 무엇을 남겼는지가 그대로 성적에 드러난다.",
+   "실제 BERT는 파라미터 1억~3억 개를 책과 위키백과 수십억 낱말로 사전학습했다. 영어 중심 모델이 많아, 한국어에는 한국어로 사전학습한 모델이 따로 필요하다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "pretrain_lm",
+  "eval_fill",
+  "data_label_task",
+  "data_split",
+  "data_take",
+  "model_finetune",
+  "model_transformer",
+  "train_epochs",
+  "eval_accuracy",
+  "vis_loss_curve"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "pretrain_lm",
+   "fields": {
+    "KIND": "next",
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "data_label_task",
+   "fields": {
+    "TASK": "animal"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_take",
+   "fields": {
+    "N": 20
+   }
+  },
+  {
+   "type": "model_finetune",
+   "fields": {
+    "FREEZE": "on"
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "책을 많이 읽은 학생과 거의 읽지 않은 학생에게 똑같이 문제 20개만 보여 주고 새로운 시험을 본다면, 누가 더 잘할까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [한국어 문장]' → '사전학습 [mask] [5]에폭' → '[나는 [?] 빵을 먹었다.] 빈칸 맞혀 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_fill"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 빈칸 맞히기로 5에폭 사전학습한다. '빈칸 맞혀 보기'에서 모델이 [?]에 넣은 낱말 상위 5개를 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "모델이 고른 낱말들은 어떤 종류인가?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "'아침에', '저녁에', '어제'처럼 '언제' 낱말이 주로 나온다. 이름표 없이 문장만 보고도 그 자리에 올 낱말의 종류를 익혔다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'문장 분류 과제 [주어가 동물인가]', '훈련용 80% 나누기', '훈련 데이터 [20]개만 쓰기', '사전학습 모델에 분류 머리 붙이기 몸통 얼리기 [켬]', '[20]번 반복 학습', '정확도 보기'를 붙여 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "model_finetune"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "사전학습 방식을 '다음 글자 맞히기'(GPT식)로 바꿔 사전학습부터 다시 실행한다. 몸통은 계속 얼린다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "몸통을 얼렸을 때 빈칸식과 다음 글자식의 정확도는? 이름표를 전부 쓰면?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서 이름표 20개일 때 다음 글자식은 0.94, 빈칸식은 0.78이었다. 이름표를 전부 쓰면 각각 0.94와 0.92다. 같은 문장으로 배워도 과제에 따라 몸통에 남는 정보가 다르다. 이 과제에는 문장 앞쪽의 주어를 읽고 다음을 예측하는 연습이 더 잘 맞았다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "비교: 사전학습 블록을 빼고 처음부터 학습하는 '트랜스포머' 블록으로 같은 20개를 학습한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "사전학습 없이도 높게 나왔나? 그렇다면 왜일까? 사전학습은 언제 정말 필요할까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서 사전학습 없이도 0.97~1.00이 나왔다. 주어 자리에 '강아지는'이나 '고양이는'이 있는지만 보면 되는, 아주 쉬운 과제이기 때문이다. 사전학습은 과제가 어렵거나(뜻, 문맥 이해) 이름표가 아주 비쌀 때 진짜 힘을 발휘한다. 실험 결과가 예상과 다를 때 그 이유를 따져 보는 것도 과학이다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "몸통 얼리기를 '끔'으로 바꿔 다시 미세조정해 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   },
+   "hint": "얼리지 않으면 학습하는 파라미터가 많아져 데이터가 적을 때 과적합되기도 한다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T14-q1",
+   "text": "BERT의 사전학습 과제는?",
+   "choices": [
+    "다음 낱말 맞히기",
+    "가려진 낱말 맞히기",
+    "번역",
+    "감정 분류"
+   ],
+   "answer": 1,
+   "explain": "앞뒤 문맥을 모두 보고 빈칸을 채운다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T14-q2",
+   "text": "GPT가 글을 생성하는 데 유리한 이유는?",
+   "choices": [
+    "양방향으로 보기 때문",
+    "앞 내용으로 다음 낱말을 맞히는 방식 자체가 글쓰기와 같기 때문",
+    "파라미터가 없어서",
+    "이름표를 써서"
+   ],
+   "answer": 1,
+   "explain": "다음 낱말 예측을 반복하면 글이 된다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T14-q3",
+   "text": "미세조정에서 '몸통 얼리기'의 뜻은?",
+   "choices": [
+    "모델을 지운다",
+    "사전학습한 가중치는 고정하고 새로 붙인 머리만 학습한다",
+    "학습률을 0으로",
+    "데이터를 얼린다"
+   ],
+   "answer": 1,
+   "explain": "학습할 파라미터가 줄어 적은 데이터로도 안정적이다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T14-q4",
+   "text": "사전학습 데이터에 혐오 표현이 많이 섞여 있으면?",
+   "choices": [
+    "상관없다",
+    "모델이 그런 표현과 연관을 배워 미세조정 뒤에도 드러날 수 있다",
+    "자동으로 지워진다",
+    "정확도가 오른다"
+   ],
+   "answer": 1,
+   "explain": "사전학습 데이터의 품질이 모든 하류 작업에 영향을 준다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T14-c1",
+   "title": "얼린 몸통으로 90%",
+   "text": "몸통을 얼린 채(머리만 학습) 이름표 20개로 테스트 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_take",
+     "model_finetune",
+     "pretrain_lm"
+    ]
+   },
+   "hint": "사전학습 방식을 바꿔 보자.",
+   "basis": "엔진 실측(얼림, 이름표 20개): 다음 글자식 0.94, 빈칸식 0.78"
+  },
+  {
+   "id": "T14-c2",
+   "title": "빈칸식 살리기",
+   "text": "빈칸 맞히기(BERT식) 사전학습 몸통을 얼린 채 테스트 정확도 85%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.85
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "pretrain_lm",
+     "model_finetune"
+    ]
+   },
+   "hint": "이름표 수를 늘려 보자.",
+   "basis": "엔진 실측(빈칸식, 얼림): 이름표 20개 0.78, 전체 0.92"
+  }
+ ],
+ "ethics": "대형 언어 모델은 인터넷 글로 사전학습한다. 내가 블로그에 쓴 글이 허락 없이 학습에 쓰였다면 어떤 기분일까? 글쓴이는 무엇을 요구할 수 있을까?",
+ "showCode": true,
+ "ethicsTeacherNote": "학습 데이터 저작권·옵트아웃(robots.txt, 학습 거부 표시), 언론사·작가 소송 사례.",
+ "solutionExpect": {
+  "testAccuracy": 0.94,
+  "note": "엔진 v0.6: 이름표 반반(178문장). 얼림 20개: 다음 글자 0.94 / 빈칸 0.78 / 사전학습 없음 0.97. 전체: 0.94 / 0.92. 처음부터 통째 학습 1.00"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "사전학습 없이 분류 머리 블록 사용",
+   "message": "'분류 머리 붙이기'는 앞에 사전학습 블록이 있어야 해요. 없으면 처음부터 학습하는 것과 같아요."
+  }
+ ],
+ "glossary": [
+  "pretraining",
+  "finetuning",
+  "masked_lm",
+  "next_token_prediction",
+  "transfer_learning"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "pretrain_lm",
+   "fields": {
+    "KIND": "mask",
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_fill",
+   "fields": {
+    "TEXT": "나는 [?] 빵을 먹었다."
+   }
+  }
+ ]
+}

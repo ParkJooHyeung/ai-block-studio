@@ -1,0 +1,426 @@
+{
+ "id": "T29",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "vision",
+ "model": "양자화 (INT8·4비트)",
+ "year": 2022,
+ "prerequisites": [
+  "T1"
+ ],
+ "history": {
+  "before": "학습한 모델의 가중치는 보통 32비트 실수였다. 수십억 개 가중치면 수십 GB라 휴대폰이나 노트북에 넣기 어려웠다.",
+  "idea": "가중치를 8비트나 4비트 정수 몇 단계로 반올림해 저장한다. 크기가 4~8배 줄고 계산도 빨라지는데, 정확도는 생각보다 적게 떨어진다.",
+  "after": "LLM.int8, GPTQ(2022) 이후 4비트 양자화가 널리 퍼져, 노트북과 휴대폰에서 언어 모델을 돌리는 시대가 열렸다. 이 도구의 사전학습 모델도 작게 줄여 내려받는다.",
+  "people": "팀 데트머스 등(LLM.int8, 2022), 일리아스 프란타르 등(GPTQ, 2022)"
+ },
+ "title": "양자화: 숫자를 줄여 작고 빠르게",
+ "minutes": 55,
+ "summary": "T1에서 만든 LeNet을 학습한 뒤 가중치를 32·8·4·2비트로 줄여 모델 크기와 정확도가 어떻게 바뀌는지 표로 비교한다.",
+ "goals": [
+  "양자화의 원리(범위를 2^b 단계로 반올림)를 설명할 수 있다.",
+  "비트 수에 따른 모델 크기를 계산할 수 있다.",
+  "크기와 정확도의 맞바꿈을 설명할 수 있다."
+ ],
+ "concepts": [
+  "quantization",
+  "bit",
+  "model_size",
+  "on_device"
+ ],
+ "dataset": "digits",
+ "engine": {
+  "type": "cnn",
+  "config": {
+   "quantize": "symmetric-per-layer"
+  }
+ },
+ "explanation": {
+  "title": "자를 덜 촘촘하게",
+  "body": [
+   "32비트 실수는 아주 촘촘한 자와 같다. 8비트 정수는 −127~127의 255칸짜리 자다. 층마다 가중치의 가장 큰 절댓값을 127칸에 맞추고, 각 가중치를 가장 가까운 칸으로 반올림한다.",
+   "가중치 하나가 4바이트에서 1바이트가 되니 크기는 4분의 1이 된다. 4비트면 8분의 1, 2비트면 16분의 1이다.",
+   "반올림 오차가 생기지만, 신경망은 작은 오차에 강한 편이라 8비트는 정확도가 거의 그대로다. 비트를 너무 줄이면 칸이 너무 성겨 정확도가 무너진다.",
+   "모델 크기 = 파라미터 수 × 비트 수 ÷ 8 바이트다. 70억 파라미터 모델은 16비트면 약 14GB, 4비트면 약 3.5GB다."
+  ],
+  "formula": "q=\\mathrm{round}\\!\\left(\\frac{w}{s}\\right),\\quad s=\\frac{\\max|w|}{2^{b-1}-1},\\quad \\hat w=s\\,q"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "model_nn",
+  "layer_conv",
+  "layer_pool",
+  "layer_flatten",
+  "model_layer",
+  "train_epochs",
+  "eval_accuracy",
+  "quantize",
+  "eval_size"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 6,
+       "SIZE": 5,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 16,
+       "SIZE": 5,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_flatten"
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 64,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "quantize",
+   "fields": {
+    "BITS": 4
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_size"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "사진을 압축하면 용량이 줄지만 화질이 조금 떨어진다. AI 모델도 압축할 수 있을까? 얼마나 줄여도 괜찮을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [손글씨 숫자]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '신경망 만들기' (안쪽에 '합성곱 층 필터 [6]개 크기 [5] 활성화 [ReLU]' → '풀링 층 [2] 칸씩 묶어 가장 큰 값 남기기' → '합성곱 층 필터 [16]개 크기 [5] 활성화 [ReLU]' → '풀링 층 [2] 칸씩 묶어 가장 큰 값 남기기' → '펼치기 (2차원 → 1줄)' → '층 추가 뉴런 [64]개 활성화 [ReLU]') → '[5]번 반복 학습' → '정확도 보기' → '모델 크기 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_size"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(LeNet)을 실행해 정확도와 모델 크기(KB)를 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "엔진 LeNet(같은 크기 패딩)은 파라미터 53,462개 × 4바이트 ≈ 208.8KB, 정확도 0.999."
+  },
+  {
+   "kind": "task",
+   "text": "학습 블록 뒤에 '가중치 [8]비트로 줄이기'를 넣어 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "quantize"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "비트를 4, 2로 바꿔 실행하며 정확도와 크기를 표에 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "비트를 줄이면 크기와 정확도는 어떻게 변하나? 정확도가 크게 떨어지기 시작하는 비트는?",
+   "minutes": 6,
+   "widget": "chart",
+   "check": null,
+   "answer": "크기는 32 → 8 → 4 → 2비트에서 1 : 1/4 : 1/8 : 1/16로 준다(엔진 실측 208.8 → 52.2 → 26.1 → 13.1KB). 정확도는 0.999, 0.999, 0.997로 거의 그대로이다가 2비트에서 0.382로 무너진다. 3비트(19.6KB)는 0.991이다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "휴대폰에서 AI를 돌리려면 양자화가 왜 중요한가? 개인정보 면에서 좋은 점은?",
+   "minutes": 4,
+   "widget": null,
+   "check": null,
+   "answer": "모델이 작아야 휴대폰 메모리에 들어가고 빠르게 돈다. 기기 안에서 돌면 사진·대화를 서버로 보내지 않아도 된다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T29-q1",
+   "text": "파라미터 1,000만 개 모델을 8비트로 저장하면 약 몇 MB인가?",
+   "choices": [
+    "1.25MB",
+    "10MB",
+    "40MB",
+    "80MB"
+   ],
+   "answer": 1,
+   "explain": "1,000만 × 1바이트 = 10MB(32비트면 40MB).",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T29-q2",
+   "text": "가중치 최대 절댓값이 0.5, 8비트(127칸)일 때 0.25는 몇 칸인가?",
+   "choices": [
+    "32",
+    "64",
+    "127",
+    "25"
+   ],
+   "answer": 1,
+   "explain": "s = 0.5 ÷ 127, 0.25 ÷ s = 63.5 → 반올림 64.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T29-q3",
+   "text": "양자화로 정확도가 크게 떨어지는 경우는?",
+   "choices": [
+    "8비트",
+    "비트를 너무 적게 해 칸이 성길 때",
+    "모델이 클 때",
+    "데이터가 많을 때"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T29-q4",
+   "text": "70억 파라미터를 4비트로 줄이면 약?",
+   "choices": [
+    "3.5GB",
+    "7GB",
+    "14GB",
+    "28GB"
+   ],
+   "answer": 0,
+   "explain": "70억 × 0.5바이트 = 35억 바이트 ≈ 3.5GB.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T29-c1",
+   "title": "8분의 1로",
+   "text": "모델 크기 30KB 이하로 정확도 95%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "modelKB",
+     "op": "<=",
+     "value": 30
+    },
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "quantize"
+    ]
+   },
+   "hint": "LeNet 53,462개 × 4비트 ≈ 26.1KB",
+   "basis": "엔진 실측: 4비트 26.1KB, 정확도 0.997 (53,462 × 0.5바이트 ÷ 1,024)"
+  },
+  {
+   "id": "T29-c2",
+   "title": "더 작게",
+   "text": "모델 크기 20KB 이하로 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "modelKB",
+     "op": "<=",
+     "value": 20
+    },
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "quantize"
+    ]
+   },
+   "hint": "파라미터를 줄이거나 비트를 줄이거나.",
+   "basis": "엔진 실측: 3비트 19.6KB 0.991 / 2비트 13.1KB 0.382"
+  }
+ ],
+ "ethics": "AI를 내 휴대폰 안에서만 돌리면 대화나 사진을 회사 서버에 보내지 않아도 된다. 대신 성능이 조금 떨어진다. 나는 어느 쪽을 고를까? 어떤 일에는 어느 쪽이 맞을까?",
+ "showCode": true,
+ "ethicsTeacherNote": "온디바이스 AI와 개인정보, 이 도구가 모든 계산을 브라우저 안에서 하는 이유와 연결.",
+ "solutionExpect": {
+  "modelKB": 26.1,
+  "testAccuracy": 0.997,
+  "params": 53462,
+  "note": "엔진 v0.6 (same 패딩): 32비트 208.8KB 0.999 / 8 52.2 0.999 / 4 26.1 0.997 / 3 19.6 0.991 / 2 13.1 0.382"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "학습 전에 양자화",
+   "message": "양자화는 학습을 마친 뒤에 해요. 학습 전 가중치를 줄이면 의미가 없어요."
+  }
+ ],
+ "glossary": [
+  "quantization",
+  "bit",
+  "model_size",
+  "on_device"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 6,
+       "SIZE": 5,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 16,
+       "SIZE": 5,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_flatten"
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 64,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_size"
+  }
+ ]
+}

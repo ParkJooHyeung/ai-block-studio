@@ -1,0 +1,338 @@
+{
+ "id": "T19",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "generation",
+ "lane": "vision",
+ "model": "조건부 디퓨전 (Stable Diffusion 계열)",
+ "year": 2022,
+ "prerequisites": [
+  "T18"
+ ],
+ "history": {
+  "before": "디퓨전(T18)은 데이터 같은 그림을 만들었지만 '무엇을' 그릴지 정할 수 없었고, 큰 그림에서는 아주 느렸다.",
+  "idea": "노이즈 예측 모델에 조건(문장이나 이름표)을 함께 넣고, 조건 있는 예측과 없는 예측의 차이를 키워(안내, guidance) 조건을 더 강하게 따르게 한다. VAE(T16)로 줄인 작은 잠재 공간에서 디퓨전을 돌려 빠르게 만든다.",
+  "after": "Stable Diffusion·DALL·E 2·Imagen(2022)이 문장으로 그림을 그리는 시대를 열었다. 최근 모델은 흐름 매칭(T20)과 트랜스포머를 쓴다.",
+  "people": "로빈 롬바흐 등(잠재 디퓨전, 2022), 조너선 호·팀 살리먼스(분류기 없는 안내, 2021)"
+ },
+ "title": "텍스트→이미지: '3을 그려 줘'",
+ "minutes": 55,
+ "summary": "손글씨 숫자로 '숫자 이름표를 조건으로 받는' 초소형 디퓨전을 학습하고, 안내 강도를 바꿔 원하는 숫자가 얼마나 정확하고 다양하게 그려지는지 본다. 실제 대형 모델은 개념 카드로만 소개한다.",
+ "goals": [
+  "조건부 생성의 뜻을 설명할 수 있다.",
+  "안내 강도가 정확도와 다양성에 주는 영향을 설명할 수 있다.",
+  "잠재 공간에서 생성하면 빨라지는 이유를 설명할 수 있다."
+ ],
+ "concepts": [
+  "conditional_generation",
+  "guidance",
+  "latent_diffusion",
+  "diffusion"
+ ],
+ "dataset": "digits",
+ "engine": {
+  "type": "diffusion",
+  "config": {
+   "conditional": true,
+   "dropCondition": 0.1
+  }
+ },
+ "explanation": {
+  "title": "조건을 넣고, 조건 쪽으로 더 세게",
+  "body": [
+   "노이즈 예측 모델에 '이 그림은 숫자 3'이라는 조건을 함께 넣어 학습하면, 생성할 때 조건을 바꿔 원하는 숫자를 그리게 할 수 있다.",
+   "학습 중 10% 정도는 조건을 지우고 학습해, 같은 모델이 조건 없는 예측도 할 수 있게 한다. 생성할 때는 ε = ε(조건 없음) + w × (ε(조건) − ε(조건 없음))처럼 두 예측의 차이를 w배로 키운다. 이것이 분류기 없는 안내다.",
+   "w가 크면 조건을 강하게 따라 정확하지만 그림이 비슷비슷해지고, 작으면 다양하지만 엉뚱한 숫자가 섞인다.",
+   "실제 텍스트→이미지 모델은 조건으로 숫자 대신 문장 인코더가 만든 벡터를 쓰고, 큰 그림을 VAE로 작게 줄인 잠재 공간에서 디퓨전을 한다. 512×512 그림을 64×64 잠재로 줄이면 계산이 수십 배 준다."
+  ],
+  "formula": "\\hat\\epsilon=\\epsilon_\\theta(x_t,\\varnothing)+w\\,\\big(\\epsilon_\\theta(x_t,c)-\\epsilon_\\theta(x_t,\\varnothing)\\big)"
+ },
+ "toolbox": [
+  "data_sample",
+  "diff_noise",
+  "model_denoiser",
+  "cond_label",
+  "train_epochs",
+  "vis_loss_curve",
+  "diff_sample_cond",
+  "vis_samples",
+  "vis_diffusion"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "model_denoiser",
+   "fields": {
+    "UNITS": 128
+   }
+  },
+  {
+   "type": "cond_label"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 10
+   }
+  },
+  {
+   "type": "diff_sample_cond",
+   "fields": {
+    "LABEL": 3,
+    "GUIDE": 2,
+    "N": 16
+   }
+  },
+  {
+   "type": "vis_samples"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "그림 그리는 AI에게 '고양이를 그려 줘'라고 하면 고양이를 그린다. T18의 디퓨전은 아무 그림이나 그렸다. 원하는 것을 그리게 하려면 무엇을 더 알려 줘야 할까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '예제 데이터 불러오기 [손글씨 숫자]' → '노이즈 더하기 [50]단계' → '노이즈 예측 모델 뉴런 [128]' → '조건 넣기 (숫자 이름표)' → '[10]번 반복 학습'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "train_epochs"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 숫자 이름표를 조건으로 받는 노이즈 예측 모델을 학습한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "hint": "그림 데이터라 T18보다 학습이 오래 걸린다."
+  },
+  {
+   "kind": "task",
+   "text": "'숫자 [3] 그리기 안내 강도 [2] 그림 [16]장'과 '생성 결과 보기'를 붙여 실행한다. 다른 숫자로도 해 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "diff_sample_cond"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "그린 그림 중 원하는 숫자로 보이는 비율은? (결과 패널의 '조건 정확도'는 숫자 분류기가 채점한 값)",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측에서는 숫자 0~9 모두 조건 정확도 1.0이었다. 안내 강도를 0 → 5로 올리면 다양성이 0.150 → 0.044로 줄어 비슷한 모양만 나온다. 일부는 흐리거나 다른 숫자와 섞인 모양이다."
+  },
+  {
+   "kind": "task",
+   "text": "안내 강도를 0, 1, 5로 바꿔 같은 숫자를 그려 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "안내 강도가 커지면 조건 정확도와 그림의 다양성은 어떻게 바뀌나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "0이면 조건을 무시해 아무 숫자나 나온다. 커질수록 원하는 숫자가 정확해지지만 16장이 서로 비슷해지고 지나치면 획이 과장된다. 정확성과 다양성의 맞바꿈이다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "개념 카드: 실제 텍스트→이미지 모델에서 '조건'은 무엇이고, 왜 잠재 공간에서 디퓨전을 할까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null,
+   "answer": "조건은 문장을 문장 인코더로 바꾼 벡터다. 큰 그림을 VAE로 줄인 잠재 공간에서 디퓨전을 하면 단계마다 계산할 숫자가 수십 배 적어 빠르다."
+  },
+  {
+   "kind": "quiz",
+   "id": "T19-q1",
+   "text": "분류기 없는 안내에서 w = 0이면?",
+   "choices": [
+    "조건을 매우 강하게 따른다",
+    "조건 없는 예측만 쓴다",
+    "생성이 멈춘다",
+    "노이즈가 없다"
+   ],
+   "answer": 1,
+   "explain": "ε̂ = ε(조건 없음)이 된다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T19-q2",
+   "text": "학습 중 일부러 조건을 지우는 이유는?",
+   "choices": [
+    "데이터를 아끼려고",
+    "같은 모델이 조건 없는 예측도 할 수 있게 해 안내에 쓰려고",
+    "과적합을 일부러 만들려고",
+    "속도 때문에"
+   ],
+   "answer": 1,
+   "explain": "두 예측의 차이가 안내 방향이 된다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T19-q3",
+   "text": "512×512 그림을 64×64 잠재로 줄이면 한 단계에서 다룰 위치 수는 몇 분의 1이 되나?",
+   "choices": [
+    "8분의 1",
+    "64분의 1",
+    "2분의 1",
+    "그대로"
+   ],
+   "answer": 1,
+   "explain": "(512 ÷ 64)² = 64.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T19-q4",
+   "text": "'유명 화가 이름 + 그림체' 문장으로 그림을 만들 때의 쟁점은?",
+   "choices": [
+    "없다",
+    "학습 데이터의 저작권과 화가의 동의, 생계 영향",
+    "그림이 너무 작다",
+    "색이 없다"
+   ],
+   "answer": 1,
+   "explain": "여러 나라에서 소송과 제도 논의가 진행 중이다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T19-c1",
+   "title": "원하는 숫자 그리기",
+   "text": "조건 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "condAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "cond_label",
+     "diff_sample_cond"
+    ]
+   },
+   "hint": "안내 강도와 학습 에폭.",
+   "basis": "엔진 실측(50걸음, 뉴런 128, 10에폭): 안내 0~5 모두 조건 정확도 1.0, 다양성 0.150 → 0.044"
+  },
+  {
+   "id": "T19-c2",
+   "title": "다양하면서 정확하게",
+   "text": "안내 강도 2 이하로 조건 정확도 80%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "condAccuracy",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "diff_sample_cond"
+    ]
+   },
+   "basis": "엔진 실측: 안내 0에서도 1.0"
+  }
+ ],
+ "ethics": "문장 하나로 실제처럼 보이는 사진을 만들 수 있다. 일어나지 않은 사건의 '사진'이 뉴스처럼 퍼진다면? AI가 만든 그림에 표시를 꼭 해야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "생성 이미지 표시(워터마크, 콘텐츠 출처 표준), 허위 정보, 선거 관련 규정.",
+ "solutionExpect": {
+  "note": "엔진 실측: 안내 강도 0/1/2/5 조건 정확도와 다양성(16장 평균 쌍별 거리)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "조건 블록 없이 학습",
+   "message": "'조건 넣기'가 없으면 모델이 숫자 이름표를 모른 채 학습돼 원하는 숫자를 그릴 수 없어요."
+  }
+ ],
+ "glossary": [
+  "conditional_generation",
+  "guidance",
+  "latent_diffusion",
+  "diffusion"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "model_denoiser",
+   "fields": {
+    "UNITS": 128
+   }
+  },
+  {
+   "type": "cond_label"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 10
+   }
+  }
+ ]
+}

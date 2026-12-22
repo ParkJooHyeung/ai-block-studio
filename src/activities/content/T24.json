@@ -1,0 +1,338 @@
+{
+ "id": "T24",
+ "level": "high",
+ "unit": 3,
+ "tier": "advanced",
+ "track": "history",
+ "era": "modern",
+ "branch": "language",
+ "lane": "language",
+ "model": "LoRA",
+ "year": 2021,
+ "prerequisites": [
+  "T23"
+ ],
+ "history": {
+  "before": "거대한 언어 모델을 새 작업에 맞게 미세조정하려면 모든 가중치를 다시 학습해야 해서, 작업마다 모델 전체 크기의 복사본과 큰 GPU 메모리가 필요했다.",
+  "idea": "원래 가중치 W는 얼리고, 그 옆에 아주 얇은 두 행렬의 곱 B·A(랭크 r)를 더해 그것만 학습한다. 학습할 숫자가 수천 분의 1로 준다.",
+  "after": "LoRA는 공개 언어 모델과 이미지 생성 모델을 개인·작은 팀이 미세조정하는 표준 방법이 되었다. 4비트로 줄인 모델 위에 LoRA를 붙이는 QLoRA(2023)도 널리 쓰인다.",
+  "people": "에드워드 후 등 (마이크로소프트, 2021)"
+ },
+ "title": "LoRA: 작은 어댑터로 새 말투 가르치기",
+ "minutes": 53,
+ "summary": "반말 문장으로 사전학습한 작은 GPT를 얼리고, 존댓말 문장 120개로 LoRA 어댑터만 학습해 말투를 바꾼다. 학습하는 파라미터 수와 결과를 전체 미세조정과 비교한다.",
+ "goals": [
+  "LoRA의 구조(얼린 W + 저랭크 BA)를 설명할 수 있다.",
+  "랭크 r에 따른 학습 파라미터 수를 계산할 수 있다.",
+  "전체 미세조정과 LoRA의 장단점을 설명할 수 있다."
+ ],
+ "concepts": [
+  "lora",
+  "low_rank",
+  "freeze",
+  "finetuning",
+  "parameters"
+ ],
+ "dataset": "ko_polite",
+ "engine": {
+  "type": "transformer",
+  "config": {
+   "lora": true
+  }
+ },
+ "explanation": {
+  "title": "큰 책은 그대로 두고 메모지만 붙이기",
+  "body": [
+   "출력 = W·x인 층에서 W가 512×512라면 숫자가 262,144개다. LoRA는 W를 얼리고 출력 = W·x + B·(A·x)로 바꾼다. A는 r×512, B는 512×r이다. r = 4면 학습할 숫자는 4×512 + 512×4 = 4,096개로 W의 1.6%다.",
+   "처음에 B를 0으로 두면 학습 시작 때는 원래 모델과 똑같다. 학습하면서 B·A가 '바꿀 만큼만' 자란다.",
+   "작업마다 작은 어댑터 파일만 저장하면 되고, 필요할 때 갈아 끼울 수 있다. 원래 모델의 능력은 그대로 남는다.",
+   "오늘은 ko_sentences(반말)로 사전학습한 작은 GPT에, '-어요'로 끝나는 존댓말 문장 120개로 어댑터를 학습한다. 생성 문장 중 '요.'로 끝나는 비율(말투 비율)로 결과를 잰다."
+  ],
+  "formula": "h=W_0x+\\frac{\\alpha}{r}BAx,\\qquad A\\in\\mathbb R^{r\\times k},\\;B\\in\\mathbb R^{d\\times r}"
+ },
+ "toolbox": [
+  "model_pretrained",
+  "data_sample",
+  "gen_text",
+  "lora_freeze",
+  "lora_adapter",
+  "eval_trainable",
+  "train_epochs",
+  "vis_loss_curve",
+  "eval_style"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "ko_gpt"
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_polite"
+   }
+  },
+  {
+   "type": "lora_freeze"
+  },
+  {
+   "type": "lora_adapter",
+   "fields": {
+    "RANK": 4
+   }
+  },
+  {
+   "type": "eval_trainable"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 10
+   }
+  },
+  {
+   "type": "gen_text",
+   "fields": {
+    "START": "저는",
+    "N": 20,
+    "TEMP": 0.7
+   }
+  },
+  {
+   "type": "eval_style"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "두꺼운 백과사전에 새 내용을 넣고 싶다. 책 전체를 다시 인쇄할까, 필요한 쪽에 메모지만 붙일까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "빈 작업대에서 시작한다. 블록 꾸러미에서 블록을 찾아 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 조립하자: '미리 학습된 모델 [ko_gpt]' → '[저는]로 시작해 글자 [20]개 만들기 온도 [0.7]' → '말투 비율 보기'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "막히면 '다음 블록 하나만' 힌트로 어느 묶음에 있는지 볼 수 있다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_style"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. 반말로 학습된 작은 GPT가 '저는'으로 시작해 만든 문장과 말투 비율(요.로 끝나는 비율)을 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'예제 데이터 [존댓말 문장]', '가중치 얼리기', 'LoRA 어댑터 랭크 [4]', '학습하는 파라미터 수 보기', '[10]번 반복 학습'을 넣고 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "lora_adapter"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "전체 파라미터 중 학습한 것은 몇 %인가? 말투 비율은 어떻게 바뀌었나? 내용(누가·언제·무엇을)은 유지되나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "학습한 파라미터는 전체의 몇 %에 불과하다(엔진 표시). 그런데도 문장 끝이 '-어요.'로 바뀐다. 문장 구조와 낱말은 사전학습한 모델의 것이 그대로 쓰인다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "랭크를 1, 4, 16으로 바꿔 학습하는 파라미터 수와 말투 비율을 표로 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'가중치 얼리기'와 'LoRA 어댑터'를 빼고(전체 미세조정) 같은 데이터로 학습해 비교한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "전체 미세조정과 LoRA를 학습 파라미터 수, 말투 비율, 원래 문장 실력(다양한 낱말을 쓰는지) 면에서 비교하자.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "전체 미세조정은 학습할 숫자가 훨씬 많고, 데이터가 80문장뿐이라 그 문장들을 외워 비슷한 문장만 내기 쉽다. LoRA는 적은 숫자로 말투만 바꾸고 원래 능력을 잘 지킨다. 엔진 실측에서 말투 비율은 랭크 1이 0.90(학습 비율 0.8%), 랭크 4가 0.95, 전체 미세조정이 1.0이었다. 1%도 안 되는 숫자로 거의 같은 효과를 냈다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "T24-q1",
+   "text": "512×512 층에 랭크 8 LoRA를 붙이면 학습할 숫자는?",
+   "choices": [
+    "8개",
+    "4,096개",
+    "8,192개",
+    "262,144개"
+   ],
+   "answer": 2,
+   "explain": "8×512 + 512×8 = 8,192개.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T24-q2",
+   "text": "LoRA에서 B를 처음에 0으로 두는 이유는?",
+   "choices": [
+    "계산을 줄이려고",
+    "학습 시작 때 모델 출력이 원래와 똑같게 하려고",
+    "랭크를 정하려고",
+    "얼리려고"
+   ],
+   "answer": 1,
+   "explain": "B·A = 0이므로 원래 모델에서 출발한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T24-q3",
+   "text": "LoRA의 장점이 아닌 것은?",
+   "choices": [
+    "작업마다 작은 어댑터만 저장",
+    "GPU 메모리 절약",
+    "원래 모델 능력 보존",
+    "원래 모델보다 항상 더 똑똑해진다"
+   ],
+   "answer": 3,
+   "explain": "어댑터는 원래 모델 위에서 조금 바꿀 뿐이다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "T24-q4",
+   "text": "공개 모델을 LoRA로 특정 인물 말투나 얼굴을 흉내 내게 미세조정할 때의 문제는?",
+   "choices": [
+    "문제없다",
+    "당사자 동의 없는 사칭·딥페이크에 쓰일 수 있다",
+    "파라미터가 너무 많다",
+    "학습이 안 된다"
+   ],
+   "answer": 1,
+   "explain": "쉬운 미세조정은 오용도 쉽게 만든다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "T24-c1",
+   "title": "말투 바꾸기",
+   "text": "학습하는 파라미터를 전체의 5% 이하로 쓰면서 말투 비율 80%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "styleRate",
+     "op": ">=",
+     "value": 0.8
+    },
+    {
+     "metric": "trainableRatio",
+     "op": "<=",
+     "value": 0.05
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "lora_adapter"
+    ]
+   },
+   "hint": "랭크와 에폭.",
+   "basis": "엔진 실측 10에폭: 랭크 4 학습 비율 0.031, 말투 0.95 (기본 모델 0.05)"
+  },
+  {
+   "id": "T24-c2",
+   "title": "가장 얇은 어댑터",
+   "text": "랭크 1 어댑터로 말투 비율 60%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "styleRate",
+     "op": ">=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "lora_adapter"
+    ]
+   },
+   "basis": "엔진 실측: 랭크 1 학습 비율 0.008, 말투 0.90"
+  }
+ ],
+ "ethics": "누구나 공개 모델을 내려받아 LoRA로 미세조정할 수 있다. 안전 장치를 걷어 내는 미세조정도 가능하다. 공개 모델은 계속 공개되어야 할까? 누가 책임져야 할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "오픈 웨이트 모델의 장점(연구 접근성)과 위험(안전 장치 제거), 책임 분담 논쟁.",
+ "solutionExpect": {
+  "note": "엔진 실측: 랭크 1/4/16 학습 파라미터 비율·styleRate, 전체 미세조정 비교. ko_gpt = ko_sentences로 사전학습한 엔진 기본 GPT"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "얼리기 없이 어댑터만 붙임",
+   "message": "'가중치 얼리기'가 없으면 원래 가중치도 함께 학습돼 LoRA의 장점이 사라져요."
+  }
+ ],
+ "glossary": [
+  "lora",
+  "low_rank",
+  "freeze",
+  "finetuning",
+  "parameters"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "model_pretrained",
+   "fields": {
+    "NAME": "ko_gpt"
+   }
+  },
+  {
+   "type": "gen_text",
+   "fields": {
+    "START": "저는",
+    "N": 20,
+    "TEMP": 0.7
+   }
+  },
+  {
+   "type": "eval_style"
+  }
+ ]
+}
