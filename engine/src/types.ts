@@ -347,7 +347,7 @@ export interface MLEngine {
   generateDetection(opts: { n: number; size?: number; maxObjects?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
   loadPixels(name: string): Promise<PixelDataset>;
   textToSequences(text: string | string[], opts?: { window?: number; name?: string }): Promise<SequenceDataset>;
-  generateSequenceTask(kind: 'remember_first' | 'brackets', opts: { n: number; length: number; seed?: number; easy?: boolean }): Promise<SequenceDataset>;
+  generateSequenceTask(kind: 'remember_first' | 'brackets', opts: { n: number; length: number; seed?: number; easy?: boolean; mixed?: boolean }): Promise<SequenceDataset>;
   concatSequences(ds: SequenceDataset[], name?: string): Promise<SequenceDataset>;
   splitAny<T extends PixelDataset | SequenceDataset>(ds: T, ratio: number, seed?: number): Promise<{ train: T; test: T }>;
   shiftPixels(ds: PixelDataset, px: number, seed?: number): Promise<PixelDataset>;

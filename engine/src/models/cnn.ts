@@ -124,6 +124,10 @@ export class CNNModel extends BaseModel {
     this.rng = new Rng(this.config.seed ?? CNN_DEFAULTS.seed);
   }
 
+  protected defaultLearningRate() {
+    return CNN_DEFAULTS.learningRate;
+  }
+
   protected defaultBlocks(): LayerBlock[] {
     // LeNet 비슷한 기본값
     return [
@@ -203,7 +207,7 @@ export class CNNModel extends BaseModel {
     const x = this.body(tf, input, this.config.blocks ?? this.defaultBlocks());
     const out = this.headFor(tf, x, d);
     this.model = tf.model({ inputs: input, outputs: out });
-    this.opt = tf.train.adam(this.config.learningRate ?? CNN_DEFAULTS.learningRate);
+    this.opt = tf.train.adam(this.config.learningRate ?? this.defaultLearningRate());
     this.shape = shape;
     this.classNames = d.classNames.slice();
     return this.model;
@@ -435,6 +439,11 @@ export class YoloModel extends CNNModel {
   readonly type = 'yolo' as const;
   private S = 4;
   private C = 3;
+
+  /** 도형 장면 400~800장, 30에폭 기준으로 고른 값 (0.001 은 30에폭에 정밀도·재현율 0.7 근처에 머문다) */
+  protected defaultLearningRate() {
+    return 0.005;
+  }
 
   protected defaultBlocks(): LayerBlock[] {
     return [

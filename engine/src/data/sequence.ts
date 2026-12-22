@@ -62,11 +62,12 @@ export function decode(d: { vocab: string[] }, ids: number[]): string {
  * - remember_first: 첫 글자(가·나·다·라 중 하나)를 length−1 개의 글자 뒤까지 기억해 맞히기. 우연이면 25%.
  *   뒤 글자는 8종(가~아) 전체에서 무작위라 목표 글자가 또 나올 수 있다 ("처음" 것만 기억). 콘텐츠 T10 시뮬과 같은 정의.
  *   easy: true 면 뒤 글자에서 가~라를 빼서 더 쉽게.
+ *   mixed: true 면 길이를 2~length 에서 고르게 섞는다 (거리별 정확도 막대를 여러 개 그릴 때).
  * - brackets: '(' ')' 로 된 순서가 짝이 맞는지. 맞는 것과 하나만 어긋난 것이 반반.
  */
 export function generateSequenceTask(
   kind: 'remember_first' | 'brackets',
-  { n, length, seed = 1, easy = false }: { n: number; length: number; seed?: number; easy?: boolean },
+  { n, length, seed = 1, easy = false, mixed = false }: { n: number; length: number; seed?: number; easy?: boolean; mixed?: boolean },
 ): SequenceDataset {
   const rng = new Rng(seed);
   const L = Math.max(2, Math.min(200, Math.round(length)));
@@ -78,11 +79,12 @@ export function generateSequenceTask(
     for (let i = 0; i < n; i++) {
       const y = i % 4;
       const s = [y];
-      for (let t = 1; t < L; t++) s.push(easy ? 4 + rng.int(4) : rng.int(8));
+      const len = mixed ? 2 + rng.int(L - 1) : L;
+      for (let t = 1; t < len; t++) s.push(easy ? 4 + rng.int(4) : rng.int(8));
       sequences.push(s);
       labels.push(y);
     }
-    return { kind: 'sequence', name: `첫 글자 기억하기 (길이 ${L})`, vocab, task: 'classify', sequences, labels, classNames: vocab.slice(0, 4), distances: labels.map(() => L - 1) };
+    return { kind: 'sequence', name: `첫 글자 기억하기 (길이 ${L})`, vocab, task: 'classify', sequences, labels, classNames: vocab.slice(0, 4), distances: sequences.map((q) => q.length - 1) };
   }
   if (kind === 'brackets') {
     const half = Math.max(1, Math.floor(L / 2));
