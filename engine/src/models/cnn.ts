@@ -110,7 +110,45 @@ export class CNNModel extends BaseModel {
     return JSON.stringify(a.blocks ?? null) !== JSON.stringify(b.blocks ?? null) || a.seed !== b.seed || a.grid !== b.grid;
   }
 
+  protected floatWeights?: TF.Tensor[];
+  protected bits = 32;
+
+  /**
+   * v0.6 T29 양자화: 가중치 텐서(층의 커널·편향)마다 대칭 정수로 반올림. scale = max|w| / (2^(bits−1) − 1).
+   * 처음 부를 때 원래(32비트) 가중치를 기억해 두므로 bits 를 바꿔 여러 번 불러도 되고, 32 를 주면 되돌린다.
+   * 크기 = 파라미터 수 × bits ÷ 8 ÷ 1024 KB.
+   */
+  async quantize(bits: number) {
+    if (!this.model) throw new EngineError('NOT_TRAINED', '양자화할 모델을 먼저 학습시키세요.');
+    const b = Math.round(bits);
+    if (!(b >= 2 && b <= 32)) throw new EngineError('BAD_CONFIG', '비트 수는 2~32 사이여야 해요.');
+    const tf = this.tf!;
+    this.floatWeights ??= this.model.getWeights().map((w) => tf.keep(w.clone()));
+    const levels = b >= 32 ? 0 : 2 ** (b - 1) - 1;
+    const q = this.floatWeights.map((w) =>
+      tf.tidy(() => {
+        if (!levels) return w.clone();
+        const scale = tf.div(tf.max(tf.abs(w)), levels);
+        const safe = tf.maximum(scale, 1e-12);
+        return tf.mul(tf.clipByValue(tf.round(tf.div(w, safe)), -levels, levels), safe);
+      }),
+    );
+    this.model.setWeights(q);
+    tf.dispose(q);
+    this.bits = b;
+    return this.sizeInfo();
+  }
+
+  /** 파라미터 수와 지금 비트 수의 크기 (KB, 1KB = 1,024바이트) */
+  sizeInfo() {
+    const params = this.model ? this.model.countParams() : 0;
+    return { params, bits: this.bits, modelKB: (params * this.bits) / 8 / 1024 };
+  }
+
   reset() {
+    this.floatWeights?.forEach((w) => w.dispose());
+    this.floatWeights = undefined;
+    this.bits = 32;
     this.model?.dispose();
     this.probe = undefined;
     this.opt?.dispose();

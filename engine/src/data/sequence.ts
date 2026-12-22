@@ -15,6 +15,20 @@ export interface SequenceDataset {
   distances?: number[];
   /** next: 원문 문장 */
   text?: string[];
+  /** v0.6 next: 순서마다 손실을 셀 첫 자리 (그 앞 = 문제 부분이라 맞히지 않음). 덧셈 과제 */
+  lossFrom?: number[];
+  /** v0.6 덧셈 과제: 순서마다 문제 */
+  problems?: ArithProblem[];
+  /** v0.6 덧셈 과제: 'direct' = 답만, 'steps' = 자릿수별 풀이 뒤 답 */
+  arithMode?: 'direct' | 'steps';
+}
+
+export interface ArithProblem {
+  a: number;
+  b: number;
+  answer: number;
+  /** 받아올림이 한 번이라도 있는지 */
+  carry: boolean;
 }
 
 export const END = '\n';

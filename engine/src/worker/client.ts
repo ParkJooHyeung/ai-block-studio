@@ -112,13 +112,31 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
       ...(type === 'vae' ? { reconstruct: (x: unknown) => mcall('reconstruct', [x]), latent: (d: unknown) => mcall('latent', [d]) } : {}),
       ...(type === 'contrastive' ? { embeddings: (d: unknown) => mcall('embeddings', [d]) } : {}),
       ...(type === 'yolo' ? { detect: (img: unknown, o?: unknown) => mcall('detect', [img, o]) } : {}),
+      ...(type === 'transformer'
+        ? {
+            getVocab: () => mcall('getVocab', []),
+            fillMask: (t: string, k?: number) => mcall('fillMask', [t, k]),
+            freeze: () => void mcall('freeze', []),
+            unfreeze: () => void mcall('unfreeze', []),
+            addLoRA: (r?: number) => void mcall('addLoRA', [r]),
+            paramCounts: () => mcall('paramCounts', []),
+            generateMany: (p: string, c: number, o?: unknown) => mcall('generateMany', [p, c, o]),
+            styleRate: (o?: unknown) => mcall('styleRate', [o]),
+            collectPreferences: (o?: unknown) => mcall('collectPreferences', [o]),
+            dpo: (pairs: unknown, o?: unknown) => mcall('dpo', [pairs, o]),
+            trainRL: async (d: unknown, o?: unknown) => mcall('trainRL', [await ref(d as never), o]),
+          }
+        : {}),
+      ...(type === 'cnn' ? { quantize: (b: number) => mcall('quantize', [b]), sizeInfo: () => mcall('sizeInfo', []) } : {}),
+      ...(type === 'contrastive' ? { linearProbe: async (tr: unknown, te: unknown, o?: unknown) => mcall('linearProbe', [await ref(tr as never), await ref(te as never), o]) } : {}),
+      ...(type === 'diffusion' ? { condAccuracy: (l: number, o?: unknown) => mcall('condAccuracy', [l, o]) } : {}),
       ...(type === 'rnn' || type === 'lstm' || type === 'transformer' ? { generate: (p: string, n: number, o?: unknown) => mcall('generate', [p, n, o]) } : {}),
       dispose: () => void mcall('dispose', []),
     };
   }
 
   return {
-    name: 'ml-engine 0.5 (worker)',
+    name: 'ml-engine 0.6 (worker)',
     loadSample: (n) => engineCall('loadSample', n),
     generate: (k, o) => engineCall('generate', k, o),
     parseCSV: (t, o) => engineCall('parseCSV', t, o),
@@ -153,6 +171,10 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     generateSegmentation: (o) => engineCall('generateSegmentation', o),
     textToWords: (t, o) => engineCall('textToWords', t, o),
     generateDateTask: (o) => engineCall('generateDateTask', o),
+    generateArithTask: (o) => engineCall('generateArithTask', o),
+    arithMode: (d, m) => engineCall('arithMode', d, m),
+    labelSentences: (t, k, o) => engineCall('labelSentences', t, k, o),
+    configurePretrained: (o) => engineCall('configurePretrained', o),
     splitPairs: (d, r, s) => engineCall('splitPairs', d, r, s),
     setBackend: (n) => engineCall('setBackend', n),
     getBackend: () => engineCall('getBackend'),

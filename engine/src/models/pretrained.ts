@@ -2,6 +2,39 @@ import { EngineError } from '../core/errors';
 import { generatePatches } from '../data/pixels';
 import type { ModelHandle } from '../types';
 import { CNNModel } from './cnn';
+import { TransformerModel, type TransformerWeights } from './gpt';
+
+/** v0.6 ko_gpt (T24 LoRA, T25 DPO): ko_sentences 600 + ko_polite 앞 40 문장으로 미리 학습한 작은 GPT. 파일은 scripts/build-ko-gpt.ts 로 만든다 */
+export const KO_GPT = { config: { depth: 2, heads: 2, dim: 32, context: 32, seed: 1 }, epochs: 8, politeInPretraining: 40, defaultUrl: '/models/ko_gpt.json' };
+let koGptUrl = KO_GPT.defaultUrl;
+let koGptCache: Promise<TransformerWeights> | undefined;
+
+/** 앱이 ko_gpt.json 을 올린 주소 (예: `${BASE}models/ko_gpt.json`) */
+export function configurePretrained(o: { koGptUrl?: string }) {
+  if (o.koGptUrl && o.koGptUrl !== koGptUrl) {
+    koGptUrl = o.koGptUrl;
+    koGptCache = undefined;
+  }
+}
+
+/** ko_gpt 가중치를 직접 넘겨 둔다 (테스트·오프라인) */
+export function provideKoGptWeights(w: TransformerWeights) {
+  koGptCache = Promise.resolve(w);
+}
+
+async function koGpt(): Promise<TransformerModel> {
+  koGptCache ??= fetch(koGptUrl)
+    .then((r) => {
+      if (!r.ok) throw new EngineError('NO_DATA', `ko_gpt 가중치 파일을 불러오지 못했어요 (${r.status}).`);
+      return r.json() as Promise<TransformerWeights>;
+    })
+    .catch((e) => {
+      koGptCache = undefined;
+      throw e;
+    });
+  // 학생마다 고쳐 쓰므로 부를 때마다 새 사본
+  return TransformerModel.fromWeights(await koGptCache);
+}
 
 /**
  * v0.4 미리 학습된 모델.
@@ -32,7 +65,8 @@ async function trainShapeClassifier(): Promise<CNNModel> {
 }
 
 export async function pretrainedModel(name: string): Promise<ModelHandle> {
-  if (name !== 'shape_classifier') throw new EngineError('BAD_CONFIG', `'${name}' 미리 학습된 모델은 없어요. (shape_classifier)`);
+  if (name === 'ko_gpt') return koGpt() as unknown as ModelHandle;
+  if (name !== 'shape_classifier') throw new EngineError('BAD_CONFIG', `'${name}' 미리 학습된 모델은 없어요. (shape_classifier, ko_gpt)`);
   if (cache && (await cache.catch(() => undefined))?.['disposed']) cache = undefined;
   cache ??= trainShapeClassifier().catch((e) => {
     cache = undefined;

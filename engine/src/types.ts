@@ -113,6 +113,17 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
+  /** v0.6 vae: KL 벌점 켜기 (기본 true, 끄면 평범한 오토인코더) */
+  kl?: boolean;
+  /** v0.6 diffusion: 이름표를 조건으로 넣기 (그림 데이터 기본 true), 학습 중 조건 지우기 비율 (기본 0.1) */
+  conditional?: boolean;
+  dropCondition?: number;
+  /** v0.6 diffusion: 그림의 노이즈 예측 모델. 'mlp' (기본: 그림을 펴서 깨끗한 그림을 맞힘, 뉴런 수 = hidden 기본 128) 또는 'unet' (노이즈를 맞힘) */
+  denoiser?: 'unet' | 'mlp';
+  /** v0.6 contrastive: 온도 (기본 0.2), 변형 밀기 칸 수 (기본 2), 변형 노이즈 표준편차 (기본 0.05) */
+  temperature?: number;
+  augShift?: number;
+  augNoise?: number;
   /** v0.5 unet: 줄이기 단계 수(기본 2), 첫 단계 필터 수(기본 8), 건너 잇기(기본 true) */
   levels?: number;
   filters?: number;
@@ -129,7 +140,7 @@ export interface ModelConfig {
   context?: number;
   positional?: boolean;
   patch?: number;
-  /** v0.5 diffusion: 노이즈 걸음 수 T (기본 100, β 1e-4~0.02 선형) */
+  /** v0.5 diffusion: 노이즈 걸음 수 T (기본 100, β 0.1/T~20/T 선형 = DDPM 1e-4~0.02 를 T 에 맞춰 늘림) */
   timesteps?: number;
   /** v0.6 transformer: 'next' = 다음 토큰(GPT), 'mask' = 빈칸 15% 맞히기(BERT, 앞뒤 모두 봄) */
   objective?: 'next' | 'mask';
@@ -215,6 +226,8 @@ export interface Prediction {
 }
 
 export interface EvalResult {
+  /** v0.6 vae: 복원 오차 (픽셀 평균제곱오차, 픽셀 0~1) */
+  reconError?: number;
   accuracy?: number;
   confusion?: number[][];
   mse?: number;
@@ -292,6 +305,12 @@ export interface Inspection {
   /** lossSurface[iw][ib] 가 아니라 [ib][iw]: 행 = b, 열 = w (격자와 같은 y-행 규칙) */
   lossSurface?: number[][];
   architecture?: number[];
+  /** v0.6 transformer: 전체·학습하는·토큰당 활성(MoE) 파라미터 수와 비율 */
+  paramCounts?: { total: number; trainable: number; active: number; trainableRatio: number; activeRatio: number; loraRank: number };
+  /** v0.6 transformer MoE: statesFor 문장의 층별 라우터. picks[토큰][k], probs[토큰][전문가], usage[전문가] = 고른 비율 */
+  router?: { picks: number[][]; probs: number[][]; usage: number[] }[];
+  /** v0.6 transformer MoE: 지난 에폭 평균 부하 균형 벌점 (1 = 고르게) */
+  auxLoss?: number;
   /** weights[층][출력뉴런][입력뉴런] */
   weights?: number[][][];
   /** 확장: biases[층][출력뉴런] */
@@ -410,8 +429,53 @@ export interface ModelHandle {
   /** v0.5 seq2seq: 입력 문자열 → 바꾼 문자열과 attention[출력 글자][입력 글자] */
   translate?(text: string): Promise<{ output: string; attention?: number[][] }>;
   detect?(image: number[] | Float32Array | ImageInput, opts?: { score?: number; iou?: number; nms?: boolean }): Promise<Box[]>;
+  // ----- v0.6 현대 트랙 묶음 B -----
+  /** transformer: 글자 사전 (같은 사전으로 textToSequences(text, { vocab })) */
+  getVocab?(): Promise<string[]> | string[];
+  /** transformer(objective 'mask'): '_' 자리마다 후보 글자 */
+  fillMask?(text: string, k?: number): Promise<{ position: number; candidates: { token: string; prob: number }[] }[]>;
+  /** transformer: 지금 가중치를 모두 얼리기 (뒤에 붙는 분류 머리·LoRA 만 학습). 학습 전에 부르면 만들 몸통을 얼린다 */
+  freeze?(): void;
+  unfreeze?(): void;
+  /** transformer: LoRA 어댑터 (Wq·Wv, 랭크 r). 나머지는 얼린다. 기본 학습률 0.02 */
+  addLoRA?(rank?: number): void;
+  /** transformer: 전체·학습하는·활성(MoE) 파라미터 */
+  paramCounts?(): Promise<ParamCounts> | ParamCounts;
+  /** transformer: 한 시작으로 count 문장 */
+  generateMany?(prompt: string, count: number, opts?: { temperature?: number; seed?: number; maxLen?: number }): Promise<string[]>;
+  /** transformer T24·T25: "요." 로 끝나는 비율 (기본 '저는' 으로 20문장, 온도 0.7) */
+  styleRate?(opts?: { start?: string; count?: number; temperature?: number; seed?: number }): Promise<{ rate: number; samples: string[] }>;
+  /** transformer T25: 두 답씩 n 쌍. mode 'auto' 는 "요." 로 끝나는 쪽을 고름, 'me' 는 chosen null */
+  collectPreferences?(opts?: { n?: number; start?: string; mode?: 'me' | 'auto'; temperature?: number; seed?: number }): Promise<PreferencePairV06[]>;
+  /** transformer T25: DPO (β 기본 0.1, steps 기본 50, 학습률 기본 1e-4) */
+  dpo?(pairs: PreferencePairV06[], opts?: { beta?: number; steps?: number; learningRate?: number }): Promise<{ pairs: number; history: { step: number; loss: number; margin: number; accuracy: number }[]; ms: number }>;
+  /** transformer T27: 정답 보상 강화학습 (REINFORCE, steps 기본 200, 묶음 16, 학습률 1e-4) */
+  trainRL?(data: SequenceDataset, opts?: { steps?: number; batch?: number; temperature?: number; seed?: number; learningRate?: number }): Promise<{ history: { step: number; reward: number }[]; ms: number }>;
+  /** cnn T29: 가중치를 bits 비트 정수로 (32 = 되돌리기) */
+  quantize?(bits: number): Promise<{ params: number; bits: number; modelKB: number }>;
+  sizeInfo?(): Promise<{ params: number; bits: number; modelKB: number }> | { params: number; bits: number; modelKB: number };
+  /** contrastive T32: 표현은 얼리고 이름표 n 개로 선형 분류기 */
+  linearProbe?(train: PixelDataset, test: PixelDataset, opts?: { n?: number; epochs?: number; seed?: number }): Promise<{ probeAccuracy: number; labels: number; count: number }>;
+  /** diffusion T19: 조건 정확도와 다양성 */
+  condAccuracy?(label: number, opts?: { n?: number; guidance?: number; steps?: number; seed?: number }): Promise<{ condAccuracy: number; diversity: number; images: number[][]; ms: number }>;
   /** v0.4 rnn·lstm('next'): 시작 글자에 이어 n 글자 만들기 */
   generate?(prompt: string, n: number, opts?: { temperature?: number; seed?: number; stopAtEnd?: boolean }): Promise<string>;
+}
+
+export interface ParamCounts {
+  total: number;
+  trainable: number;
+  active: number;
+  trainableRatio: number;
+  activeRatio: number;
+  loraRank: number;
+}
+
+export interface PreferencePairV06 {
+  prompt: string;
+  a: string;
+  b: string;
+  chosen: 'a' | 'b' | null;
 }
 
 export interface MLEngine {
@@ -458,7 +522,7 @@ export interface MLEngine {
   subsample(ds: TabularDataset, ratio: number, seed?: number): Promise<TabularDataset>;
   createModel(type: ModelType, config: ModelConfig): Promise<ModelHandle>;
   /** v0.4 미리 학습된 모델. 'shape_classifier' = T5 도형 조각 분류기(20×20, 배경·동그라미·네모·세모). 처음 부를 때 엔진이 합성 조각으로 몇 초 학습하고 기억해 둔다 */
-  pretrained(name: 'shape_classifier'): Promise<ModelHandle>;
+  pretrained(name: 'shape_classifier' | 'ko_gpt'): Promise<ModelHandle>;
   /** v0.5 데이터 */
   generateSegmentation(opts: { n: number; size?: number; maxObjects?: number; seed?: number }): Promise<SegmentationDataset>;
   textToWords(text: string | string[], opts?: { minCount?: number; name?: string }): Promise<WordCorpus>;
@@ -472,6 +536,13 @@ export interface MLEngine {
   proposeRegions(image: ImageInput | PixelImageInput, opts?: { max?: number; seed?: number }): Promise<{ boxes: Box[]; ms: number }>;
   /** background: 버릴 '배경' 클래스 번호 (기본 0, 없으면 null). nmsIou 를 주면 겹친 상자 정리까지 */
   classifyRegions(model: ModelHandle, image: ImageInput | PixelImageInput, boxes: Box[], opts?: { score?: number; nmsIou?: number; background?: number | null }): Promise<{ boxes: Box[]; ms: number; perRegionMs: number }>;
+  /** v0.6 T27 덧셈 과제 (mode 'direct' | 'steps') · 같은 문제를 다른 방식으로 */
+  generateArithTask(opts?: { n?: number; digits?: number; mode?: 'direct' | 'steps'; seed?: number; op?: 'add' }): Promise<SequenceDataset>;
+  arithMode(data: SequenceDataset, mode: 'direct' | 'steps'): Promise<SequenceDataset>;
+  /** v0.6 T14 문장 분류 과제 (animal: 주어가 강아지는·고양이는). 기본은 반반으로 맞춤. vocab = 사전학습 데이터의 사전 */
+  labelSentences(text: string[], task: 'animal', opts?: { vocab?: string[]; balance?: boolean; seed?: number }): Promise<SequenceDataset>;
+  /** v0.6 미리 학습된 모델 파일 주소 (ko_gpt 기본 '/models/ko_gpt.json') */
+  configurePretrained(opts: { koGptUrl?: string }): Promise<void>;
   /** v0.5 T22 BPE 토큰화: 글자에서 시작해 merges 번 합치기 */
   bpe(text: string | string[], opts?: { merges?: number; name?: string }): Promise<BPEResult>;
   /** v0.5 T23 GPT 크기 조절: 크기마다 transformer 를 epochs 만큼 학습해 매개변수 수와 마지막 손실 */
