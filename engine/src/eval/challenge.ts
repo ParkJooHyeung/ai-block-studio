@@ -7,7 +7,7 @@ import type { EvalResult, StepInfo } from '../types';
 export type MetricName =
   | 'testAccuracy' | 'trainAccuracy' | 'valAccuracy' | 'testMse'
   | 'loss' | 'valLoss' | 'minValLoss' | 'valLossRise'
-  | 'steps' | 'stepsToLoss' | 'blocks' | 'diverged';
+  | 'steps' | 'stepsToLoss' | 'blocks' | 'diverged' | 'inertia';
 
 export interface ChallengeGoal {
   metric: MetricName;
@@ -23,6 +23,8 @@ export interface ChallengeCard {
   id: string;
   title?: string;
   goals: ChallengeGoal[];
+  /** 블록 조건. 화면이 RunRecord.blockTypes 를 넘기면 채점기가 함께 확인한다 */
+  constraints?: { requireBlocks?: string[]; forbidBlocks?: string[] };
 }
 
 export interface GoalResult {
@@ -34,10 +36,19 @@ export interface GoalResult {
   message: string;
 }
 
+export interface BlockCheck {
+  block: string;
+  rule: 'require' | 'forbid';
+  passed: boolean;
+  message: string;
+}
+
 export interface ChallengeResult {
   id: string;
   passed: boolean;
   results: GoalResult[];
+  /** constraints 확인 결과. blockTypes 를 넘기지 않으면 빈 배열 (화면이 따로 확인) */
+  blocks: BlockCheck[];
 }
 
 export interface RunRecord {
@@ -48,12 +59,18 @@ export interface RunRecord {
   test?: EvalResult;
   /** 작업대에 놓인 블록 수 (시작 블록 제외 여부는 화면이 정한다) */
   blocks?: number;
+  /** 실행한 블록 종류 목록 (constraints 확인용) */
+  blockTypes?: string[];
+  /** 학습한 모델 종류. 'kmeans' 면 마지막 손실이 inertia 가 된다 */
+  modelType?: string;
 }
 
+export type Metrics = Partial<Record<MetricName, number>> & { lossHistory?: number[]; blockTypes?: string[] };
+
 /** 실행 기록 → 지표 표. 없는 지표는 빠진다 */
-export function collectMetrics(run: RunRecord): Partial<Record<MetricName, number>> & { lossHistory: number[] } {
+export function collectMetrics(run: RunRecord): Metrics & { lossHistory: number[] } {
   const h = run.history ?? [];
-  const m: Partial<Record<MetricName, number>> & { lossHistory: number[] } = {
+  const m: Metrics & { lossHistory: number[] } = {
     lossHistory: h.map((s) => s.loss).filter((v): v is number => v !== undefined),
   };
   const last = h[h.length - 1];
@@ -73,6 +90,10 @@ export function collectMetrics(run: RunRecord): Partial<Record<MetricName, numbe
   m.steps = h.length;
   m.diverged = h.some((s) => s.diverged) ? 1 : 0;
   if (run.blocks !== undefined) m.blocks = run.blocks;
+  if (run.blockTypes) m.blockTypes = run.blockTypes.slice();
+  const evalInertia = (run.train as { inertia?: number } | undefined)?.inertia;
+  if (evalInertia !== undefined) m.inertia = evalInertia;
+  else if (run.modelType === 'kmeans' && last?.loss !== undefined) m.inertia = last.loss;
   return m;
 }
 
@@ -89,6 +110,7 @@ const NAMES: Record<MetricName, string> = {
   stepsToLoss: '손실이 목표 아래로 내려가기까지 걸음 수',
   blocks: '블록 수',
   diverged: '발산 여부',
+  inertia: '관성(군집 내 제곱합)',
 };
 const OPS: Record<ChallengeGoal['op'], string> = { '<': '보다 작게', '<=': ' 이하로', '>': '보다 크게', '>=': ' 이상으로' };
 const isPct = (m: MetricName) => m.endsWith('Accuracy');
@@ -103,10 +125,7 @@ export function describeGoal(g: ChallengeGoal) {
 }
 
 /** 카드 채점. metrics 는 collectMetrics 결과 (stepsToLoss 계산에 lossHistory 를 쓴다) */
-export function gradeChallenge(
-  card: ChallengeCard,
-  metrics: Partial<Record<MetricName, number>> & { lossHistory?: number[] },
-): ChallengeResult {
+export function gradeChallenge(card: ChallengeCard, metrics: Metrics): ChallengeResult {
   const results = card.goals.map((g): GoalResult => {
     let actual: number | null = metrics[g.metric] ?? null;
     if (g.metric === 'stepsToLoss') {
@@ -123,7 +142,15 @@ export function gradeChallenge(
       g.metric === 'stepsToLoss' && actual === Infinity ? '목표 손실에 닿지 못함' : g.metric === 'diverged' ? (actual ? '발산함' : '발산 안 함') : `지금 ${fmt(g.metric, actual)}`;
     return { goal: g, actual: Number.isFinite(actual) ? actual : null, passed, message: `${passed ? '✔' : '✘'} ${want} (${shown})` };
   });
-  return { id: card.id, passed: results.every((r) => r.passed), results };
+  const blocks: BlockCheck[] = [];
+  const used = metrics.blockTypes;
+  if (card.constraints && used) {
+    for (const b of card.constraints.requireBlocks ?? [])
+      blocks.push({ block: b, rule: 'require', passed: used.includes(b), message: used.includes(b) ? `✔ '${b}' 블록 사용` : `✘ '${b}' 블록을 꼭 써야 해요` });
+    for (const b of card.constraints.forbidBlocks ?? [])
+      blocks.push({ block: b, rule: 'forbid', passed: !used.includes(b), message: used.includes(b) ? `✘ '${b}' 블록은 쓰지 않아야 해요` : `✔ '${b}' 블록 안 씀` });
+  }
+  return { id: card.id, passed: results.every((r) => r.passed) && blocks.every((b) => b.passed), results, blocks };
 }
 
 function hint(m: MetricName) {
