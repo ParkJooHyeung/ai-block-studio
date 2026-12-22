@@ -71,15 +71,15 @@ export class SSMModel extends TfModel {
     const x = tf.reshape(tf.gather(v.emb, ids), [B * T, S]) as TF.Tensor2D;
     const u = tf.reshape(tf.matMul(x, v.Wu as TF.Tensor2D), [B, T, S]);
     const gate = this.config.selective === false ? tf.add(tf.zeros([B * T, S]), v.ba) : tf.add(tf.matMul(x, v.Wa as TF.Tensor2D), v.ba);
-    // 채운 자리는 a = 1 (상태 그대로)
+    // 채운 자리는 a = 1 (상태 그대로). 마지막 상태만 필요하므로 반복 대신 한 번에 계산 (병렬 스캔):
+    // h_T = Σ_t (a_{t+1}·…·a_T)(1−a_t) u_t,  곱은 log 의 누적합으로 → 시간 길이만큼 반복하지 않아 훨씬 빠르다
     const mm = tf.expandDims(m, 2);
-    const a = tf.add(tf.mul(tf.reshape(tf.sigmoid(gate), [B, T, S]), mm), tf.sub(1, mm));
-    let h: TF.Tensor = tf.zeros([B, S]);
-    for (let t = 0; t < T; t++) {
-      const at = tf.reshape(tf.slice(a, [0, t, 0], [B, 1, S]), [B, S]);
-      const ut = tf.reshape(tf.slice(u, [0, t, 0], [B, 1, S]), [B, S]);
-      h = tf.add(tf.mul(at, h), tf.mul(tf.sub(1, at), ut));
-    }
+    const g = tf.reshape(gate, [B, T, S]);
+    const logA = tf.mul(tf.neg(tf.softplus(tf.neg(g))), mm); // log σ(g), 채운 자리 0
+    const oneMinusA = tf.mul(tf.sigmoid(tf.neg(g)), mm); // 1 − σ(g), 채운 자리 0
+    // Σ_{s>t} log a_s (TF.js 누적합 기울기는 마지막 축에서만 맞아서 [B,S,T] 로 돌려 계산)
+    const after = tf.transpose(tf.cumsum(tf.transpose(logA, [0, 2, 1]), 2, true, true), [0, 2, 1]);
+    const h = tf.sum(tf.mul(tf.mul(tf.exp(after), oneMinusA), u), 1);
     return h as TF.Tensor2D;
   }
 
