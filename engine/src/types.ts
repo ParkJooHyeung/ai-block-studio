@@ -43,12 +43,24 @@ export interface ImageDataset {
   classes: { name: string; samples: ImageInput[] }[];
 }
 
-export type Dataset = TabularDataset | ImageDataset | SequenceDataset | PixelDataset | SegmentationDataset | WordCorpus | Seq2SeqDataset;
+export type Dataset = TabularDataset | ImageDataset | SequenceDataset | PixelDataset | SegmentationDataset | WordCorpus | Seq2SeqDataset | CaptionDataset | ShapeCaptionDataset | VideoDataset;
 
 /** v0.5: 분할(T8), 낱말(T11), 바꾸기 쌍(T12) */
 export type { SegmentationDataset, WordCorpus, Seq2SeqDataset } from './data/v05';
 import type { SegmentationDataset, WordCorpus, Seq2SeqDataset } from './data/v05';
 export type { BPEResult } from './data/bpe';
+export type { CaptionDataset } from './models/clip';
+export type { ShapeCaptionDataset } from './models/captioner';
+export type { VideoDataset } from './models/video';
+export type { QueryPrediction } from './models/detr';
+export type { AudioClip } from './data/audio';
+export type { RagDoc, RagIndex, RagHit } from './data/rag';
+import type { CaptionDataset } from './models/clip';
+import type { ShapeCaptionDataset } from './models/captioner';
+import type { VideoDataset } from './models/video';
+import type { QueryPrediction } from './models/detr';
+import type { AudioClip } from './data/audio';
+import type { RagDoc, RagIndex, RagHit } from './data/rag';
 import type { BPEResult } from './data/bpe';
 export interface SizeResult {
   size: { depth: number; dim: number; heads: number; context: number };
@@ -103,7 +115,7 @@ export interface FeatureStat {
 
 // ---------- 모델 ----------
 
-export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic' | 'cnn' | 'yolo' | 'rnn' | 'lstm' | 'unet' | 'word2vec' | 'seq2seq' | 'transformer' | 'vit' | 'gan' | 'vae' | 'contrastive' | 'diffusion';
+export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic' | 'cnn' | 'yolo' | 'rnn' | 'lstm' | 'unet' | 'word2vec' | 'seq2seq' | 'transformer' | 'vit' | 'gan' | 'vae' | 'contrastive' | 'diffusion' | 'flow' | 'ssm' | 'clip' | 'detr' | 'video_diffusion' | 'captioner';
 /** 확장: 'linear'(활성화 없음) */
 export type Activation = 'relu' | 'tanh' | 'sigmoid' | 'linear';
 
@@ -113,13 +125,26 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
+  /** v0.7 ssm: 상태 크기 (기본 16), 선택적으로 잊기 (기본 true) */
+  state?: number;
+  /** v0.7 DETR 쿼리 수 */
+  queries?: number;
+  /** v0.7 DETR 뒤집기 데이터 불리기 (기본 켬) */
+  augment?: boolean;
+  /** v0.7 영상 디퓨전: 시공간 패치 두께 (기본 2, 크기는 patch 기본 4), 프레임 함께 (기본 true) */
+  tpatch?: number;
+  joint?: boolean;
+  /** v0.7 캡션 모델: 시각 토큰 수 (4/16/64, 기본 16), 배우는 연결 층 (기본 true) */
+  tokens?: number;
+  bridge?: boolean;
+  selective?: boolean;
   /** v0.6 vae: KL 벌점 켜기 (기본 true, 끄면 평범한 오토인코더) */
   kl?: boolean;
   /** v0.6 diffusion: 이름표를 조건으로 넣기 (그림 데이터 기본 true), 학습 중 조건 지우기 비율 (기본 0.1) */
   conditional?: boolean;
   dropCondition?: number;
   /** v0.6 diffusion: 그림의 노이즈 예측 모델. 'mlp' (기본: 그림을 펴서 깨끗한 그림을 맞힘, 뉴런 수 = hidden 기본 128) 또는 'unet' (노이즈를 맞힘) */
-  denoiser?: 'unet' | 'mlp';
+  denoiser?: 'unet' | 'mlp' | 'transformer';
   /** v0.6 contrastive: 온도 (기본 0.2), 변형 밀기 칸 수 (기본 2), 변형 노이즈 표준편차 (기본 0.05) */
   temperature?: number;
   augShift?: number;
@@ -226,6 +251,8 @@ export interface Prediction {
 }
 
 export interface EvalResult {
+  /** v0.7 점 생성: 데이터 점마다 가장 가까운 만든 점까지 평균 거리 (덮는 정도) */
+  coverageError?: number;
   /** v0.6 vae: 복원 오차 (픽셀 평균제곱오차, 픽셀 0~1) */
   reconError?: number;
   accuracy?: number;
@@ -405,7 +432,8 @@ export interface ModelHandle {
   fit(data: Dataset, opts?: FitOptions): Promise<StepInfo>;
   step(data: Dataset, opts?: { validation?: Dataset }): Promise<StepInfo>;
   predict(x: number[] | ImageInput): Promise<Prediction>;
-  evaluate(data: Dataset): Promise<EvalResult>;
+  /** opts (v0.7): detr { score, nms }, clip { form }, video_diffusion { n, steps }, captioner { examples } */
+  evaluate(data: Dataset, opts?: Record<string, unknown>): Promise<EvalResult>;
   inspect(req?: InspectRequest): Promise<Inspection>;
   dispose(): void;
   /** 확장: 학습 상태를 처음으로 (처음부터 버튼) */
@@ -527,6 +555,15 @@ export interface MLEngine {
   generateSegmentation(opts: { n: number; size?: number; maxObjects?: number; seed?: number }): Promise<SegmentationDataset>;
   textToWords(text: string | string[], opts?: { minCount?: number; name?: string }): Promise<WordCorpus>;
   generateDateTask(opts: { n: number; seed?: number; formats?: string[] }): Promise<Seq2SeqDataset>;
+  // ----- v0.7 현대 트랙 묶음 C -----
+  /** clip T15: 문장으로 그림 찾기 (가장 가까운 k 장), 임베딩 */
+  retrieve?(text: string, data: Dataset, k?: number): Promise<{ index: number; score: number; label: number }[]>;
+  textEmbeddings?(texts: string[]): Promise<number[][]>;
+  imageEmbeddings?(data: Dataset): Promise<number[][]>;
+  /** detr T33: 쿼리마다 예측 (물체 없음 포함, vis_queries) */
+  queryPredictions?(rows: { x: ArrayLike<number> }[]): Promise<QueryPrediction[][]>;
+  /** captioner T35: 그림마다 설명 문장 */
+  caption?(images: { x: ArrayLike<number> }[]): Promise<string[]>;
   /** v0.5 바꾸기 쌍 나누기 */
   splitPairs(d: Seq2SeqDataset, ratio?: number, seed?: number): Promise<{ train: Seq2SeqDataset; test: Seq2SeqDataset }>;
   /** v0.5 T2: 계산 장치 바꾸기 ('webgl' = GPU, 'cpu'). 돌려주는 값 = 실제로 쓰게 된 장치 */
@@ -545,6 +582,25 @@ export interface MLEngine {
   takeSome<T extends SequenceDataset | PixelDataset>(data: T, n: number, opts?: { stratified?: boolean }): Promise<T>;
   /** v0.6 미리 학습된 모델 파일 주소 (ko_gpt 기본 '/models/ko_gpt.json') */
   configurePretrained(opts: { koGptUrl?: string }): Promise<void>;
+  // ----- v0.7 현대 트랙 묶음 C (데이터·계산) -----
+  /** T15 숫자 그림마다 설명 문장 (forms: 0 '…을 쓴 그림', 1 '숫자 일', 2 '숫자 1') */
+  captionPairs(images: PixelDataset, opts?: { kind?: 'digits'; seed?: number; forms?: number[] }): Promise<CaptionDataset>;
+  /** T35 도형 장면 + 설명 ("동그라미 2개, 세모 1개") */
+  generateShapeCaptions(opts?: { n?: number; size?: number; seed?: number; maxObjects?: number }): Promise<ShapeCaptionDataset>;
+  /** T21 움직이는 네모 영상, 시공간 패치 수, 움직임 일관성 */
+  generateVideoShapes(opts?: { n?: number; frames?: number; size?: number; seed?: number }): Promise<VideoDataset>;
+  spacetimePatches(o: { width: number; height: number; frames: number; patch?: number; tpatch?: number }): Promise<{ patchCount: number; grid: [number, number, number]; patchValues: number }>;
+  motionScore(videos: ArrayLike<number>[], o: { width: number; height: number; frames: number }): Promise<number>;
+  /** T36 소리: 멜 스펙트로그램, 소리 → 그림 데이터, 합성 말소리 (마이크 대신) */
+  melSpectrogram(clip: AudioClip, opts?: { melBins?: number; frameMs?: number; hopMs?: number }): Promise<{ mel: number[][]; frames: number; melBins: number; hopMs: number; frameMs: number }>;
+  audioToPixels(clips: AudioClip[], opts: { classNames: string[]; melBins?: number; frames?: number; name?: string }): Promise<PixelDataset>;
+  synthSpeech(opts?: { words?: string[]; n?: number; sampleRate?: number; seconds?: number; seed?: number; noise?: number }): Promise<AudioClip[]>;
+  /** T28 RAG: 문서 색인, 찾기, 평가, 답 만들기 */
+  ragIndex(docs: RagDoc[], opts?: { embedding?: 'tfidf_char2' }): Promise<RagIndex>;
+  glossaryDocs(g: { terms: { id: string; ko: string; en: string; definition: string }[] }): Promise<RagDoc[]>;
+  ragSearch(index: RagIndex, question: string, k?: number): Promise<RagHit[]>;
+  ragEval(index: RagIndex, questions: { q: string; answer: string }[], ks?: number[]): Promise<ReturnType<typeof import('./data/rag').ragEval>>;
+  ragAnswer(index: RagIndex, question: string, k?: number): Promise<ReturnType<typeof import('./data/rag').ragAnswer>>;
   /** v0.5 T22 BPE 토큰화: 글자에서 시작해 merges 번 합치기 */
   bpe(text: string | string[], opts?: { merges?: number; name?: string }): Promise<BPEResult>;
   /** v0.5 T23 GPT 크기 조절: 크기마다 transformer 를 epochs 만큼 학습해 매개변수 수와 마지막 손실 */

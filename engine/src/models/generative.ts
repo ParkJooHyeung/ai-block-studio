@@ -144,7 +144,15 @@ export function pointMetrics(pts: number[][], data: TabularDataset) {
     for (const r of data.rows) best = Math.min(best, Math.hypot(p[0] - r.x[0], p[1] - r.x[1]));
     err += best;
   }
-  const out: { sampleError: number; modesCovered?: number } = { sampleError: err / pts.length };
+  // 거꾸로: 데이터 점마다 가장 가까운 만든 점까지 (작을수록 데이터 전체를 고르게 덮음. 한곳에 몰리면 커진다)
+  let cov = 0;
+  const rows = data.rows.length > 1000 ? data.rows.filter((_, i) => i % Math.ceil(data.rows.length / 1000) === 0) : data.rows;
+  for (const r of rows) {
+    let best = Infinity;
+    for (const p of pts) best = Math.min(best, Math.hypot(p[0] - r.x[0], p[1] - r.x[1]));
+    cov += best;
+  }
+  const out: { sampleError: number; coverageError: number; modesCovered?: number } = { sampleError: err / pts.length, coverageError: cov / rows.length };
   if (data.modes) {
     const s3 = 3 * (data.modeSigma ?? 0.05);
     out.modesCovered = data.modes.filter((m) => pts.filter((p) => Math.hypot(p[0] - m[0], p[1] - m[1]) <= s3).length >= 20).length;
@@ -807,5 +815,105 @@ export class DiffusionModel extends PixelGenModel {
     out.schedule = this.schedule();
     void req;
     return out;
+  }
+}
+
+// ===================== 흐름 매칭 (v0.7 T20) =====================
+
+/**
+ * 흐름 매칭 · 정류 흐름: 노이즈 x0 와 데이터 x1 을 곧은 선으로 잇고(x_t = (1−t)·x0 + t·x1),
+ * MLP 가 (x_t, t) 에서 속도 x1 − x0 를 맞히게 학습한다. 만들 때는 노이즈에서 steps 번 오일러 걸음으로 t = 0 → 1.
+ * 걸음이 적어도(1~5) 곧은 길이라 디퓨전보다 덜 망가진다. paths = 앞 n 개 점의 걸음별 위치 (vis_paths).
+ */
+export class FlowModel extends PixelGenModel {
+  readonly type = 'flow' as const;
+  private net?: TF.Sequential;
+
+  protected defaultLr() {
+    return 0.003;
+  }
+
+  protected validate(c: ModelConfig) {
+    needNumber(c.hidden, '뉴런 수', 4, 2048, true);
+    needNumber(c.learningRate, '학습률', 0, 1);
+  }
+
+  protected structuralChange(a: ModelConfig, b: ModelConfig) {
+    return a.hidden !== b.hidden || a.seed !== b.seed;
+  }
+
+  protected layerModels() {
+    return this.net ? [this.net] : [];
+  }
+
+  protected resetState() {
+    super.resetState();
+    this.net = undefined;
+  }
+
+  protected build() {
+    const H = this.config.hidden ?? 64;
+    this.net = mlp(this.tf!, [this.P + TIME_FEATS, H, H, H, this.P], ['relu', 'relu', 'relu', 'linear'], 'flow');
+  }
+
+  /** 그림은 [-1, 1], 점은 그대로 */
+  private toModel(x: TF.Tensor) {
+    return this.tabular ? x : this.tf!.sub(this.tf!.mul(x, 2), 1);
+  }
+
+  private inp(x: TF.Tensor, t: number[]) {
+    const tf = this.tf!;
+    return tf.concat([x, tf.tensor2d(t.map((v) => timeFeatures(v)), [t.length, TIME_FEATS])], 1);
+  }
+
+  protected async trainBatch(x: TF.Tensor2D, rows: PixelDataset['rows']) {
+    const tf = this.tf!;
+    const B = rows.length;
+    const t = rows.map(() => this.rng.next());
+    const x0 = this.noise([B, this.P]);
+    const loss = await this.trainOn(() => {
+      const x1 = this.toModel(x);
+      const tt = tf.reshape(tf.tensor1d(t), [B, 1]);
+      const xt = tf.add(tf.mul(x0, tf.sub(1, tt)), tf.mul(x1, tt));
+      const v = this.net!.apply(this.inp(xt, t), { training: true }) as TF.Tensor;
+      return tf.mean(tf.square(tf.sub(v, tf.sub(x1, x0)))) as TF.Scalar;
+    }, this.weightsOf(this.net!));
+    x0.dispose();
+    return { loss };
+  }
+
+  /** 노이즈에서 steps(기본 20) 번 오일러 걸음. paths[점][걸음] = 앞 keep 개 점의 위치 */
+  async sample(n: number, opts: { seed?: number; steps?: number; keep?: number } = {}): Promise<SampleResult & { paths: number[][][] }> {
+    this.ready();
+    const tf = this.tf!;
+    const t0 = performance.now();
+    const steps = Math.max(1, Math.min(1000, Math.round(opts.steps ?? 20)));
+    const keep = Math.min(n, opts.keep ?? 50);
+    let x = this.noise([n, this.P], opts.seed ?? 1);
+    const snap = async () => (await tf.tidy(() => tf.slice(x, [0, 0], [keep, this.P])).array()) as number[][];
+    const frames: number[][][] = [await snap()];
+    const trajectory: number[][][] = [];
+    for (let k = 0; k < steps; k++) {
+      const tk = k / steps;
+      const nx = tf.tidy(() => tf.add(x, tf.mul(this.net!.predict(this.inp(x, new Array(n).fill(tk))) as TF.Tensor, 1 / steps)));
+      x.dispose();
+      x = nx;
+      const f = await snap();
+      frames.push(f);
+      trajectory.push(this.tabular ? f : f.map((r) => r.map((v) => Math.min(1, Math.max(0, (v + 1) / 2)))));
+    }
+    const out = tf.tidy(() => (this.tabular ? x : tf.clipByValue(tf.div(tf.add(x, 1), 2), 0, 1)));
+    const images = (await out.array()) as number[][];
+    tf.dispose([x, out]);
+    const paths = Array.from({ length: keep }, (_, i) => frames.map((f) => f[i]));
+    return { images, trajectory, paths, ms: performance.now() - t0 };
+  }
+
+  /** 점 데이터: steps 걸음으로 1000 점을 만들어 sampleError (기본 20 걸음) */
+  async evaluate(data: Dataset, opts: { steps?: number } = {}): Promise<EvalResult> {
+    const t = data as TabularDataset;
+    if (t?.kind !== 'table') throw new EngineError('BAD_CONFIG', '흐름 모델은 2D 점 데이터만 채점해요.');
+    const pts = (await this.sample(1000, { seed: 99, steps: opts.steps, keep: 1 })).images;
+    return { count: pts.length, ...pointMetrics(pts, t) };
   }
 }

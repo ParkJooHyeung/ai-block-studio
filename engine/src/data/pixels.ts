@@ -175,7 +175,7 @@ export function splitAny<T extends PixelDataset | SequenceDataset | HasRows | { 
   if (!(r > 0 && r < 1)) throw new EngineError('BAD_CONFIG', '훈련 비율은 0~100% 사이여야 해요.');
   const rng = new Rng(seed);
   const rowsOf = (x: T) => (x as unknown as HasRows).rows;
-  const hasRows = d.kind === 'pixels' || d.kind === 'segmentation';
+  const hasRows = d.kind === 'pixels' || d.kind === 'segmentation' || (d.kind as string) === 'captions' || (d.kind as string) === 'video';
   const sq = d as unknown as SequenceDataset;
   const n = hasRows ? rowsOf(d).length : sq.sequences.length;
   const labelOf = (i: number) => (hasRows ? rowsOf(d)[i].y : sq.labels?.[i] ?? 0);

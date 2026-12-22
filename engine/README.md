@@ -195,6 +195,25 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
 U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
 
+## v0.7 현대 트랙 묶음 C
+
+| 활동 | 엔진 | 쓰는 법 |
+|---|---|---|
+| T6 R-CNN | `proposeRegions(img,{max})`, `classifyRegions(model,img,boxes,{nmsIou})` (v0.5 그대로) | `matchDetections` → precision·recall·meanIoU |
+| T15 CLIP | `captionPairs(digits,{forms})` → `clip` `dim` | `evaluate(test,{form})` → `retrievalAccuracy`(상위 8장), `zeroShotAccuracy`. `retrieve(text,data,8)` |
+| T20 흐름 매칭 | `flow` `hidden` | `sample(n,{steps,keep})` (paths), `evaluate(data,{steps})` → `sampleError`, `coverageError` |
+| T21 영상 디퓨전 | `generateVideoShapes({n,frames})`, `spacetimePatches({patch,tpatch})` → `video_diffusion` `hidden`(UNITS), `timesteps`, `joint` | `sample(n)` → `videos`(프레임 이어 붙임), `motionScore`. `evaluate(undefined,{n})` → `motionScore`, `patchCount` |
+| T28 RAG | `ragIndex(glossaryDocs(g))`, `ragSearch(idx,q,k)` | `ragEval(idx,questions,[1,3,5])` → `hitAtK`, `ragAnswer` |
+| T30 SSM | `ssm` `state`, `selective` (`generateSequenceTask('remember_first',{easy:true})` 권장) | `evaluate` → `msPerSeq`, `byDistance` |
+| T33 DETR | `detr` `queries` (탐지 데이터 `generateDetection`) | `evaluate(test,{nms})` → precision·recall·meanIoU·`duplicates`. `queryPredictions(rows)` (vis_queries) |
+| T35 캡션(VLM) | `generateShapeCaptions({n})` → `captioner` `tokens`(4/16/64), `bridge` | `caption(rows)`, `evaluate` → `captionAccuracy`, `kindAccuracy`, `examples` |
+| T36 음성 | `melSpectrogram(clip)`, `audioToPixels(clips,{classNames})`, `synthSpeech()` (마이크 대신 자동 테스트) | 멜 그림을 `cnn` 으로 분류 |
+
+- 모델 `evaluate(data, opts)` 가 두 번째 인자를 받는다 (detr `{score,nms}`, clip `{form}`, video_diffusion `{n,steps}`, captioner `{examples}`).
+- DETR 은 쿼리와 헝가리안 매칭(`hungarian(cost)`)으로 학습하고, 기본으로 뒤집기 데이터 불리기(`augment`)를 쓴다.
+- 영상 디퓨전 기본 신경망은 완전연결(은닉 4×UNITS)이다. `joint:false` 는 시간 조각(tpatch 프레임)마다 같은 신경망을 따로 쓴다. `denoiser:'transformer'` (시공간 패치 트랜스포머)는 실험용이며 훨씬 오래 학습해야 한다.
+- 캡션 모델은 그림 인코더를 먼저 "어떤 도형이 있나" 로 3에폭 학습해 얼린 뒤, 연결 층과 언어 모델만 학습한다. `bridge:false` 는 배우지 않는 고정 연결.
+
 ## v0.6 현대 트랙 묶음 B
 
 | 활동 | 엔진 | 쓰는 법 |
