@@ -66,3 +66,4 @@ export * from './models/clip';
 export * from './models/detr';
 export * from './models/video';
 export * from './models/captioner';
+export * from './pretrained/hf';
