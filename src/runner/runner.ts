@@ -6,7 +6,7 @@ import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
 } from '../engine/types';
 import type { PlanStep, Plan } from './plan';
-import { execModern, modernMetrics, type ModernResult } from './modern';
+import { afterTrainModern, execModern, modernMetrics, type ModernResult } from './modern';
 import { anyEval, anyTrain, execTrack, trackMetrics, type TrackCtx, type TrackHooks, type TrackResult } from './track';
 
 export interface Bounds { xMin: number; xMax: number; yMin: number; yMax: number }
@@ -159,7 +159,8 @@ export class Runner {
         if (model.type === 'kmeans' && last?.loss !== undefined) m.inertia = last.loss;
       } catch { /* 학습 전이면 건너뜀 */ }
     } else if (ctx.lastFit?.accuracy !== undefined) m.trainAccuracy = ctx.lastFit.accuracy;
-    Object.assign(m, await modernMetrics(ctx, model, this.trainSet(ctx)), ctx.trackMetrics);
+    Object.assign(m, ctx.trackMetrics, await modernMetrics(ctx, model, this.trainSet(ctx)));
+    for (const k of Object.keys(m)) if (typeof m[k] === 'number' && Number.isNaN(m[k])) delete m[k];
     return m;
   }
 
@@ -420,6 +421,7 @@ export class Runner {
         this.hooks.panel((p) => ({ ...p, history: ctx.history.slice() }));
         this.hooks.preview(s.id, `✔ ${this.lossText(st) || '완료'}`);
         if (ctx.gradPending) await execTrack({ id: ctx.gradPending, op: 'vis_grad_norms', args: {} }, ctx, this.trackHooks(ctx));
+        await afterTrainModern(ctx, this.trackHooks(ctx));
         break;
       }
       case 'train_step': {

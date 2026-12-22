@@ -6,6 +6,7 @@ import type {
   Box, Dataset, EvalResult, Inspection, LayerBlock, MLEngine, ModelHandle, PixelDataset, PixelRow, SequenceDataset, StepInfo, TabularDataset,
 } from '../engine/types';
 import type { PlanStep } from './plan';
+import { rawEngine } from '../engine';
 
 export interface ExtData<T> { data: T; train?: T; test?: T; val?: T }
 
@@ -215,12 +216,31 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
       return true;
     }
     case 'data_take': {
-      const ext = t.px;
+      const ext = t.px ?? t.sq;
       if (!ext) return false;
       const n = Number(a.N);
-      const base = ext.train ?? ext.data;
+      // 엔진 v0.6 takeSome: 클래스 비율을 지켜 고른다
+      const raw = rawEngine() as { takeSome?<T>(d: T, n: number): Promise<T> } | null;
+      if (raw?.takeSome) {
+        const target = t.px ?? t.sq!;
+        const base = (target.train ?? target.data) as PixelDataset & SequenceDataset;
+        const cut = await raw.takeSome(base, Math.max(2, n));
+        if (target.train) target.train = cut as never; else target.data = cut as never;
+        h.preview(s.id, t.px ? `${(cut as PixelDataset).rows.length}장` : `${(cut as SequenceDataset).sequences.length}개`);
+        return true;
+      }
+      if (t.sq && !t.px) {
+        const sq = t.sq;
+        const base = sq.train ?? sq.data;
+        const k = Math.max(2, n);
+        const cut = { ...base, sequences: base.sequences.slice(0, k), labels: base.labels?.slice(0, k), distances: base.distances?.slice(0, k) };
+        if (sq.train) sq.train = cut; else sq.data = cut;
+        h.preview(s.id, `${cut.sequences.length}개`);
+        return true;
+      }
+      const base = t.px!.train ?? t.px!.data;
       const cut = { ...base, rows: base.rows.slice(0, Math.max(2, n)) };
-      if (ext.train) ext.train = cut; else ext.data = cut;
+      if (t.px!.train) t.px!.train = cut; else t.px!.data = cut;
       h.preview(s.id, `${cut.rows.length}장`);
       return true;
     }

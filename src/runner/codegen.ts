@@ -95,6 +95,36 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'model_denoiser': out.push(`${ind}model = Denoiser(units=${a.UNITS}, timesteps=T)`); return;
     case 'diff_sample': out.push(`${ind}samples = model.sample(${a.N})  # x_T 에서 x_0 까지 되돌리기`); return;
     case 'vis_diffusion': out.push(`${ind}plot_diffusion_steps(data, samples)`); return;
+    case 'model_vit': out.push(`${ind}model = ViT(patch=${a.PATCH}, layers=${a.DEPTH}, heads=${a.HEADS}, dim=${a.DIM})`); return;
+    case 'vis_patches': out.push(`${ind}show_patches(data[0], size=7)`); return;
+    case 'pretrain_lm': out.push(`${ind}model = Transformer(objective=${q(a.KIND)}).fit(data, epochs=${a.EPOCHS})  # 사전학습`); return;
+    case 'eval_fill': out.push(`${ind}print(model.fill_mask(${q(a.TEXT)}))`); return;
+    case 'data_label_task': out.push(`${ind}data = label_sentences(data, task=${q(a.TASK)})`); return;
+    case 'model_finetune': out.push(`${ind}model.add_classifier_head(freeze_body=${a.FREEZE === 'on' ? 'True' : 'False'})`); return;
+    case 'model_vae': out.push(`${ind}model = VAE(latent=${a.LATENT}, units=${a.UNITS}, kl=${a.KL === 'on' ? 'True' : 'False'})`); return;
+    case 'vis_recon': out.push(`${ind}show(test[:8], model.reconstruct(test[:8]))`); return;
+    case 'vis_latent': out.push(`${ind}scatter(model.encode(test), color=test.labels)`); return;
+    case 'gen_from_latent': out.push(`${ind}show_grid(model.decode(latent_grid()))`); return;
+    case 'cond_label': out.push(`${ind}model.conditional = True  # 숫자 이름표를 조건으로`); return;
+    case 'diff_sample_cond': out.push(`${ind}images = model.sample(${a.N}, label=${a.LABEL}, guidance=${a.GUIDE})`); return;
+    case 'lora_freeze': out.push(`${ind}model.freeze()`); return;
+    case 'lora_adapter': out.push(`${ind}model.add_lora(rank=${a.RANK})`); return;
+    case 'eval_trainable': out.push(`${ind}print(model.count_params(trainable_only=True))`); return;
+    case 'eval_style': out.push(`${ind}print(polite_rate(model.generate_many("저는", 20)))`); return;
+    case 'pref_collect': out.push(`${ind}pairs = collect_preferences(model, n=${a.N}, mode=${q(a.MODE)})`); return;
+    case 'train_dpo': out.push(`${ind}model = dpo(model, pairs, beta=${a.BETA}, steps=${a.STEPS})`); return;
+    case 'vis_compare': out.push(`${ind}compare(before_answers, model.generate_many("저는", 20))`); return;
+    case 'eval_preference': out.push(`${ind}print(preference_win_rate(model))`); return;
+    case 'model_moe': out.push(`${ind}model = MoETransformer(experts=${a.EXPERTS}, top_k=${a.TOPK}, dim=${a.DIM})`); return;
+    case 'vis_router': out.push(`${ind}plot_router(model, data.text[0])`); return;
+    case 'data_arith_task': out.push(`${ind}data = make_addition(digits=${a.DIGITS})`); return;
+    case 'train_mode': out.push(`${ind}data = data.with_mode(${q(a.MODE)})  # direct = 바로 답, steps = 풀이 쓰기`); return;
+    case 'train_rl': out.push(`${ind}model = reinforce(model, train, reward=check_answer, steps=${a.STEPS})`); return;
+    case 'quantize': out.push(`${ind}model.quantize(bits=${a.BITS})`); return;
+    case 'eval_size': out.push(`${ind}print(model.size_kb())`); return;
+    case 'aug_pair': out.push(`${ind}augment = RandomShift(${a.SHIFT}) + Noise(${a.NOISE})`); return;
+    case 'model_contrastive': out.push(`${ind}model = SimCLR(dim=${a.DIM}, augment=augment)`); return;
+    case 'eval_linear_probe': out.push(`${ind}print(linear_probe(model, train, test, labels=${a.N}))`); return;
     default: out.push(`${ind}# ${s.op}`);
   }
 }

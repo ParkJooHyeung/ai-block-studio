@@ -5,7 +5,7 @@ import type { TrackResult } from '../runner/track';
 import { CLASS_COLORS } from './charts';
 
 /** 0~1 흑백(또는 아무 범위) 2차원 값을 작은 캔버스에 그린다 */
-function Gray({ data, w, h, scale = 3, range, title, signed }: { data: ArrayLike<number>; w: number; h: number; scale?: number; range?: [number, number]; title?: string; signed?: boolean }) {
+export function Gray({ data, w, h, scale = 3, range, title, signed }: { data: ArrayLike<number>; w: number; h: number; scale?: number; range?: [number, number]; title?: string; signed?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current; if (!c) return;

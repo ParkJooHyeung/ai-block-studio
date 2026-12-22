@@ -8,9 +8,13 @@ export interface GradeResult { passed: boolean; results: GoalResult[] }
 export const METRIC_NAMES: Record<string, string> = {
   testAccuracy: '테스트 정확도', trainAccuracy: '훈련 정확도', valAccuracy: '검증 정확도', testMse: '테스트 평균제곱오차',
   loss: '마지막 손실', valLoss: '마지막 검증 손실', minValLoss: '가장 낮은 검증 손실', valLossRise: '검증 손실이 다시 오른 정도',
+  epochMs: '에폭당 시간(ms)', pairSimilarity: '두 낱말의 비슷한 정도', charAccuracy: '글자 정확도', vocabSize: '토큰 사전 크기', avgTokens: '문장당 평균 토큰 수',
+  modesCovered: '찾아간 덩어리 수', sampleError: '생성 점 오차', params: '매개변수 수', reconError: '복원 오차', condAccuracy: '원하는 숫자를 그린 비율',
+  styleRate: '존댓말 비율', trainableRatio: '학습하는 파라미터 비율', preferenceWin: '고른 말투 비율', activeRatio: '글자마다 쓰는 파라미터 비율',
+  modelKB: '모델 크기(KB)', probeAccuracy: '선형 평가 정확도', shiftedAccuracy: '밀린 그림 정확도', meanIoU: '평균 IoU',
   steps: '학습 걸음 수', stepsToLoss: '목표 손실까지 걸음 수', blocks: '블록 수', diverged: '발산 여부', inertia: '군집 거리합',
 };
-const isRate = (m: string) => /Accuracy$/.test(m);
+const isRate = (m: string) => /Accuracy$|Rate$|Ratio$|Win$/.test(m);
 const fmt = (m: string, v: number) => (isRate(m) ? `${(v * 100).toFixed(1)}%` : m === 'diverged' ? (v ? '발산함' : '발산 안 함') : Number.isInteger(v) ? String(v) : v.toFixed(3));
 
 export function goalText(g: ChallengeGoal) {

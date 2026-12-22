@@ -5069,7 +5069,7 @@
      "type": "vis_filters"
     }
    ],
-   "basis": "LeNet 5에폭: 1.0 (파라미터 19,670)",
+   "basis": "LeNet 5에폭: 1.0 (엔진 same 패딩 파라미터 53,462)",
    "constraints": {
     "requireBlocks": [
      "layer_conv",
@@ -8118,7 +8118,7 @@
    "text": "784 → 64 → 10 MLP의 파라미터 수는?",
    "answer": 50890,
    "tolerance": 0,
-   "explain": "784×64 + 64 + 64×10 + 10 = 50,890개. LeNet(19,670개)의 2.5배가 넘는다.",
+   "explain": "784×64 + 64 + 64×10 + 10 = 50,890개. LeNet(엔진 기준 53,462개)의 2.5배가 넘는다.",
    "unitLabel": "개"
   },
   {
@@ -10002,7 +10002,7 @@
    "kind": "build",
    "difficulty": 2,
    "title": "LeNet 4비트로",
-   "text": "LeNet을 학습하고 4비트로 줄여 정확도와 크기를 보자. 크기 10KB 이하.",
+   "text": "LeNet을 학습하고 4비트로 줄여 정확도와 크기를 보자. 크기 30KB 이하.",
    "toolbox": [
     "data_sample",
     "data_split",
@@ -10031,7 +10031,7 @@
     {
      "metric": "modelKB",
      "op": "<=",
-     "value": 10
+     "value": 30
     }
    ],
    "hint": "양자화는 학습 뒤에.",
@@ -10116,7 +10116,7 @@
      "type": "eval_size"
     }
    ],
-   "basis": "19,670개 × 4비트 = 9,835바이트 ≈ 9.6KB",
+   "basis": "엔진 실측: 53,462개 × 4비트 ≈ 26.1KB, 정확도 0.997",
    "constraints": {
     "requireBlocks": [
      "quantize",

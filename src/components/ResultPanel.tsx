@@ -4,6 +4,7 @@ import type { UploadedFile } from '../storage/store';
 import { Boundary, Confusion, Contour, KHistory, LossCurve, Network, Scatter } from './charts';
 import { WebcamPanel } from './WebcamPanel';
 import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
+import { ArithView, CompareView, FillView, GenImagesView, LatentGridView, LatentScatter, ParamsView, PatchesView, PrefCards, ProbeView, ReconView, RewardView, RouterView, SizesView, StyleView, VitAttnView } from './charts4';
 import { AttentionMap, DiffusionView, EmbeddingMap, HeadsView, PairsPreview, SamplesView, ScalingView, TimingView, TokensView, WordCounts, WordResults } from './charts4';
 import { BoxesView, ByDistanceView, DetectStats, FeatureMapsView, FiltersView, GeneratedView, GradNormsView, HiddenView, LayerTable, MistakesView, PixelGallery, SequencePreview } from './charts3';
 
@@ -47,7 +48,8 @@ function ChartTab({ r }: { r: ResultState }) {
   const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length
     && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats
     && !r.featureMaps && !r.filters && !r.mistakes && !r.gradRuns?.length && !r.boxes && !r.detectStats && !r.hidden && !r.byDistance?.length && !r.generated?.length && !r.layerTable
-    && !r.embedding && !r.wordResults?.length && !r.attention && !r.translations?.length && !r.heads && !r.tokens && !r.scaling && !r.samples && !r.diffusion && !r.timing;
+    && !r.embedding && !r.wordResults?.length && !r.attention && !r.translations?.length && !r.heads && !r.tokens && !r.scaling && !r.samples && !r.diffusion && !r.timing
+    && !r.patches && !r.vitAttn && !r.fills && !r.recon && !r.latent && !r.latentGrid && !r.genImages && !r.params && !r.style && !r.prefs && !r.compare && !r.router && !r.arith && !r.sizes && !r.probe && !r.rlRewards;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -58,6 +60,22 @@ function ChartTab({ r }: { r: ResultState }) {
         </div>
       )}
       {r.stats && <StatsView list={r.stats} />}
+      {r.prefs && <PrefCards key={r.prefs.pairs.map((q) => q.a).join('|') + r.prefs.pending} p={r.prefs} />}
+      {r.probe && <ProbeView p={r.probe} />}
+      {r.params && <ParamsView p={r.params} />}
+      {r.compare && <CompareView c={r.compare} />}
+      {r.style && r.style.length > 0 && <StyleView list={r.style} />}
+      {r.arith && <ArithView a={r.arith} />}
+      {r.rlRewards && r.rlRewards.length > 0 && <RewardView list={r.rlRewards} />}
+      {r.sizes && r.sizes.length > 0 && <SizesView list={r.sizes} />}
+      {r.genImages && <GenImagesView g={r.genImages} />}
+      {r.recon && <ReconView r={r.recon} />}
+      {r.latent && <LatentScatter l={r.latent} />}
+      {r.latentGrid && <LatentGridView g={r.latentGrid} />}
+      {r.fills && r.fills.length > 0 && <FillView list={r.fills} />}
+      {r.vitAttn && <VitAttnView v={r.vitAttn} />}
+      {r.patches && <PatchesView p={r.patches} />}
+      {r.router && <RouterView r={r.router} />}
       {r.timing && <TimingView t={r.timing} />}
       {r.scaling && <ScalingView s={r.scaling} />}
       {r.tokens && <TokensView t={r.tokens} />}

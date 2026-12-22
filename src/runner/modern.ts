@@ -24,6 +24,11 @@ interface V05Engine {
   bpe(text: string[], o?: { merges?: number; name?: string }): Promise<BPEResult>;
   trainSizes(data: SequenceDataset, sizes: { depth?: number; dim?: number; heads?: number; context?: number }[], o?: { epochs?: number; validation?: SequenceDataset; seed?: number; onProgress?: (r: SizeResult) => void }): Promise<SizeResult[]>;
   createModel(type: string, config: Record<string, unknown>): Promise<ModelHandle>;
+  labelSentences(text: string[], task: 'animal', o?: { vocab?: string[]; seed?: number }): Promise<SequenceDataset>;
+  configurePretrained?(o: { koGptUrl?: string }): Promise<void>;
+  pretrained(name: string): Promise<ModelHandle>;
+  generateArithTask(o: { digits?: number; mode?: 'direct' | 'steps'; op?: 'add'; seed?: number; n?: number }): Promise<SequenceDataset>;
+  arithMode(d: SequenceDataset, mode: 'direct' | 'steps'): Promise<SequenceDataset>;
 }
 type V05Model = ModelHandle & {
   similar?(w: string, k?: number): Promise<{ word: string; score: number }[]>;
@@ -34,6 +39,22 @@ type V05Model = ModelHandle & {
 
 /** 결과 패널에 더하는 칸 */
 export interface ModernResult {
+  rlRewards?: { step: number; reward: number }[];
+  patches?: { image: number[]; w: number; h: number; patch: number };
+  vitAttn?: { image: number[]; w: number; h: number; grid: [number, number]; heads: number[][] };
+  fills?: { text: string; out: { position: number; candidates: { token: string; prob: number }[] }[] }[];
+  recon?: { pairs: { orig: number[]; rec: number[] }[]; w: number; h: number; error?: number };
+  latent?: { points: { x: number; y: number; label: number }[]; classNames?: string[]; title: string };
+  latentGrid?: { grid: number[][][]; w: number; h: number };
+  genImages?: { images: number[][]; w: number; h: number; title: string; score?: string };
+  params?: { total: number; trainable: number; active: number; trainableRatio: number; activeRatio: number; loraRank: number; title: string };
+  style?: { rate: number; samples: string[]; title: string }[];
+  prefs?: { pairs: PreferencePair[]; pending: boolean };
+  compare?: { before: string[]; after: string[]; beforeRate: number; afterRate: number };
+  router?: { tokens: string[]; layers: { picks: number[][]; probs: number[][]; usage: number[] }[]; experts: number };
+  arith?: { accuracy?: number; examples: { problem: string; output: string; correct: boolean }[]; byCarry?: { carry: boolean; count: number; accuracy: number }[]; mode?: string };
+  sizes?: { bits: number; modelKB: number; params: number; accuracy?: number }[];
+  probe?: { accuracy: number; labels: number; count: number };
   wordCounts?: { word: string; count: number }[];
   pairsPreview?: { src: string[]; tgt: string[]; total: number };
   embedding?: { points: { word: string; x: number; y: number; count: number }[]; highlight?: string[] };
@@ -48,12 +69,33 @@ export interface ModernResult {
   timing?: { rows: { epoch: number; ms: number; backend?: string }[]; backend?: string };
 }
 
+export interface PreferencePair { prompt: string; a: string; b: string; chosen: 'a' | 'b' | null }
+/** '내가 고르기' 카드가 고른 결과를 실행 중인 블록에 돌려준다 */
+export const prefBridge: { resolve: ((c: ('a' | 'b' | null)[]) => void) | null } = { resolve: null };
+/** 한쪽만 '요.'로 끝날 때만 고른다 (둘 다 같으면 고르지 않음) */
+export function autoPick(q: PreferencePair): 'a' | 'b' | null {
+  const pa = /요\.\s*$/.test(q.a), pb = /요\.\s*$/.test(q.b);
+  return pa === pb ? null : pa ? 'a' : 'b';
+}
+
 export interface ModernCtx {
+  aug?: { augShift: number; augNoise: number };
+  prefs?: PreferencePair[];
+  styleBefore?: { rate: number; samples: string[] };
+  koGptVocab?: string[];
+  patch?: number;
+  pretrainVocab?: string[];
+  cond?: boolean;
+  frozen?: boolean;
+  paramsPending?: string;
+  arithMode?: string;
   bpe?: BPEResult;
   diffSteps?: number;
   backend?: string;
 }
 
+const BASE = import.meta.env.BASE_URL;
+interface ParamCountsT { total: number; trainable: number; active: number; trainableRatio: number; activeRatio: number; loraRank: number }
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 function v05(h: TrackHooks, s: PlanStep): V05Engine {
@@ -93,6 +135,27 @@ export function forwardNoise(data: number[][], T: number, t: number, seed = 1): 
   return data.map((p) => p.map((v) => Math.sqrt(abar) * v + Math.sqrt(1 - abar) * gauss()));
 }
 
+/** 주성분 2개로 줄이기 (거듭제곱법) */
+function pca2(X: number[][]): [number, number][] {
+  const n = X.length, d = X[0]?.length ?? 0;
+  const mean = Array(d).fill(0);
+  X.forEach((r) => r.forEach((v, j) => { mean[j] += v / n; }));
+  const C = X.map((r) => r.map((v, j) => v - mean[j]));
+  const comps: number[][] = [];
+  for (let c = 0; c < 2; c++) {
+    let v = Array.from({ length: d }, (_, j) => Math.sin(j + 1 + c));
+    for (let it = 0; it < 60; it++) {
+      const w = Array(d).fill(0);
+      for (const r of C) { const p = r.reduce((s2, x, j) => s2 + x * v[j], 0); r.forEach((x, j) => { w[j] += p * x; }); }
+      for (const u of comps) { const dot = w.reduce((s2, x, j) => s2 + x * u[j], 0); u.forEach((x, j) => { w[j] -= dot * x; }); }
+      const nrm = Math.sqrt(w.reduce((s2, x) => s2 + x * x, 0)) || 1;
+      v = w.map((x) => x / nrm);
+    }
+    comps.push(v);
+  }
+  return C.map((r) => [r.reduce((s2, x, j) => s2 + x * comps[0][j], 0), r.reduce((s2, x, j) => s2 + x * comps[1][j], 0)]);
+}
+
 function cosine(a: number[], b: number[]) {
   let d = 0, na = 0, nb = 0;
   for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
@@ -118,6 +181,21 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
   switch (s.op) {
     // ---------- 데이터 ----------
     case 'data_sample': {
+      if (a.NAME === 'ko_polite') {
+        const e = v05(h, s);
+        let lines: string[] = [];
+        try { const r = await fetch(`${BASE}content/high/datasets/history/ko_polite.json`); const j = await r.json(); lines = Array.isArray(j) ? j : j.sentences ?? j.lines ?? []; } catch { /* */ }
+        if (!lines.length) h.fail(s, '존댓말 문장 파일을 불러오지 못했어요.');
+        // 작은 한국어 GPT 가 앞 40문장을 이미 봤으므로 41번째부터 쓴다
+        if (lines.length > 40) lines = lines.slice(40, 120);
+        const ds = await (e as unknown as { textToSequences(t: string[], o: { vocab?: string[]; name?: string }): Promise<SequenceDataset> }).textToSequences(lines, { vocab: md.koGptVocab, name: '존댓말 문장' });
+        h.clearTable();
+        Object.assign(t, { sq: { data: ds }, px: undefined, ot: undefined, det: undefined, textLines: lines });
+        h.preview(s.id, `문장 ${lines.length}개`);
+        if (!md.koGptVocab) h.warn(s, "'작은 한국어 GPT'를 먼저 불러오면 그 모델의 글자 사전으로 바꿔요.");
+        h.panel((p) => ({ ...p, sequence: { ds }, pixels: undefined, focus: 'data' }));
+        return true;
+      }
       if (a.NAME !== 'color_shapes') return false;
       const e = v05(h, s);
       h.preview(s.id, '만드는 중…');
@@ -186,7 +264,8 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     case 'diff_noise': {
       const T = Number(a.STEPS);
       md.diffSteps = T;
-      const tab = need(h, s, h.table().train, '노이즈를 더할 점 데이터를 먼저 만들어야 해요.');
+      if (t.px) { h.preview(s.id, `T = ${T}`); return true; }
+      const tab = need(h, s, h.table().train, '노이즈를 더할 점 데이터(또는 그림 데이터)를 먼저 만들어야 해요.');
       h.preview(s.id, `T = ${T}`);
       h.panel((p) => ({ ...p, diffusion: { data: points(tab), T }, focus: 'chart' }));
       return true;
@@ -219,9 +298,10 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       return true;
     }
     case 'model_denoiser': {
-      need(h, s, h.table().train, '노이즈 예측 모델 앞에 점 데이터가 있어야 해요.');
+      if (!t.px) need(h, s, h.table().train, '노이즈 예측 모델 앞에 점 데이터나 그림 데이터가 있어야 해요.');
       const e = v05(h, s);
-      h.setModel(await e.createModel('diffusion', { hidden: Number(a.UNITS), timesteps: md.diffSteps ?? 100, seed: h.seed }));
+      md.cond = false;
+      h.setModel(await e.createModel('diffusion', { hidden: Number(a.UNITS), timesteps: md.diffSteps ?? 100, seed: h.seed, ...(t.px ? { conditional: false } : {}) }));
       return true;
     }
 
@@ -296,6 +376,15 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     }
     case 'vis_embedding': {
       const m = model(h, s);
+      if ((m.type as string) === 'contrastive') {
+        const px = need(h, s, t.px, '그림 데이터가 없어요.');
+        const ds = px.test ?? px.data;
+        const sub = { ...ds, rows: ds.rows.slice(0, 500) };
+        const emb = await (m as V05Model & { embeddings?(d: PixelDataset): Promise<number[][]> }).embeddings!(sub);
+        const xy = pca2(emb);
+        h.panel((p) => ({ ...p, latent: { points: xy.map(([x, y], i) => ({ x, y, label: sub.rows[i].y })), classNames: ds.classNames, title: '표현 지도 (이름표 없이 배운 표현을 2차원으로)' }, focus: 'chart' }));
+        return true;
+      }
       const ins = await m.inspect() as unknown as { projection?: NonNullable<ModernResult['embedding']>['points'] };
       const pts = need(h, s, ins.projection, '낱말 벡터 모델을 학습한 다음에 놓아요.');
       h.panel((p) => ({ ...p, embedding: { points: pts }, focus: 'chart' }));
@@ -357,6 +446,16 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     case 'vis_attention_heads': {
       const m = model(h, s, '먼저 트랜스포머를 학습해야 해요.');
       if (m.type !== ('transformer' as never) && m.type !== ('vit' as never)) h.fail(s, '헤드별 어텐션은 트랜스포머에서 볼 수 있어요.');
+      if ((m.type as string) === 'vit') {
+        const px = need(h, s, t.px, '그림 데이터가 없어요.');
+        const ds = px.test ?? px.data;
+        const row = ds.rows[0];
+        const ins = await m.inspect({ featureMapsFor: row.x } as never) as unknown as { attention?: number[][][][]; patchGrid?: [number, number] };
+        const att = need(h, s, ins.attention, '어텐션을 꺼낼 수 없어요.');
+        const last = att[att.length - 1];
+        h.panel((p) => ({ ...p, vitAttn: { image: Array.from(row.x), w: ds.width, h: ds.height, grid: ins.patchGrid ?? [4, 4], heads: last.map((hd) => hd[0].slice(1)) }, focus: 'chart' }));
+        return true;
+      }
       const first = t.textLines?.[0] ?? '나는 아침에 공을 찼다.';
       const ins = await m.inspect({ statesFor: first.slice(0, 20) } as never) as unknown as { attention?: number[][][][]; tokens?: string[] };
       const att = need(h, s, ins.attention, '어텐션을 꺼낼 수 없어요.');
@@ -365,6 +464,12 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     }
     case 'vis_samples': {
       const m = model(h, s, '먼저 생성 모델을 학습해야 해요.');
+      if (t.px) {
+        if (typeof m.sample !== 'function') h.fail(s, '생성 결과는 생성 모델에서 볼 수 있어요.');
+        const r = await m.sample!(16, { seed: h.seed });
+        h.panel((p) => (p.genImages ? { ...p, focus: 'chart' } : { ...p, genImages: { images: r.images, w: t.px!.data.width, h: t.px!.data.height, title: '새로 만든 그림 16장' }, focus: 'chart' }));
+        return true;
+      }
       const tab = need(h, s, h.table().train, '점 데이터가 없어요.');
       if (typeof m.sample !== 'function') h.fail(s, '생성 결과는 GAN·디퓨전 같은 생성 모델에서 볼 수 있어요.');
       const r = await m.sample!(500, { seed: h.seed });
@@ -385,12 +490,327 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       h.panel((p) => ({ ...p, diffusion: { ...(p.diffusion as ModernResult['diffusion'] ?? {}), data: points(tab), T: md.diffSteps ?? 100 }, focus: 'chart' }));
       return true;
     }
+    // ================= v0.6 묶음 B =================
+    case 'vis_patches': {
+      const px = need(h, s, t.px, '패치로 자를 그림 데이터(손글씨 숫자 등)를 먼저 불러와야 해요.');
+      const ds = px.train ?? px.data;
+      const row = ds.rows[0];
+      h.panel((p) => ({ ...p, patches: { image: Array.from(row.x), w: ds.width, h: ds.height, patch: md.patch ?? 7 }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_vit': {
+      need(h, s, t.px, 'ViT 앞에 그림 데이터(손글씨 숫자 등)가 있어야 해요.');
+      const e = v05(h, s);
+      md.patch = Number(a.PATCH);
+      h.setModel(await e.createModel('vit', { patch: Number(a.PATCH), ...compileTransformer(a), seed: h.seed }));
+      h.panel((p) => (p.patches ? { ...p, patches: { ...(p.patches as NonNullable<ModernResult['patches']>), patch: Number(a.PATCH) } } : p));
+      return true;
+    }
+    case 'pretrain_lm': {
+      const sq = need(h, s, t.sq, "사전학습 앞에 '짧은 한국어 문장' 같은 문장 데이터가 있어야 해요.");
+      const e = v05(h, s);
+      const m = await e.createModel('transformer', { objective: a.KIND === 'next' ? 'next' : 'mask', seed: h.seed });
+      h.setModel(m);
+      const epochs = Number(a.EPOCHS);
+      // 사전학습은 문장 전체 길이(기본 문맥 40)로 다시 만든다: 짧은 창이면 뒤쪽 위치 정보를 못 배운다
+      let pre: SequenceDataset = sq.train ?? sq.data;
+      if (t.textLines) { pre = await (e as unknown as { textToSequences(t: string[], o: { name?: string }): Promise<SequenceDataset> }).textToSequences(t.textLines, { name: '사전학습 문장' }); t.sq = { data: pre }; }
+      await m.fit(pre, { epochs, signal: h.signal, onStep: (st) => { h.pushHistory(st); h.preview(s.id, `${st.epoch}/${epochs} · 손실 ${st.loss?.toFixed(2)}`); } });
+      md.pretrainVocab = sq.data.vocab;
+      return true;
+    }
+    case 'eval_fill': {
+      const m = model(h, s, "먼저 '사전학습'으로 빈칸 맞히기 모델을 만들어야 해요.") as V05Model & { fillMask?(t: string, k?: number): Promise<{ position: number; candidates: { token: string; prob: number }[] }[]> };
+      if (typeof m.fillMask !== 'function' || (m.config as { objective?: string }).objective !== 'mask') h.fail(s, "빈칸 맞히기는 '빈칸 맞히기 (BERT)'로 사전학습한 모델에서 써요.");
+      const raw = String(a.TEXT);
+      const text = raw.replace(/\[\?\]|\?/g, '_');
+      const out = await m.fillMask!(text, 5);
+      h.preview(s.id, out[0]?.candidates[0] ? `→ ${out[0].candidates[0].token}` : '');
+      h.panel((p) => ({ ...p, fills: [...((p.fills as ModernResult['fills']) ?? []), { text: raw, out }].slice(-4), focus: 'chart' }));
+      return true;
+    }
+    case 'data_label_task': {
+      const lines = need(h, s, t.textLines, "문장 분류 과제는 '짧은 한국어 문장' 데이터 다음에 놓아요.");
+      const e = v05(h, s);
+      const ds = await e.labelSentences(lines, 'animal', { vocab: md.pretrainVocab ?? t.sq?.data.vocab, seed: 3 });
+      t.sq = { data: ds };
+      h.clearTable();
+      const pos = ds.labels?.filter((x) => x === 1).length ?? 0;
+      h.preview(s.id, `${ds.sequences.length}문장 (동물 ${pos})`);
+      h.panel((p) => ({ ...p, sequence: { ds }, focus: 'data' }));
+      return true;
+    }
+    case 'model_finetune': {
+      const m = model(h, s, "먼저 '사전학습' 블록으로 모델을 만들어야 해요.") as V05Model & { freeze?(): void; unfreeze?(): void };
+      if (m.type !== ('transformer' as never)) h.fail(s, '분류 머리는 사전학습한 트랜스포머에 붙여요.');
+      if (a.FREEZE !== 'off') m.freeze?.(); else m.unfreeze?.();
+      h.setModel(m);
+      return true;
+    }
+    case 'model_vae': {
+      need(h, s, t.px, 'VAE 앞에 그림 데이터(손글씨 숫자 등)가 있어야 해요.');
+      const e = v05(h, s);
+      h.setModel(await e.createModel('vae', { dim: Number(a.LATENT), hidden: Number(a.UNITS), kl: a.KL !== 'off', seed: h.seed }));
+      return true;
+    }
+    case 'vis_recon': {
+      const m = model(h, s, '먼저 VAE를 학습해야 해요.') as V05Model & { reconstruct?(x: number[] | Float32Array): Promise<number[]> };
+      const px = need(h, s, t.px, '그림 데이터가 없어요.');
+      if (typeof m.reconstruct !== 'function') h.fail(s, '복원 그림은 VAE에서 볼 수 있어요.');
+      const ds = px.test ?? px.data;
+      const pairs: { orig: number[]; rec: number[] }[] = [];
+      for (const r of ds.rows.slice(0, 8)) pairs.push({ orig: Array.from(r.x), rec: await m.reconstruct!(r.x) });
+      h.panel((p) => ({ ...p, recon: { pairs, w: ds.width, h: ds.height }, focus: 'chart' }));
+      return true;
+    }
+    case 'vis_latent': {
+      const m = model(h, s, '먼저 VAE를 학습해야 해요.') as V05Model & { latent?(d: PixelDataset): Promise<{ x: number; y: number; label: number }[]> };
+      const px = need(h, s, t.px, '그림 데이터가 없어요.');
+      if (typeof m.latent !== 'function') h.fail(s, '잠재 지도는 VAE에서 볼 수 있어요.');
+      const ds = px.test ?? px.data;
+      const pts = await m.latent!({ ...ds, rows: ds.rows.slice(0, 600) });
+      h.panel((p) => ({ ...p, latent: { points: pts, classNames: ds.classNames, title: '잠재 지도 (앞 두 차원)' }, focus: 'chart' }));
+      return true;
+    }
+    case 'gen_from_latent': {
+      const m = model(h, s, '먼저 VAE를 학습해야 해요.');
+      const px = need(h, s, t.px, '그림 데이터가 없어요.');
+      const ins = await m.inspect() as unknown as { latentGrid?: number[][][] };
+      const grid = need(h, s, ins.latentGrid, '잠재 지도 격자를 그릴 수 없어요. 잠재 차원을 2로 해 보세요.');
+      h.panel((p) => ({ ...p, latentGrid: { grid, w: px.data.width, h: px.data.height }, focus: 'chart' }));
+      return true;
+    }
+    case 'cond_label': {
+      const m = model(h, s, "먼저 '노이즈 예측 모델' 블록이 있어야 해요.");
+      if (m.type !== ('diffusion' as never)) h.fail(s, '조건은 디퓨전(노이즈 예측) 모델에 넣어요.');
+      m.configure({ conditional: true } as never);
+      md.cond = true;
+      return true;
+    }
+    case 'diff_sample_cond': {
+      const m = model(h, s, '먼저 노이즈 예측 모델을 학습해야 해요.') as V05Model & { condAccuracy?(label: number, o?: { n?: number; guidance?: number; seed?: number }): Promise<{ condAccuracy: number; diversity: number; images: number[][]; ms: number }> };
+      const px = need(h, s, t.px, '그림 데이터가 없어요.');
+      if (typeof m.condAccuracy !== 'function') h.fail(s, '조건 그리기는 그림 디퓨전 모델에서 써요.');
+      if (!md.cond) h.warn(s, "'조건 넣기' 없이 학습한 모델이라 원하는 숫자를 고를 수 없어요.");
+      const label = Number(a.LABEL), n = Number(a.N), guidance = Number(a.GUIDE);
+      h.preview(s.id, '그리는 중…');
+      const r = await m.condAccuracy!(label, { n, guidance, seed: h.seed });
+      t.trackMetrics.condAccuracy = r.condAccuracy;
+      h.preview(s.id, `숫자 ${label} 맞힌 비율 ${pct(r.condAccuracy)}`);
+      h.panel((p) => ({ ...p, genImages: { images: r.images, w: px.data.width, h: px.data.height, title: `‘${label}’을 그려 줘 · 안내 강도 ${guidance}`, score: `분류기가 ${label}(으)로 본 비율 ${pct(r.condAccuracy)} · 다양성 ${r.diversity.toFixed(2)}` }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_pretrained': {
+      if (a.NAME !== 'ko_gpt') return false;
+      const e = v05(h, s);
+      h.preview(s.id, '모델 내려받는 중…');
+      await e.configurePretrained?.({ koGptUrl: `${BASE}models/ko_gpt.json` });
+      const m = await e.pretrained('ko_gpt') as V05Model & { getVocab?(): Promise<string[]> | string[] };
+      h.setModel(m);
+      md.koGptVocab = await m.getVocab?.();
+      const pc = await (m as V05Model & { paramCounts?(): Promise<ParamCountsT> | ParamCountsT }).paramCounts?.();
+      h.preview(s.id, pc ? `매개변수 ${pc.total.toLocaleString()}개` : '준비됨');
+      return true;
+    }
+    case 'lora_freeze': {
+      const m = model(h, s, '먼저 사전학습 모델을 불러와야 해요.') as V05Model & { freeze?(): void };
+      if (typeof m.freeze !== 'function') h.fail(s, '얼리기는 트랜스포머 모델에서 써요.');
+      m.freeze!();
+      md.frozen = true;
+      h.preview(s.id, '🧊 얼림');
+      return true;
+    }
+    case 'lora_adapter': {
+      const m = model(h, s, '먼저 사전학습 모델을 불러와야 해요.') as V05Model & { addLoRA?(r: number): void };
+      if (typeof m.addLoRA !== 'function') h.fail(s, 'LoRA 어댑터는 트랜스포머 모델에 붙여요.');
+      if (!md.frozen) h.warn(s, "'가중치 얼리기'를 먼저 하면 어댑터만 학습해요. (어댑터를 붙이면 자동으로 얼려요)");
+      m.addLoRA!(Number(a.RANK));
+      h.preview(s.id, `랭크 ${a.RANK}`);
+      return true;
+    }
+    case 'eval_trainable': {
+      const m = model(h, s) as V05Model & { paramCounts?(): Promise<ParamCountsT> | ParamCountsT };
+      if (typeof m.paramCounts !== 'function') h.fail(s, '파라미터 수 보기는 트랜스포머 모델에서 써요.');
+      let pc: ParamCountsT | undefined;
+      try { pc = await m.paramCounts!(); } catch { /* 학습 전에는 아직 몸통이 없다 */ }
+      if (!pc || !Number.isFinite(pc.activeRatio) || !Number.isFinite(pc.trainableRatio)) { md.paramsPending = s.id; h.preview(s.id, '학습한 뒤에 셀게요'); return true; }
+      showParams(h, s.id, t, pc);
+      return true;
+    }
+    case 'eval_style':
+    case 'eval_preference': {
+      const m = model(h, s) as V05Model & { styleRate?(o?: { seed?: number }): Promise<{ rate: number; samples: string[] }> };
+      if (typeof m.styleRate !== 'function') h.fail(s, '말투 비율은 한국어 GPT 모델에서 잴 수 있어요.');
+      const r = await m.styleRate!({ seed: h.seed });
+      if (s.op === 'eval_style') t.trackMetrics.styleRate = r.rate; else t.trackMetrics.preferenceWin = r.rate;
+      h.preview(s.id, `존댓말 ${pct(r.rate)}`);
+      h.panel((p) => ({ ...p, style: [...((p.style as ModernResult['style']) ?? []), { ...r, title: s.op === 'eval_style' ? '‘저는’으로 시작한 20문장' : '선호 학습 뒤 20문장' }].slice(-3), focus: 'chart' }));
+      return true;
+    }
+    case 'pref_collect': {
+      const m = model(h, s, "먼저 '작은 한국어 GPT'를 불러와야 해요.") as V05Model & { collectPreferences?(o: { n: number; mode: 'me' | 'auto'; seed?: number }): Promise<PreferencePair[]>; styleRate?(o?: { seed?: number }): Promise<{ rate: number; samples: string[] }> };
+      if (typeof m.collectPreferences !== 'function') h.fail(s, '두 답 만들기는 한국어 GPT 모델에서 써요.');
+      md.styleBefore = await m.styleRate?.({ seed: h.seed });
+      const mode = a.MODE === 'auto' ? 'auto' : 'me';
+      const pairs = await m.collectPreferences!({ n: Number(a.N), mode, seed: h.seed });
+      if (mode === 'me') {
+        const auto = (globalThis as { __autoPrefs?: boolean }).__autoPrefs;
+        h.preview(s.id, '오른쪽에서 골라 주세요 ✋');
+        h.panel((p) => ({ ...p, prefs: { pairs, pending: true }, focus: 'chart' }));
+        const picks: ('a' | 'b' | null)[] = auto
+          ? pairs.map(autoPick)
+          : await new Promise((res, rej) => { prefBridge.resolve = res; h.signal.addEventListener('abort', () => rej(new Error('멈춤')), { once: true }); });
+        prefBridge.resolve = null;
+        pairs.forEach((q, i) => { q.chosen = picks[i]; });
+      }
+      md.prefs = pairs;
+      h.panel((p) => ({ ...p, prefs: { pairs, pending: false } }));
+      h.preview(s.id, `${pairs.filter((q) => q.chosen).length}/${pairs.length}쌍 고름`);
+      return true;
+    }
+    case 'train_dpo': {
+      const m = model(h, s) as V05Model & { dpo?(pairs: PreferencePair[], o: { beta: number; steps: number }): Promise<{ history: { step: number; loss: number; margin: number; accuracy: number }[]; ms: number }> };
+      const pairs = need(h, s, md.prefs, "먼저 '두 답 만들고 고르기'로 선호 데이터를 모아야 해요.");
+      if (typeof m.dpo !== 'function') h.fail(s, '선호 학습은 한국어 GPT 모델에서 써요.');
+      const steps = Number(a.STEPS);
+      h.preview(s.id, '학습 중…');
+      const r = await m.dpo!(pairs.filter((q) => q.chosen), { beta: Number(a.BETA), steps });
+      r.history.forEach((x) => h.pushHistory({ epoch: x.step, loss: x.loss, accuracy: x.accuracy }, true));
+      h.preview(s.id, `${steps}번 · ${(r.ms / 1000).toFixed(1)}초`);
+      return true;
+    }
+    case 'vis_compare': {
+      const m = model(h, s) as V05Model & { styleRate?(o?: { seed?: number }): Promise<{ rate: number; samples: string[] }> };
+      const before = need(h, s, md.styleBefore, "'두 답 만들고 고르기' 다음에 놓아요. 그때의 답을 학습 전 답으로 써요.");
+      const after = await m.styleRate!({ seed: h.seed });
+      h.panel((p) => ({ ...p, compare: { before: before.samples.slice(0, 8), after: after.samples.slice(0, 8), beforeRate: before.rate, afterRate: after.rate }, focus: 'chart' }));
+      return true;
+    }
+    case 'model_moe': {
+      const sq = need(h, s, t.sq, "전문가 혼합 모델 앞에 '짧은 한국어 문장' 같은 문장 데이터가 있어야 해요.");
+      if (sq.data.task !== 'next') h.fail(s, '다음 글자 맞히기 데이터로 학습해요.');
+      if (Number(a.TOPK) > Number(a.EXPERTS)) h.fail(s, '고르는 전문가 수는 전체 전문가 수보다 많을 수 없어요.');
+      const e = v05(h, s);
+      h.setModel(await e.createModel('transformer', { experts: Number(a.EXPERTS), topK: Number(a.TOPK), dim: Number(a.DIM), seed: h.seed }));
+      return true;
+    }
+    case 'vis_router': {
+      const m = model(h, s, '먼저 전문가 혼합 모델을 학습해야 해요.');
+      const first = (t.textLines?.[0] ?? '나는 아침에 공을 찼다.').slice(0, 16);
+      const ins = await m.inspect({ statesFor: first } as never) as unknown as { router?: NonNullable<ModernResult['router']>['layers']; tokens?: string[] };
+      const router = need(h, s, ins.router, '라우터는 전문가 혼합(MoE) 모델에서 볼 수 있어요.');
+      h.panel((p) => ({ ...p, router: { tokens: ins.tokens ?? [...first], layers: router, experts: router[0]?.usage.length ?? 0 }, focus: 'chart' }));
+      return true;
+    }
+    case 'data_arith_task': {
+      const e = v05(h, s);
+      const ds = await e.generateArithTask({ digits: Number(a.DIGITS), mode: 'direct', op: 'add', seed: 9 });
+      h.clearTable();
+      Object.assign(t, { sq: { data: ds }, px: undefined, ot: undefined, det: undefined, textLines: undefined });
+      h.preview(s.id, `${ds.sequences.length}문제`);
+      h.panel((p) => ({ ...p, sequence: { ds }, pixels: undefined, focus: 'data' }));
+      return true;
+    }
+    case 'train_mode': {
+      const sq = need(h, s, t.sq, "먼저 '덧셈 과제' 데이터가 있어야 해요.");
+      if (!(sq.data as SequenceDataset & { problems?: unknown }).problems) h.fail(s, '학습 방식은 덧셈 과제에서 바꿔요.');
+      const e = v05(h, s);
+      const mode = a.MODE === 'steps' ? 'steps' : 'direct';
+      const conv = async (d?: SequenceDataset) => (d ? e.arithMode(d, mode) : d);
+      t.sq = { data: (await conv(sq.data))!, train: await conv(sq.train), test: await conv(sq.test), val: await conv(sq.val) };
+      md.arithMode = mode;
+      h.preview(s.id, mode === 'steps' ? '예: 27+45=7+5=12,2+4+1=7,72' : '예: 27+45=72');
+      h.panel((p) => ({ ...p, sequence: { ds: t.sq!.data }, focus: 'data' }));
+      return true;
+    }
+    case 'train_rl': {
+      const m = model(h, s, '먼저 트랜스포머를 학습해야 해요.') as V05Model & { trainRL?(d: SequenceDataset, o: { steps: number; seed?: number }): Promise<{ history: { step: number; reward: number }[]; ms: number }> };
+      const sq = need(h, s, t.sq, '덧셈 과제 데이터가 없어요.');
+      if (typeof m.trainRL !== 'function') h.fail(s, '보상 강화학습은 트랜스포머 모델에서 써요.');
+      const steps = Number(a.STEPS);
+      h.preview(s.id, '학습 중…');
+      const r = await m.trainRL!(sq.train ?? sq.data, { steps, seed: h.seed });
+      const last = r.history[r.history.length - 1];
+      h.preview(s.id, `보상 ${last ? pct(last.reward) : '-'} · ${(r.ms / 1000).toFixed(1)}초`);
+      h.panel((p) => ({ ...p, rlRewards: r.history, focus: 'chart' }));
+      return true;
+    }
+    case 'eval_accuracy': {
+      const sq = t.sq;
+      const m = h.getModel();
+      if (!sq || !m || !(sq.data as SequenceDataset & { problems?: unknown }).problems) return false;
+      const ds = sq.test ?? sq.val ?? sq.data;
+      const r = await m.evaluate(ds) as unknown as { accuracy?: number; byCarry?: NonNullable<ModernResult['arith']>['byCarry']; examples?: NonNullable<ModernResult['arith']>['examples']; count: number };
+      h.preview(s.id, r.accuracy !== undefined ? `${sq.test ? '테스트' : '훈련'} ${pct(r.accuracy)}` : '');
+      if (r.accuracy !== undefined && sq.test) t.trackMetrics.testAccuracy = r.accuracy;
+      h.panel((p) => ({ ...p, accuracy: { value: r.accuracy, on: sq.test ? '테스트' : '훈련', count: r.count }, arith: { accuracy: r.accuracy, examples: r.examples ?? [], byCarry: r.byCarry, mode: md.arithMode }, focus: 'chart' }));
+      return true;
+    }
+    case 'quantize': {
+      const m = model(h, s, '먼저 합성곱 신경망을 학습해야 해요.') as V05Model & { quantize?(bits: number): Promise<{ params: number; bits: number; modelKB: number }> };
+      if (typeof m.quantize !== 'function') h.fail(s, '양자화는 합성곱 신경망(신경망 만들기 + 합성곱 층)에서 써요.');
+      const r = await m.quantize!(Number(a.BITS));
+      t.trackMetrics.modelKB = r.modelKB;
+      h.preview(s.id, `${r.bits}비트 · ${r.modelKB.toFixed(1)}KB`);
+      return true;
+    }
+    case 'eval_size': {
+      const m = model(h, s) as V05Model & { sizeInfo?(): Promise<{ params: number; bits: number; modelKB: number }> | { params: number; bits: number; modelKB: number } };
+      if (typeof m.sizeInfo !== 'function') h.fail(s, '모델 크기는 합성곱 신경망에서 볼 수 있어요.');
+      const r = await m.sizeInfo!();
+      t.trackMetrics.modelKB = r.modelKB;
+      let acc: number | undefined;
+      const ev = t.px?.test ?? t.px?.val;
+      if (ev) { try { acc = (await m.evaluate(ev)).accuracy; } catch { /* */ } }
+      h.preview(s.id, `${r.modelKB.toFixed(1)}KB`);
+      h.panel((p) => ({ ...p, sizes: [...((p.sizes as ModernResult['sizes']) ?? []).filter((x) => x.bits !== r.bits), { ...r, accuracy: acc }].sort((x, y) => y.bits - x.bits), focus: 'chart' }));
+      return true;
+    }
+    case 'aug_pair': {
+      need(h, s, t.px, '변형을 만들 그림 데이터가 먼저 있어야 해요.');
+      md.aug = { augShift: Number(a.SHIFT), augNoise: Number(a.NOISE) };
+      h.preview(s.id, `±${a.SHIFT}칸 · 노이즈 ${a.NOISE}`);
+      return true;
+    }
+    case 'model_contrastive': {
+      need(h, s, t.px, '대조 학습 앞에 그림 데이터가 있어야 해요.');
+      if (!md.aug) h.warn(s, "'같은 그림 두 변형 만들기'가 없어서 기본 변형(밀기 2, 노이즈 0.05)을 써요.");
+      const e = v05(h, s);
+      h.setModel(await e.createModel('contrastive', { dim: Number(a.DIM), ...(md.aug ?? {}), seed: h.seed }));
+      return true;
+    }
+    case 'eval_linear_probe': {
+      const m = model(h, s, '먼저 대조 학습 모델을 학습해야 해요.') as V05Model & { linearProbe?(tr: PixelDataset, te: PixelDataset, o: { n: number; seed?: number }): Promise<{ probeAccuracy: number; labels: number; count: number }> };
+      const px = need(h, s, t.px, '그림 데이터가 없어요.');
+      if (typeof m.linearProbe !== 'function') h.fail(s, '선형 평가는 대조 학습 모델에서 써요.');
+      if (!px.test && !px.val) h.fail(s, "데이터를 '테스트용'으로 나눠야 평가할 수 있어요.");
+      const r = await m.linearProbe!(px.train ?? px.data, (px.test ?? px.val)!, { n: Number(a.N), seed: h.seed });
+      t.trackMetrics.probeAccuracy = r.probeAccuracy;
+      h.preview(s.id, `이름표 ${r.labels}개로 ${pct(r.probeAccuracy)}`);
+      h.panel((p) => ({ ...p, probe: { accuracy: r.probeAccuracy, labels: r.labels, count: r.count }, focus: 'chart' }));
+      return true;
+    }
     case 'vis_scaling': {
       h.panel((p) => ({ ...p, focus: 'chart' }));
       return true;
     }
   }
   return false;
+}
+
+function showParams(h: TrackHooks, id: string, t: TrackCtx, pc: ParamCountsT) {
+  t.trackMetrics.trainableRatio = pc.trainableRatio;
+  t.trackMetrics.activeRatio = pc.activeRatio;
+  h.preview(id, `학습 ${pc.trainable.toLocaleString()} / 전체 ${pc.total.toLocaleString()} (${pct(pc.trainableRatio)})`);
+  h.panel((p) => ({ ...p, params: { ...pc, title: pc.loraRank ? `LoRA 랭크 ${pc.loraRank}` : pc.activeRatio < 1 ? '전문가 혼합' : '모델' }, focus: 'chart' }));
+}
+
+/** 학습이 끝난 뒤: 학습 전에 놓인 '파라미터 수 보기'를 채운다 */
+export async function afterTrainModern(t: TrackCtx & { md?: ModernCtx }, h: TrackHooks) {
+  const id = t.md?.paramsPending;
+  if (!id) return;
+  const m = h.getModel() as (ModelHandle & { paramCounts?(): Promise<ParamCountsT> | ParamCountsT }) | undefined;
+  try { const pc = await m?.paramCounts?.(); if (pc) { showParams(h, id, t, pc); t.md!.paramsPending = undefined; } } catch { /* */ }
 }
 
 function addWord(h: TrackHooks, r: NonNullable<ModernResult['wordResults']>[number], highlight: string[]) {
@@ -422,9 +842,15 @@ export async function modernMetrics(t: TrackCtx, m: ModelHandle | undefined, tab
       if (r.sampleError !== undefined) out.sampleError = r.sampleError;
       if (r.modesCovered !== undefined) out.modesCovered = r.modesCovered;
     }
-    if (type === 'transformer' || type === 'cnn') {
+    if (type === 'transformer' || type === 'cnn' || type === 'vit') {
       const ins = await m.inspect();
       if (ins.totalParams !== undefined) out.params = ins.totalParams;
+      const pc = await (m as ModelHandle & { paramCounts?(): Promise<ParamCountsT> | ParamCountsT }).paramCounts?.();
+      if (pc && Number.isFinite(pc.activeRatio)) { out.trainableRatio = pc.trainableRatio; out.activeRatio = pc.activeRatio; if (out.params === undefined) out.params = pc.total; }
+    }
+    if (type === 'vae' && t.px) {
+      const r = await m.evaluate((t.px.test ?? t.px.data) as never) as { reconError?: number };
+      if (r.reconError !== undefined) out.reconError = r.reconError;
     }
   } catch { /* 학습 전 */ }
   return out;

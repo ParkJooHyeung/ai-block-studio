@@ -283,3 +283,18 @@ table.mini td, table.mini th { border-bottom: 1px solid #eee; padding: 3px 8px; 
 .bars .bar-row i { display: block; height: 100%; background: #e1782a; border-radius: 3px; }
 .bars .bar-row em { font-style: normal; text-align: right; }
 .demo-tag { margin-left: 6px; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #fff1d6; color: #9a5b00; vertical-align: middle; }
+.grid-img { position: relative; display: inline-block; }
+.grid-img canvas { image-rendering: pixelated; display: block; }
+.grid-over { position: absolute; left: 0; top: 0; }
+.img-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.img-grid canvas, .latent-grid canvas, .pair-col canvas { image-rendering: pixelated; }
+.pair-col { display: flex; flex-direction: column; gap: 2px; }
+.latent-grid { display: grid; gap: 0; width: max-content; border: 1px solid #ddd; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; }
+.bars .bar-row.wide { grid-template-columns: 90px 1fr 80px; }
+.gen li.polite { color: #2f6f46; font-weight: 600; }
+.prefs .pref-row { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 8px 0; }
+.prefs .choice { text-align: left; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.router-layer { margin-bottom: 10px; }

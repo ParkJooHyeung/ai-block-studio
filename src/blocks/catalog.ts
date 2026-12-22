@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -276,7 +276,7 @@ export const BLOCKS: BlockSpec[] = [
   },
   {
     type: 'model_pretrained', category: 'model', message: '미리 학습된 모델 %1 %2',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['도형 분류기 (작은 조각 → 배경·동그라미·네모·세모)', 'shape_classifier'], ['YOLOX-nano 물체 탐지 (COCO 80종)', 'yolox_nano']] }, PREVIEW()],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['도형 분류기 (작은 조각 → 배경·동그라미·네모·세모)', 'shape_classifier'], ['YOLOX-nano 물체 탐지 (COCO 80종)', 'yolox_nano'], ['작은 한국어 GPT (반말 문장으로 학습)', 'ko_gpt']] }, PREVIEW()],
     provides: ['model', 'trained'], preview: 'PREVIEW',
     help: '이미 학습을 마친 모델을 불러와요. 도형 분류기는 20×20 크기 창 조각이 원·네모·세모·배경 중 무엇인지 알려 주고, YOLOX-nano는 사진 속 사람·컵·의자 같은 물체 80종을 찾아요.',
   },
@@ -561,6 +561,151 @@ export const BLOCKS: BlockSpec[] = [
   {
     type: 'vis_diffusion', category: 'vis', message: '단계별 점 보기', requires: ["data"],
     help: '노이즈 더하기와 되돌리기 과정을 단계 슬라이더로 보여 줍니다.',
+  },
+
+  // ---------- v0.6 현대 트랙 묶음 B ----------
+  {
+    type: 'model_vit', category: 'model', message: 'ViT 패치 %1 층 %2 헤드 %3 차원 %4 위치 정보 %5',
+    args: [{"type": "field_number", "name": "PATCH", "value": 7, "min": 2, "max": 14, "precision": 1}, {"type": "field_number", "name": "DEPTH", "value": 2, "min": 1, "max": 8, "precision": 1}, {"type": "field_number", "name": "HEADS", "value": 2, "min": 1, "max": 8, "precision": 1}, {"type": "field_number", "name": "DIM", "value": 32, "min": 4, "max": 128, "precision": 1}, {"type": "field_dropdown", "name": "POS", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '그림을 패치로 잘라 토큰처럼 트랜스포머에 넣는 분류 모델입니다. 28×28 그림을 패치 7로 자르면 16개 토큰이 됩니다.',
+  },
+  {
+    type: 'vis_patches', category: 'vis', message: '패치로 자른 모습 보기', requires: ["data"],
+    help: '그림 한 장을 패치 격자로 나눠 보여 줍니다.',
+  },
+  {
+    type: 'pretrain_lm', category: 'train', message: '사전학습 %1 %2 에폭 %3',
+    args: [{"type": "field_dropdown", "name": "KIND", "options": [["빈칸 맞히기 (BERT)", "mask"], ["다음 글자 맞히기 (GPT)", "next"]]}, {"type": "field_number", "name": "EPOCHS", "value": 5, "min": 1, "max": 50, "precision": 1}, PREVIEW()], requires: ["data"], provides: ["model"], preview: 'PREVIEW',
+    help: '이름표 없는 문장으로 작은 트랜스포머를 ’빈칸 맞히기’(BERT식) 또는 ’다음 글자 맞히기’(GPT식)로 먼저 학습합니다.',
+  },
+  {
+    type: 'eval_fill', category: 'eval', message: '%1 빈칸 맞혀 보기 %2',
+    args: [{"type": "field_input", "name": "TEXT", "text": "나는 [?] 빵을 먹었다."}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '[?] 자리에 모델이 넣을 낱말 상위 5개와 확률을 보여 줍니다.',
+  },
+  {
+    type: 'data_label_task', category: 'data', message: '문장 분류 과제 %1 %2',
+    args: [{"type": "field_dropdown", "name": "TASK", "options": [["주어가 동물인 문장", "animal"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '문장마다 이름표를 붙입니다. animal: 주어가 강아지·고양이면 1, 아니면 0.',
+  },
+  {
+    type: 'model_finetune', category: 'model', message: '사전학습 모델에 분류 머리 붙이기 몸통 얼리기 %1',
+    args: [{"type": "field_dropdown", "name": "FREEZE", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["model"], provides: ["model"],
+    help: '앞에서 사전학습한 모델 위에 작은 분류기를 붙입니다. 얼리기를 켜면 분류기만 학습합니다.',
+  },
+  {
+    type: 'model_vae', category: 'model', message: 'VAE 잠재 차원 %1 뉴런 %2 KL 벌점 %3',
+    args: [{"type": "field_number", "name": "LATENT", "value": 2, "min": 1, "max": 32, "precision": 1}, {"type": "field_number", "name": "UNITS", "value": 128, "min": 8, "max": 512, "precision": 1}, {"type": "field_dropdown", "name": "KL", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '그림을 잠재 공간의 분포로 줄였다가 되살리는 생성 모델입니다. KL 벌점을 끄면 평범한 오토인코더가 됩니다.',
+  },
+  {
+    type: 'vis_recon', category: 'vis', message: '복원 그림 보기', requires: ["trained"],
+    help: '원래 그림과 되살린 그림을 나란히 보여 줍니다.',
+  },
+  {
+    type: 'vis_latent', category: 'vis', message: '잠재 지도 보기', requires: ["trained"],
+    help: '시험 그림들이 잠재 공간 어디에 놓이는지 2D 지도로 보여 줍니다(색 = 실제 숫자).',
+  },
+  {
+    type: 'gen_from_latent', category: 'eval', message: '잠재 지도에서 점 골라 그리기', requires: ["trained"],
+    help: '지도 위를 누르거나 끌면 그 점에서 디코더가 그린 그림을 바로 보여 줍니다.',
+  },
+  {
+    type: 'cond_label', category: 'model', message: '조건 넣기 (숫자 이름표)', requires: ["model"],
+    help: '노이즈 예측 모델에 숫자 이름표를 조건으로 함께 넣습니다. 학습 중 10%는 조건을 지워 안내에 씁니다.',
+  },
+  {
+    type: 'diff_sample_cond', category: 'eval', message: '숫자 %1 그리기 안내 강도 %2 그림 %3 장 %4',
+    args: [{"type": "field_number", "name": "LABEL", "value": 3, "min": 0, "max": 9, "precision": 1}, {"type": "field_number", "name": "GUIDE", "value": 2, "min": 0, "max": 10}, {"type": "field_number", "name": "N", "value": 16, "min": 1, "max": 64, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '조건을 주어 그림을 생성합니다. 안내 강도가 클수록 조건을 강하게 따릅니다. 숫자 분류기가 채점한 조건 정확도를 보여 줍니다.',
+  },
+  {
+    type: 'lora_freeze', category: 'train', message: '가중치 얼리기 %1',
+    args: [PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '지금 모델의 가중치를 모두 고정합니다. 뒤에 붙인 어댑터만 학습됩니다.',
+  },
+  {
+    type: 'lora_adapter', category: 'model', message: 'LoRA 어댑터 랭크 %1 %2',
+    args: [{"type": "field_number", "name": "RANK", "value": 4, "min": 1, "max": 32, "precision": 1}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '어텐션 층마다 얇은 두 행렬(랭크 r)을 붙입니다. 처음에는 0이라 원래 모델과 같습니다.',
+  },
+  {
+    type: 'eval_trainable', category: 'eval', message: '학습하는 파라미터 수 보기 %1',
+    args: [PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '전체 파라미터, 학습하는 파라미터, 토큰당 활성 파라미터(MoE)를 보여 줍니다.',
+  },
+  {
+    type: 'eval_style', category: 'eval', message: '말투 비율 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '생성한 문장 20개 중 ’요.’로 끝나는 비율을 보여 줍니다.',
+  },
+  {
+    type: 'pref_collect', category: 'data', message: '두 답 만들고 %1 번 고르기 방식 %2 %3',
+    args: [{"type": "field_number", "name": "N", "value": 16, "min": 2, "max": 64, "precision": 1}, {"type": "field_dropdown", "name": "MODE", "options": [["내가 고르기", "me"], ["자동 (요.로 끝나는 쪽)", "auto"]]}, PREVIEW()], requires: ["model"], provides: ["data"], preview: 'PREVIEW',
+    help: '같은 시작으로 문장 두 개를 만들어 보여 주고 더 나은 쪽을 고르게 합니다. auto는 ’존댓말을 좋아하는 가상 평가자’가 고릅니다.',
+  },
+  {
+    type: 'train_dpo', category: 'train', message: '선호 학습 β %1 %2 번 %3',
+    args: [{"type": "field_number", "name": "BETA", "value": 0.1, "min": 0.01, "max": 5}, {"type": "field_number", "name": "STEPS", "value": 50, "min": 1, "max": 1000, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '고른 답의 확률은 올리고 버린 답은 내리는 DPO 손실로 학습합니다.',
+  },
+  {
+    type: 'vis_compare', category: 'vis', message: '학습 전후 답 비교', requires: ["trained"],
+    help: '같은 시작으로 학습 전 모델과 후 모델의 문장을 나란히 보여 줍니다.',
+  },
+  {
+    type: 'eval_preference', category: 'eval', message: '선호 비율 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '새로 만든 문장 중 평가 기준에 맞는 비율을 보여 줍니다.',
+  },
+  {
+    type: 'model_moe', category: 'model', message: '전문가 %1 명 중 %2 명 고르는 트랜스포머 차원 %3',
+    args: [{"type": "field_number", "name": "EXPERTS", "value": 4, "min": 1, "max": 16, "precision": 1}, {"type": "field_number", "name": "TOPK", "value": 1, "min": 1, "max": 8, "precision": 1}, {"type": "field_number", "name": "DIM", "value": 32, "min": 4, "max": 128, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '피드포워드 층을 전문가 여러 명으로 나누고 라우터가 토큰마다 일부만 고르는 트랜스포머입니다.',
+  },
+  {
+    type: 'vis_router', category: 'vis', message: '라우터 선택 보기', requires: ["trained"],
+    help: '문장의 글자마다 고른 전문가를 색으로 칠하고 전문가별 사용 비율을 보여 줍니다.',
+  },
+  {
+    type: 'data_arith_task', category: 'data', message: '%1 과제 %2 자리 %3',
+    args: [{"type": "field_dropdown", "name": "OP", "options": [["덧셈", "add"]]}, {"type": "field_number", "name": "DIGITS", "value": 2, "min": 1, "max": 4, "precision": 1}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '두 수의 덧셈 문제와 답을 만듭니다.',
+  },
+  {
+    type: 'train_mode', category: 'train', message: '학습 방식 %1 %2',
+    args: [{"type": "field_dropdown", "name": "MODE", "options": [["바로 답하기", "direct"], ["풀이 쓰고 답하기", "steps"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: 'direct는 문제 뒤에 답만, steps는 자릿수별 풀이를 쓴 뒤 답을 쓰도록 학습 자료를 바꿉니다.',
+  },
+  {
+    type: 'train_rl', category: 'train', message: '정답 확인 보상으로 강화학습 %1 번 %2',
+    args: [{"type": "field_number", "name": "STEPS", "value": 200, "min": 10, "max": 5000, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '모델이 쓴 답이 맞으면 보상 1, 틀리면 0을 주고 보상을 키우도록(정책 경사) 학습합니다.',
+  },
+  {
+    type: 'quantize', category: 'train', message: '가중치 %1 비트로 줄이기 %2',
+    args: [{"type": "field_number", "name": "BITS", "value": 8, "min": 1, "max": 32, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '학습한 가중치를 층마다 정한 비트의 정수로 반올림합니다. 정확도와 크기를 다시 잽니다.',
+  },
+  {
+    type: 'eval_size', category: 'eval', message: '모델 크기 보기 %1',
+    args: [PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '파라미터 수 × 비트 수로 모델 크기(KB)를 보여 줍니다.',
+  },
+  {
+    type: 'aug_pair', category: 'data', message: '같은 그림 두 변형 만들기 밀기 %1 노이즈 %2 %3',
+    args: [{"type": "field_number", "name": "SHIFT", "value": 3, "min": 0, "max": 8, "precision": 1}, {"type": "field_number", "name": "NOISE", "value": 0.2, "min": 0, "max": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '그림마다 무작위로 밀고 노이즈를 더한 두 변형을 만듭니다(이름표는 쓰지 않음).',
+  },
+  {
+    type: 'model_contrastive', category: 'model', message: '대조 학습 모델 표현 %1 차원',
+    args: [{"type": "field_number", "name": "DIM", "value": 16, "min": 2, "max": 128, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '같은 그림의 두 변형은 가깝게, 다른 그림은 멀게 표현하도록 학습하는 작은 합성곱 망입니다.',
+  },
+  {
+    type: 'eval_linear_probe', category: 'eval', message: '정답 %1 개로 분류기 붙여 보기 %2',
+    args: [{"type": "field_number", "name": "N", "value": 100, "min": 10, "max": 5000, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '표현은 얼리고 이름표 N개로 작은 분류기만 학습해 시험 정확도를 보여 줍니다.',
   },
 
 ];

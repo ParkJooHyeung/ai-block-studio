@@ -263,3 +263,235 @@ export function TimingView({ t }: { t: NonNullable<ModernResult['timing']> }) {
     </figure>
   );
 }
+
+// ================= v0.6 묶음 B =================
+import { Gray } from './charts3';
+const CLASS_COLORS = ['#3a6fd8', '#e1782a', '#2f9e64', '#b8458f', '#7a5c2e', '#d64545', '#1aa3b8', '#c9a100', '#6b6bd6', '#555'];
+import { autoPick, prefBridge, type PreferencePair } from '../runner/modern';
+
+/** 그림 위에 패치 격자와 (있으면) 칸별 색을 겹쳐 그린다 */
+function GridImage({ image, w, h, rows, cols, heat: vals, scale = 6 }: { image: number[]; w: number; h: number; rows: number; cols: number; heat?: number[]; scale?: number }) {
+  const max = vals ? Math.max(...vals, 1e-9) : 1;
+  return (
+    <div className="grid-img" style={{ width: w * scale, height: h * scale }}>
+      <Gray data={image} w={w} h={h} scale={scale} />
+      <svg width={w * scale} height={h * scale} className="grid-over">
+        {vals && vals.map((v, i) => <rect key={i} x={(i % cols) * (w / cols) * scale} y={Math.floor(i / cols) * (h / rows) * scale} width={(w / cols) * scale} height={(h / rows) * scale} fill={`rgba(225,120,42,${(0.75 * v / max).toFixed(3)})`} />)}
+        {Array.from({ length: cols - 1 }, (_, i) => <line key={`c${i}`} x1={((i + 1) * w * scale) / cols} y1={0} x2={((i + 1) * w * scale) / cols} y2={h * scale} stroke="#3a6fd8" strokeWidth={1.5} />)}
+        {Array.from({ length: rows - 1 }, (_, i) => <line key={`r${i}`} x1={0} y1={((i + 1) * h * scale) / rows} x2={w * scale} y2={((i + 1) * h * scale) / rows} stroke="#3a6fd8" strokeWidth={1.5} />)}
+      </svg>
+    </div>
+  );
+}
+
+export function PatchesView({ p }: { p: NonNullable<ModernResult['patches']> }) {
+  const cols = Math.floor(p.w / p.patch), rows = Math.floor(p.h / p.patch);
+  return (
+    <figure>
+      <figcaption>패치로 자른 모습 <span className="muted small">({p.patch}×{p.patch} 패치 {rows * cols}개 = 낱말 {rows * cols}개짜리 문장)</span></figcaption>
+      <GridImage image={p.image} w={p.w} h={p.h} rows={rows} cols={cols} />
+      <p className="muted small">ViT는 패치 하나하나를 낱말처럼 숫자 벡터로 바꾸고, 앞에 [분류] 토큰을 하나 붙여 트랜스포머에 넣어요.</p>
+    </figure>
+  );
+}
+
+export function VitAttnView({ v }: { v: NonNullable<ModernResult['vitAttn']> }) {
+  return (
+    <figure>
+      <figcaption>헤드별 어텐션 <span className="muted small">(마지막 층, [분류] 토큰이 어느 패치를 봤나)</span></figcaption>
+      <div className="heads">{v.heads.map((hd, k) => (
+        <div key={k}><div className="muted small">헤드 {k + 1}</div><GridImage image={v.image} w={v.w} h={v.h} rows={v.grid[0]} cols={v.grid[1]} heat={hd} scale={5} /></div>
+      ))}</div>
+      <p className="muted small">주황이 진할수록 많이 본 패치예요. 헤드마다 보는 곳이 다르면 서로 다른 단서를 모은다는 뜻이에요.</p>
+    </figure>
+  );
+}
+
+export function FillView({ list }: { list: NonNullable<ModernResult['fills']> }) {
+  return (
+    <figure>
+      <figcaption>빈칸 맞혀 보기</figcaption>
+      {list.map((f, i) => (
+        <div key={i} className="word-card"><b>{f.text}</b>
+          {f.out.map((o) => <ol key={o.position}>{o.candidates.map((c) => <li key={c.token}>{c.token === ' ' ? '␣' : c.token} <span className="muted small">{pct0(c.prob)}</span></li>)}</ol>)}
+        </div>
+      ))}
+    </figure>
+  );
+}
+const pct0 = (v: number) => `${(v * 100).toFixed(0)}%`;
+
+export function ReconView({ r }: { r: NonNullable<ModernResult['recon']> }) {
+  return (
+    <figure>
+      <figcaption>복원 그림 <span className="muted small">(위 = 원래 그림, 아래 = 잠재 공간을 거쳐 다시 그린 그림)</span></figcaption>
+      <div className="img-grid">{r.pairs.map((p, i) => <div key={i} className="pair-col"><Gray data={p.orig} w={r.w} h={r.h} scale={2} /><Gray data={p.rec} w={r.w} h={r.h} scale={2} /></div>)}</div>
+    </figure>
+  );
+}
+
+export function LatentScatter({ l }: { l: NonNullable<ModernResult['latent']> }) {
+  const b = bounds(l.points.map((p) => [p.x, p.y]));
+  const S = 300;
+  const sx = (x: number) => ((x - b.x0) / (b.x1 - b.x0)) * S;
+  const sy = (y: number) => S - ((y - b.y0) / (b.y1 - b.y0)) * S;
+  const labels = [...new Set(l.points.map((p) => p.label))].sort((a, b2) => a - b2);
+  return (
+    <figure>
+      <figcaption>{l.title}</figcaption>
+      <svg viewBox={`0 0 ${S} ${S}`} className="chart-svg square" role="img" aria-label={l.title}>
+        {l.points.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={2.2} fill={CLASS_COLORS[p.label % CLASS_COLORS.length]} opacity={0.75} />)}
+      </svg>
+      <div className="legend">{labels.map((k) => <span key={k}><i style={{ background: CLASS_COLORS[k % CLASS_COLORS.length] }} />{l.classNames?.[k] ?? k}</span>)}</div>
+      <p className="muted small">같은 색(같은 숫자)끼리 모여 있으면, 정답을 모른 채로도 그림의 특징을 잘 정리했다는 뜻이에요.</p>
+    </figure>
+  );
+}
+
+export function LatentGridView({ g }: { g: NonNullable<ModernResult['latentGrid']> }) {
+  return (
+    <figure>
+      <figcaption>잠재 지도에서 고른 점마다 그린 그림 <span className="muted small">(가로·세로 = 잠재 좌표 두 개)</span></figcaption>
+      <div className="latent-grid" style={{ gridTemplateColumns: `repeat(${g.grid[0]?.length ?? 1}, auto)` }}>
+        {g.grid.flatMap((row, i) => row.map((img, j) => <Gray key={`${i}-${j}`} data={img} w={g.w} h={g.h} scale={1.4} />))}
+      </div>
+      <p className="muted small">지도 위를 조금씩 옮기면 숫자가 다른 숫자로 부드럽게 바뀌어요. 지도 빈 곳에서도 그럴듯한 그림이 나오는 게 VAE의 힘이에요.</p>
+    </figure>
+  );
+}
+
+export function GenImagesView({ g }: { g: NonNullable<ModernResult['genImages']> }) {
+  return (
+    <figure>
+      <figcaption>{g.title}</figcaption>
+      <div className="img-grid">{g.images.map((im, i) => <Gray key={i} data={im} w={g.w} h={g.h} scale={2} />)}</div>
+      {g.score && <p className="small">{g.score}</p>}
+    </figure>
+  );
+}
+
+export function ParamsView({ p }: { p: NonNullable<ModernResult['params']> }) {
+  const rows = [
+    { name: '전체', v: p.total, c: '#bbb' },
+    { name: '학습하는', v: p.trainable, c: '#3a6fd8' },
+    ...(p.activeRatio < 1 ? [{ name: '글자마다 쓰는', v: p.active, c: '#e1782a' }] : []),
+  ];
+  return (
+    <figure>
+      <figcaption>파라미터 수 <span className="muted small">({p.title})</span></figcaption>
+      <div className="bars">{rows.map((r) => (
+        <div key={r.name} className="bar-row wide"><span>{r.name}</span><div><i style={{ width: `${(r.v / p.total) * 100}%`, background: r.c }} /></div><em>{r.v.toLocaleString()}</em></div>
+      ))}</div>
+      <p className="small">학습하는 비율 <b>{(p.trainableRatio * 100).toFixed(2)}%</b>{p.activeRatio < 1 && <> · 글자마다 쓰는 비율 <b>{(p.activeRatio * 100).toFixed(1)}%</b></>}</p>
+    </figure>
+  );
+}
+
+export function StyleView({ list }: { list: NonNullable<ModernResult['style']> }) {
+  return (
+    <figure>
+      <figcaption>말투 비율 <span className="muted small">(‘요.’로 끝나는 문장 비율)</span></figcaption>
+      {list.map((r, i) => (
+        <div key={i} className="word-card"><b>{r.title}: 존댓말 {(r.rate * 100).toFixed(0)}%</b>
+          <ul className="gen small">{r.samples.slice(0, 6).map((x, k) => <li key={k} className={/요\.\s*$/.test(x) ? 'polite' : ''}>{x}</li>)}</ul>
+        </div>
+      ))}
+    </figure>
+  );
+}
+
+export function PrefCards({ p }: { p: NonNullable<ModernResult['prefs']> }) {
+  const [picks, setPicks] = useState<('a' | 'b' | 'skip' | null)[]>(() => p.pairs.map((q) => q.chosen));
+  const done = picks.filter(Boolean).length;
+  const pick = (i: number, c: 'a' | 'b' | 'skip') => setPicks((xs) => xs.map((x, k) => (k === i ? c : x)));
+  return (
+    <figure className="prefs">
+      <figcaption>{p.pending ? `두 답 중 마음에 드는 쪽을 골라 주세요 (${done}/${p.pairs.length})` : `고른 선호 ${p.pairs.length}쌍`}</figcaption>
+      {p.pairs.map((q: PreferencePair, i) => (
+        <div key={i} className="pref-row">
+          <span className="muted small">{i + 1}. {q.prompt}…</span>
+          {(['a', 'b'] as const).map((c) => (
+            <button key={c} disabled={!p.pending} className={`choice ${picks[i] === c ? 'right' : ''}`} onClick={() => pick(i, c)}>{q[c]}</button>
+          ))}
+          {p.pending && <button className={`btn small ${picks[i] === 'skip' ? 'primary' : ''}`} onClick={() => pick(i, 'skip')}>고르기 어려움 (건너뛰기)</button>}
+        </div>
+      ))}
+      {p.pending && (
+        <div className="pb-nav">
+          <button className="btn primary" disabled={done < p.pairs.length} onClick={() => prefBridge.resolve?.(picks.map((x) => (x === 'skip' ? null : x)) as ('a' | 'b' | null)[])}>다 골랐어요 → 계속 실행</button>
+          <button className="btn" onClick={() => setPicks(p.pairs.map((q) => autoPick(q) ?? 'skip'))}>‘요.’로 끝나는 쪽 자동 선택</button>
+        </div>
+      )}
+    </figure>
+  );
+}
+
+export function CompareView({ c }: { c: NonNullable<ModernResult['compare']> }) {
+  return (
+    <figure>
+      <figcaption>학습 전후 답 비교</figcaption>
+      <div className="compare">
+        <div><b>학습 전 · 존댓말 {(c.beforeRate * 100).toFixed(0)}%</b><ul className="gen small">{c.before.map((x, i) => <li key={i} className={/요\.\s*$/.test(x) ? 'polite' : ''}>{x}</li>)}</ul></div>
+        <div><b>학습 뒤 · 존댓말 {(c.afterRate * 100).toFixed(0)}%</b><ul className="gen small">{c.after.map((x, i) => <li key={i} className={/요\.\s*$/.test(x) ? 'polite' : ''}>{x}</li>)}</ul></div>
+      </div>
+    </figure>
+  );
+}
+
+const EXPERT_COLORS = ['#3a6fd8', '#e1782a', '#2f9e64', '#8a5cf6', '#d64545', '#c9a100', '#1aa3b8', '#7a7a7a'];
+export function RouterView({ r }: { r: NonNullable<ModernResult['router']> }) {
+  return (
+    <figure>
+      <figcaption>라우터 선택 <span className="muted small">(글자마다 고른 전문가 색)</span></figcaption>
+      {r.layers.map((L, li) => (
+        <div key={li} className="router-layer">
+          <span className="muted small">{li + 1}층</span>
+          <p className="tok-line">{r.tokens.map((t, i) => <span key={i} className="tok" style={{ background: EXPERT_COLORS[(L.picks[i]?.[0] ?? 0) % EXPERT_COLORS.length], color: '#fff' }} title={`전문가 ${(L.picks[i] ?? []).map((x) => x + 1).join(', ')}`}>{t === ' ' ? '␣' : t}</span>)}</p>
+          <div className="bars">{L.usage.map((u, k) => <div key={k} className="bar-row"><span>전문가 {k + 1}</span><div><i style={{ width: `${u * 100}%`, background: EXPERT_COLORS[k % EXPERT_COLORS.length] }} /></div><em>{(u * 100).toFixed(0)}%</em></div>)}</div>
+        </div>
+      ))}
+      <p className="muted small">한 전문가에게만 몰리지 않고 고르게 나뉘면, 전문가마다 맡는 일이 달라졌다는 뜻이에요.</p>
+    </figure>
+  );
+}
+
+export function ArithView({ a }: { a: NonNullable<ModernResult['arith']> }) {
+  return (
+    <figure>
+      <figcaption>덧셈 결과 {a.mode && <span className="muted small">({a.mode === 'steps' ? '풀이 쓰고 답하기' : '바로 답하기'})</span>}</figcaption>
+      {a.byCarry && (
+        <div className="tile-row">{a.byCarry.map((b) => <div key={String(b.carry)} className="tile"><span className="muted">받아올림 {b.carry ? '있음' : '없음'} ({b.count})</span><b>{(b.accuracy * 100).toFixed(1)}%</b></div>)}</div>
+      )}
+      <ul className="gen small">{a.examples.map((e, i) => <li key={i}>{e.correct ? '✔' : '✘'} <code>{e.problem}</code> {e.output}</li>)}</ul>
+    </figure>
+  );
+}
+
+export function SizesView({ list }: { list: NonNullable<ModernResult['sizes']> }) {
+  return (
+    <figure>
+      <figcaption>모델 크기</figcaption>
+      <table className="mini"><thead><tr><th>비트</th><th>매개변수</th><th>크기</th><th>테스트 정확도</th></tr></thead>
+        <tbody>{list.map((r) => <tr key={r.bits}><td>{r.bits}</td><td>{r.params.toLocaleString()}</td><td>{r.modelKB.toFixed(1)}KB</td><td>{r.accuracy !== undefined ? `${(r.accuracy * 100).toFixed(1)}%` : '-'}</td></tr>)}</tbody></table>
+      <p className="muted small">비트를 바꿔 여러 번 실행하면 줄이 늘어나요. 크기가 줄어도 정확도는 얼마나 지켜지나요?</p>
+    </figure>
+  );
+}
+
+export function ProbeView({ p }: { p: NonNullable<ModernResult['probe']> }) {
+  return (
+    <div className="tile"><span className="muted">이름표 {p.labels}개로 붙인 분류기 · 테스트 {p.count}개</span><b>선형 평가 정확도 {(p.accuracy * 100).toFixed(1)}%</b></div>
+  );
+}
+
+export function RewardView({ list }: { list: NonNullable<ModernResult['rlRewards']> }) {
+  const S = 260, H2 = 120;
+  const n = Math.max(1, list.length - 1);
+  const pts = list.map((r, i) => `${(i / n) * S},${H2 - r.reward * H2}`).join(' ');
+  return (
+    <figure>
+      <figcaption>보상 곡선 <span className="muted small">(정답이면 보상 1, 틀리면 0 · 평균)</span></figcaption>
+      <svg viewBox={`0 0 ${S} ${H2}`} className="chart-svg"><polyline points={pts} fill="none" stroke="#2f9e64" strokeWidth={2} /></svg>
+    </figure>
+  );
+}
