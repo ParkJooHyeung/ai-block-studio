@@ -25,6 +25,9 @@ export interface TabularDataset {
   rows: Row[];
   /** CSV 원본 열(표 보기용). 선택 사항 */
   raw?: { columns: string[]; records: (string | number)[][] };
+  /** v0.5 ring8: 덩어리 중심과 σ (생성 모델 modesCovered 채점용) */
+  modes?: number[][];
+  modeSigma?: number;
 }
 
 /** 이미지 한 장: RGBA 픽셀 (ImageData 와 같은 모양) */
@@ -40,7 +43,20 @@ export interface ImageDataset {
   classes: { name: string; samples: ImageInput[] }[];
 }
 
-export type Dataset = TabularDataset | ImageDataset | SequenceDataset | PixelDataset;
+export type Dataset = TabularDataset | ImageDataset | SequenceDataset | PixelDataset | SegmentationDataset | WordCorpus | Seq2SeqDataset;
+
+/** v0.5: 분할(T8), 낱말(T11), 바꾸기 쌍(T12) */
+export type { SegmentationDataset, WordCorpus, Seq2SeqDataset } from './data/v05';
+import type { SegmentationDataset, WordCorpus, Seq2SeqDataset } from './data/v05';
+export type { BPEResult } from './data/bpe';
+import type { BPEResult } from './data/bpe';
+export interface SizeResult {
+  size: { depth: number; dim: number; heads: number; context: number };
+  params: number;
+  loss: number;
+  valLoss?: number;
+  ms: number;
+}
 
 /** v0.4: 순서 데이터 (T9, T10) */
 export type { SequenceDataset } from './data/sequence';
@@ -73,7 +89,9 @@ export type SampleName = 'fruit' | 'study' | (string & {});
 export type GeneratorKind =
   | 'spiral' | 'circles' | 'xor' | 'blobs' | 'moons'
   /** 논리 게이트 진리표 4점 (n, noise 무시). gate_nand 는 확장 */
-  | 'gate_and' | 'gate_or' | 'gate_xor' | 'gate_nand';
+  | 'gate_and' | 'gate_or' | 'gate_xor' | 'gate_nand'
+  /** v0.5 T17·T18 생성 모델용 2D 점 (반지름 2 원 위 8 덩어리, noise = σ) */
+  | 'ring8';
 
 export interface FeatureStat {
   name: string;
@@ -85,7 +103,7 @@ export interface FeatureStat {
 
 // ---------- 모델 ----------
 
-export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic' | 'cnn' | 'yolo' | 'rnn' | 'lstm';
+export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic' | 'cnn' | 'yolo' | 'rnn' | 'lstm' | 'unet' | 'word2vec' | 'seq2seq' | 'transformer' | 'vit' | 'gan' | 'vae' | 'contrastive' | 'diffusion';
 /** 확장: 'linear'(활성화 없음) */
 export type Activation = 'relu' | 'tanh' | 'sigmoid' | 'linear';
 
@@ -95,6 +113,30 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
+  /** v0.5 unet: 줄이기 단계 수(기본 2), 첫 단계 필터 수(기본 8), 건너 잇기(기본 true) */
+  levels?: number;
+  filters?: number;
+  skip?: boolean;
+  /** v0.5 word2vec: 차원(기본 16), 주변 창(기본 2), 부정 표본 수(기본 5). transformer·vit 도 dim(기본 32) 을 쓴다 */
+  dim?: number;
+  window?: number;
+  negatives?: number;
+  /** v0.5 seq2seq: 어텐션 켜기(기본 true). 은닉 크기는 hidden(기본 32) */
+  attention?: boolean;
+  /** v0.5 transformer·vit: 층 수(기본 2), 헤드 수(기본 2), 문맥 길이(transformer, 기본 32), 위치 정보(기본 true), 패치 크기(vit, 기본 7) */
+  depth?: number;
+  heads?: number;
+  context?: number;
+  positional?: boolean;
+  patch?: number;
+  /** v0.5 diffusion: 노이즈 걸음 수 T (기본 100, β 1e-4~0.02 선형) */
+  timesteps?: number;
+  /** v0.6 transformer: 'next' = 다음 토큰(GPT), 'mask' = 빈칸 15% 맞히기(BERT, 앞뒤 모두 봄) */
+  objective?: 'next' | 'mask';
+  /** v0.6 transformer: MoE 전문가 수 (0 또는 없음 = 보통 MLP) */
+  experts?: number;
+  /** v0.6 transformer: MoE 토큰마다 쓰는 전문가 수 (기본 1) */
+  topK?: number;
   /** knn */
   k?: number;
   /** mlp: 은닉층 목록 (출력층은 데이터의 클래스 수로 엔진이 정한다) */
@@ -141,6 +183,9 @@ export interface ModelConfig {
 
 export interface StepInfo {
   epoch: number;
+  /** v0.5 그림·TF.js 모델: 이 에폭에 걸린 시간(ms)과 계산 장치 (T2) */
+  ms?: number;
+  backend?: string;
   loss?: number;
   accuracy?: number;
   valLoss?: number;
@@ -185,9 +230,26 @@ export interface EvalResult {
   mistakes?: { x: number[]; y: number; predicted: number; index?: number }[];
   /** H11 집단별 정확도 (행에 group 이 있을 때) */
   groups?: { name: string; accuracy: number; count: number }[];
+  /** v0.5 unet: 픽셀 정확도, 클래스별 IoU, 평균 IoU (yolo 의 meanIoU 와 이름만 같음) */
+  pixelAccuracy?: number;
+  classIoU?: number[];
+  meanIoU?: number;
+  /** v0.5 seq2seq: accuracy = 통째로 맞힌 비율, charAccuracy = 글자 정확도 */
+  charAccuracy?: number;
+  loss?: number;
+  /** v0.5 gan·diffusion(2D 점): 만든 점마다 가장 가까운 데이터 점까지 거리의 평균, 덩어리 중심 3σ 안에 20개 이상 든 덩어리 수 */
+  sampleError?: number;
+  modesCovered?: number;
 }
 
 export interface InspectRequest {
+  /** v0.5 unet: 이 그림의 분할 결과 */
+  segmentFor?: number[] | Float32Array;
+  /** v0.5 word2vec: 이 낱말과 비슷한 낱말 k 개 */
+  similarTo?: string;
+  k?: number;
+  /** v0.5 seq2seq: 이 입력을 바꾼 결과와 어텐션 */
+  translateFor?: string;
   grid?: { xMin: number; xMax: number; yMin: number; yMax: number; resolution: number };
   lossSurface?: { data: TabularDataset; wMin: number; wMax: number; bMin: number; bMax: number; resolution: number };
   activationsFor?: number[];
@@ -205,6 +267,24 @@ export interface InspectRequest {
 
 export interface Inspection {
   type: ModelType;
+  /** v0.5 unet */
+  segmentation?: { mask: number[][]; probs?: number[][][] };
+  /** v0.5 word2vec: 낱말별 벡터, 2D 지도(주성분), 비슷한 낱말 */
+  embeddings?: number[][];
+  projection?: { word: string; x: number; y: number; count: number }[];
+  similar?: { word: string; score: number }[];
+  /** v0.5 seq2seq: attention[출력 글자][입력 글자] */
+  translation?: { input: string; output: string; attention?: number[][] };
+  /** v0.5 transformer·vit: attention[층][헤드][쿼리][키]. vit 는 키 0 = 분류 토큰, 나머지 = 패치(행 우선) */
+  attention?: number[][][][];
+  tokens?: string[];
+  patchGrid?: [number, number];
+  /** v0.5 생성 모델: 고정 노이즈로 만든 그림(또는 2D 점) 16개 */
+  samples?: number[][];
+  /** v0.5 vae: 잠재 공간 격자를 디코더로 그린 그림 [행][열][픽셀] */
+  latentGrid?: number[][][];
+  /** v0.5 diffusion: 걸음 t 에서 원래 그림이 남는 비율(signal)과 노이즈 비율 */
+  schedule?: { t: number; signal: number; noise: number }[];
   /** grid[iy][ix] = 클래스 번호 (iy=0 이 yMin), gridProb[iy][ix] = 그 클래스 확률 */
   grid?: number[][];
   gridProb?: number[][];
@@ -314,6 +394,21 @@ export interface ModelHandle {
   /** v0.4 yolo: 그림 → 상자. nms: false 면 정리 전 */
   /** v0.4 cnn: 여러 그림을 한 번에 예측 (창 훑기가 씀) */
   predictMany?(xs: (number[] | Float32Array | ImageInput)[]): Promise<Prediction[]>;
+  /** v0.5 unet: 그림 → 픽셀마다 클래스 번호 mask[행][열] */
+  segment?(image: number[] | Float32Array | ImageInput): Promise<number[][]>;
+  /** v0.5 gan·vae·diffusion: 새 그림(또는 2D 점) n 개. diffusion 은 label·guidance·steps, trajectory */
+  sample?(n: number, opts?: { seed?: number; label?: number; guidance?: number; steps?: number }): Promise<{ images: number[][]; labels?: number[]; trajectory?: number[][][]; ms: number }>;
+  /** v0.5 vae: 그림 → 다시 그린 그림 */
+  reconstruct?(x: number[] | Float32Array): Promise<number[]>;
+  /** v0.5 vae: 그림들의 잠재 좌표 (앞 두 차원) */
+  latent?(data: PixelDataset): Promise<{ x: number; y: number; label: number }[]>;
+  /** v0.5 contrastive: 정답 없이 배운 임베딩 */
+  embeddings?(data: PixelDataset): Promise<number[][]>;
+  /** v0.5 word2vec */
+  similar?(word: string, k?: number): Promise<{ word: string; score: number }[]>;
+  analogy?(a: string, b: string, c: string, k?: number): Promise<{ word: string; score: number }[]>;
+  /** v0.5 seq2seq: 입력 문자열 → 바꾼 문자열과 attention[출력 글자][입력 글자] */
+  translate?(text: string): Promise<{ output: string; attention?: number[][] }>;
   detect?(image: number[] | Float32Array | ImageInput, opts?: { score?: number; iou?: number; nms?: boolean }): Promise<Box[]>;
   /** v0.4 rnn·lstm('next'): 시작 글자에 이어 n 글자 만들기 */
   generate?(prompt: string, n: number, opts?: { temperature?: number; seed?: number; stopAtEnd?: boolean }): Promise<string>;
@@ -343,13 +438,14 @@ export interface MLEngine {
   featureStats?(ds: TabularDataset): Promise<FeatureStat[]> | FeatureStat[];
   // ----- v0.4 모델 역사 트랙 (화면 쪽에서는 선택) -----
   /** 'shapes' = 도형 분류(T1·T3), 'patches' = 배경 포함 4종 조각(T5 창 분류기) */
-  generatePixels(kind: 'shapes' | 'patches', opts: { n: number; size?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
+  generatePixels(kind: 'shapes' | 'patches' | 'color_shapes', opts: { n: number; size?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
   generateDetection(opts: { n: number; size?: number; maxObjects?: number; seed?: number; noise?: number }): Promise<PixelDataset>;
   loadPixels(name: string): Promise<PixelDataset>;
   textToSequences(text: string | string[], opts?: { window?: number; name?: string }): Promise<SequenceDataset>;
   generateSequenceTask(kind: 'remember_first' | 'brackets', opts: { n: number; length: number; seed?: number; easy?: boolean; mixed?: boolean }): Promise<SequenceDataset>;
   concatSequences(ds: SequenceDataset[], name?: string): Promise<SequenceDataset>;
-  splitAny<T extends PixelDataset | SequenceDataset>(ds: T, ratio: number, seed?: number): Promise<{ train: T; test: T }>;
+  /** v0.5: 분할(segmentation)·낱말(words)·바꾸기 쌍(seq2seq) 도 */
+  splitAny<T extends PixelDataset | SequenceDataset | SegmentationDataset | WordCorpus | Seq2SeqDataset>(ds: T, ratio: number, seed?: number): Promise<{ train: T; test: T }>;
   shiftPixels(ds: PixelDataset, px: number, seed?: number): Promise<PixelDataset>;
   iou(a: Box, b: Box): number;
   nms(boxes: Box[], opts?: { iou?: number; score?: number; perClass?: boolean; maxBoxes?: number }): Box[];
@@ -363,4 +459,33 @@ export interface MLEngine {
   createModel(type: ModelType, config: ModelConfig): Promise<ModelHandle>;
   /** v0.4 미리 학습된 모델. 'shape_classifier' = T5 도형 조각 분류기(20×20, 배경·동그라미·네모·세모). 처음 부를 때 엔진이 합성 조각으로 몇 초 학습하고 기억해 둔다 */
   pretrained(name: 'shape_classifier'): Promise<ModelHandle>;
+  /** v0.5 데이터 */
+  generateSegmentation(opts: { n: number; size?: number; maxObjects?: number; seed?: number }): Promise<SegmentationDataset>;
+  textToWords(text: string | string[], opts?: { minCount?: number; name?: string }): Promise<WordCorpus>;
+  generateDateTask(opts: { n: number; seed?: number; formats?: string[] }): Promise<Seq2SeqDataset>;
+  /** v0.5 바꾸기 쌍 나누기 */
+  splitPairs(d: Seq2SeqDataset, ratio?: number, seed?: number): Promise<{ train: Seq2SeqDataset; test: Seq2SeqDataset }>;
+  /** v0.5 T2: 계산 장치 바꾸기 ('webgl' = GPU, 'cpu'). 돌려주는 값 = 실제로 쓰게 된 장치 */
+  setBackend(name: 'webgl' | 'cpu'): Promise<string>;
+  getBackend(): Promise<string>;
+  /** v0.5 T6 R-CNN: 후보 영역 뽑기, 영역마다 분류 */
+  proposeRegions(image: ImageInput | PixelImageInput, opts?: { max?: number; seed?: number }): Promise<{ boxes: Box[]; ms: number }>;
+  /** background: 버릴 '배경' 클래스 번호 (기본 0, 없으면 null). nmsIou 를 주면 겹친 상자 정리까지 */
+  classifyRegions(model: ModelHandle, image: ImageInput | PixelImageInput, boxes: Box[], opts?: { score?: number; nmsIou?: number; background?: number | null }): Promise<{ boxes: Box[]; ms: number; perRegionMs: number }>;
+  /** v0.5 T22 BPE 토큰화: 글자에서 시작해 merges 번 합치기 */
+  bpe(text: string | string[], opts?: { merges?: number; name?: string }): Promise<BPEResult>;
+  /** v0.5 T23 GPT 크기 조절: 크기마다 transformer 를 epochs 만큼 학습해 매개변수 수와 마지막 손실 */
+  trainSizes(
+    data: SequenceDataset,
+    sizes: { depth?: number; dim?: number; heads?: number; context?: number }[],
+    opts?: { epochs?: number; validation?: SequenceDataset; seed?: number; onProgress?: (r: SizeResult) => void },
+  ): Promise<SizeResult[]>;
+}
+
+/** v0.5: 0~1 픽셀 배열 그림 한 장 (width 가 없으면 정사각 흑백) */
+export interface PixelImageInput {
+  x: Float32Array | number[];
+  width?: number;
+  height?: number;
+  channels?: 1 | 3;
 }

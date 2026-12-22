@@ -20,7 +20,17 @@ import { concatSequences, generateSequenceTask, textToSequences } from './data/s
 import { iou, nms } from './detect/boxes';
 import { scanWindows } from './detect/scan';
 import { configureYolox, detectYolox, type YoloxOptions } from './detect/yolox';
-import type { MLEngine, ModelConfig, ModelHandle, ModelType } from './types';
+import type { MLEngine, ModelConfig, ModelHandle, ModelType, SizeResult } from './types';
+import { generateColorShapes, generateDateTask, generateSegmentation, splitPairs, textToWords } from './data/v05';
+import { bpe } from './data/bpe';
+import { classifyRegions, proposeRegions } from './detect/rcnn';
+import { Word2VecModel } from './models/word2vec';
+import { ViTModel } from './models/transformer';
+import { TransformerModel } from './models/gpt';
+import { Seq2SeqModel } from './models/seq2seq';
+import { UNetModel } from './models/unet';
+import { ContrastiveModel, DiffusionModel, GANModel, VAEModel } from './models/generative';
+import { getTf } from './models/cnn';
 
 export interface EngineOptions {
   /** 예제 데이터 불러오기 함수. id 는 'fruit', 'study_score', 'spiral_300' 처럼 콘텐츠 파일 이름 */
@@ -58,6 +68,24 @@ export function createModel(type: ModelType, config: ModelConfig = {}): ModelHan
     case 'rnn':
     case 'lstm':
       return new RecurrentModel(type, config);
+    case 'word2vec':
+      return new Word2VecModel(config);
+    case 'transformer':
+      return new TransformerModel(config);
+    case 'vit':
+      return new ViTModel(config);
+    case 'seq2seq':
+      return new Seq2SeqModel(config);
+    case 'unet':
+      return new UNetModel(config);
+    case 'gan':
+      return new GANModel(config);
+    case 'vae':
+      return new VAEModel(config);
+    case 'contrastive':
+      return new ContrastiveModel(config);
+    case 'diffusion':
+      return new DiffusionModel(config);
     default:
       throw new EngineError('UNKNOWN_MODEL', `'${type}' 모델은 아직 없어요.`);
   }
@@ -69,7 +97,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
   if (opts.mobilenet) configureMobileNet(opts.mobilenet);
   if (opts.yolox) configureYolox(opts.yolox);
   return {
-    name: 'ml-engine 0.4',
+    name: 'ml-engine 0.5',
     async loadSample(name) {
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
@@ -112,6 +140,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     // ----- v0.4 모델 역사 트랙 -----
     async generatePixels(kind, o) {
       if (kind === 'patches') return generatePatches(o);
+      if (kind === 'color_shapes') return generateColorShapes(o);
       if (kind !== 'shapes') throw new EngineError('BAD_CONFIG', `'${kind}' 그림 생성기는 없어요.`);
       return generateShapes(o);
     },
@@ -147,6 +176,58 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async pretrained(name) {
       return pretrainedModel(name);
+    },
+    // ----- v0.5 역사 트랙 나머지 + 현대 트랙 묶음 A -----
+    async generateSegmentation(o) {
+      return generateSegmentation(o);
+    },
+    async textToWords(text, o) {
+      return textToWords(text, o);
+    },
+    async generateDateTask(o) {
+      return generateDateTask(o);
+    },
+    async splitPairs(d, ratio, seed) {
+      return splitPairs(d, ratio, seed);
+    },
+    async setBackend(name) {
+      const tf = await getTf();
+      if (name !== 'webgl' && name !== 'cpu') throw new EngineError('BAD_CONFIG', `계산 장치 '${name}'은(는) 없어요. (webgl, cpu)`);
+      try {
+        await tf.setBackend(name);
+        await tf.ready();
+      } catch {
+        // WebGL 이 없는 기기: CPU 로 남는다
+      }
+      return tf.getBackend();
+    },
+    async getBackend() {
+      return (await getTf()).getBackend();
+    },
+    async proposeRegions(image, o) {
+      return proposeRegions(image, o);
+    },
+    async classifyRegions(model, image, boxes, o) {
+      return classifyRegions(model, image, boxes, o);
+    },
+    async bpe(text, o) {
+      return bpe(text, o);
+    },
+    async trainSizes(data, sizes, o = {}) {
+      const out: SizeResult[] = [];
+      for (const sz of sizes) {
+        const m = new TransformerModel({ ...sz, seed: o.seed ?? 42 });
+        const t0 = performance.now();
+        let last;
+        for (let e = 0; e < (o.epochs ?? 5); e++) last = await m.step(data, o.validation ? { validation: o.validation } : {});
+        const ins = await m.inspect();
+        const [depth, heads, dim, context] = ins.architecture!;
+        const r: SizeResult = { size: { depth, heads, dim, context }, params: ins.totalParams!, loss: last!.loss!, ...(last!.valLoss !== undefined ? { valLoss: last!.valLoss } : {}), ms: performance.now() - t0 };
+        m.dispose();
+        out.push(r);
+        o.onProgress?.(r);
+      }
+      return out;
     },
   };
 }

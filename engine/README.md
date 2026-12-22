@@ -176,6 +176,25 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 - `scanWindows(model, image, {window, stride, targetClass, score})` → `boxes`(정리 전), `heat[행][열]`, `checked`(창 수), `ms`. 64×64 에서 창 20·간격 4 → 144개.
 - `detect(image, {score=0.3, iou=0.45, maxBoxes})`: 사전학습 **YOLOX-nano** (Megvii, Apache-2.0, COCO 80종, 한국어 이름). onnxruntime-web(wasm) 으로 돌린다. 모델은 `public/models/yolox_nano.onnx` (3.7MB) 이고 `createEngine({ yolox: { modelUrl } })` 로 위치를 준다 (기본 `/models/yolox_nano.onnx`). wasm 파일(약 15MB, gzip 3.9MB)은 Vite 가 `onnxruntime-web/wasm` 을 번들하면서 자동으로 함께 내보낸다. 다른 곳에 둘 때만 `wasmPaths` 를 준다. 입력은 416×416 letterbox(회색 114), BGR 0~255.
 
+## v0.5 모델 역사 트랙 나머지 + 현대 트랙 묶음 A
+
+| 활동 | 모델 type / 함수 | 핵심 설정 (기본값) | 화면에 줄 것 |
+|---|---|---|---|
+| T2 AlexNet | `cnn` + `generatePixels('color_shapes')`, `setBackend('webgl'\|'cpu')` | 32×32 컬러 도형 5종 | `StepInfo.ms`, `backend` |
+| T4 ViT | `vit` | patch 7, depth 2, heads 2, dim 32 | `inspect({featureMapsFor})` → `patchGrid`, `attention[층][헤드][1+패치][1+패치]` (키 0 = CLS) |
+| T6 R-CNN | `proposeRegions(img,{max})`, `classifyRegions(model,img,boxes,{score,nmsIou})` | 연결 덩어리 + 흔든 상자 + 무작위 상자 | `perRegionMs` |
+| T8 U-Net | `unet` + `generateSegmentation` | levels 2, filters 8, skip true, lr 0.01 | `segment(img)`, `evaluate` → `pixelAccuracy`, `classIoU`, `meanIoU`; `inspect().layers[].label` |
+| T11 Word2Vec | `word2vec` + `textToWords(text,{minCount})` | dim 16, window 2, negatives 5, lr 0.025 | `similar(w,k)`, `analogy(a,b,c,k)`, `inspect().projection` (2차원) |
+| T12 어텐션 | `seq2seq` + `generateDateTask`, `splitPairs` | hidden 32, attention true, lr 0.01 | `translate(s)` → `output`, `attention[출력][입력]`; `evaluate` → `accuracy`(통째), `charAccuracy` |
+| T13 트랜스포머(GPT) | `transformer` + `textToSequences` 또는 `bpe(...).data` | depth 2, heads 2, dim 32, context 32, positional true, lr 0.003 | `generate`, `inspect({statesFor})` → `tokens`, `attention`, `nextProbs` |
+| T17 GAN · T16 VAE · T32 대조 | `gan`, `vae`, `contrastive` | gan: dim = 잡음 차원(16), hidden = G·D 크기; 1에폭 = n/64 번 | `sample(n)`, `evaluate` → `sampleError`, `modesCovered`(ring8); vae `latent`, `latentGrid`; contrastive `embeddings` |
+| T18 디퓨전 | `diffusion` | timesteps 100 (β 1e-4~0.02 선형), DDIM | `sample(n,{label,guidance,steps})` → `images`, `trajectory`; `inspect().schedule` |
+| T22 BPE · T23 크기 | `bpe(text,{merges})`, `trainSizes(data,sizes,{epochs,validation})` | | `vocabSize`, `avgTokens`, `merges[]`; 크기마다 `params`, `loss`, `valLoss`, `ms` |
+
+측정 (tfjs-node, 고정 시드): 날짜 바꾸기 10에폭 어텐션 켬 통째 0.965 / 끔 0.043, GPT(ko_sentences) 8에폭 손실 0.30 (파라미터 31,765),
+크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
+U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
+
 ## 오류
 모든 오류는 `EngineError { code, message }`. **`message` 는 학생에게 바로 보여줄 한국어 문장**이라 블록 말풍선에 그대로 쓰면 된다.
 code: `NO_DATA`, `NOT_TRAINED`, `BAD_CONFIG`, `BAD_INPUT`, `DIM_MISMATCH`, `CSV_PARSE`, `UNKNOWN_MODEL`, `NO_FEATURE_EXTRACTOR`.

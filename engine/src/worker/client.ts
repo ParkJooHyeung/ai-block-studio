@@ -3,6 +3,7 @@ import type { Dataset, FitOptions, MLEngine, ModelConfig, ModelHandle, ModelType
 import type { Req, Res } from './protocol';
 import { iou, nms } from '../detect/boxes';
 import { scanWindows } from '../detect/scan';
+import { classifyRegions } from '../detect/rcnn';
 
 interface WorkerLike {
   postMessage(m: unknown): void;
@@ -47,13 +48,17 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
       ? 'i' + d.classes.map((c: any) => c.name + ':' + c.samples.length).join('|')
       : d.kind === 'sequence'
         ? 's' + d.sequences.length + ':' + d.vocab.length
-        : d.kind === 'pixels'
+        : d.kind === 'pixels' || d.kind === 'segmentation'
           ? 'p' + d.rows.length
-          : 't' + d.rows.length + ':' + d.features.length;
+          : d.kind === 'words'
+            ? 'w' + d.sentences.length + ':' + d.vocab.length
+            : d.kind === 'seq2seq'
+              ? 'q' + d.pairs.length
+              : 't' + d.rows.length + ':' + d.features.length;
 
   /** 데이터셋이면 참조로 바꾼다 (처음이면 먼저 보낸다) */
   async function ref(v: unknown): Promise<unknown> {
-    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence'].includes((v as any).kind)) return v;
+    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence', 'segmentation', 'words', 'seq2seq'].includes((v as any).kind)) return v;
     const s = sig(v);
     let e = sent.get(v as object);
     if (!e || e.sig !== s) {
@@ -100,14 +105,20 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
       inspect: async (req = {}) => mcall('inspect', [req.lossSurface ? { ...req, lossSurface: { ...req.lossSurface, data: await ref(req.lossSurface.data) } } : req]),
       reset: () => void mcall('reset', []),
       ...(type === 'cnn' ? { predictMany: (xs: unknown[]) => mcall('predictMany', [xs]) } : {}),
+      ...(type === 'unet' ? { segment: (x: unknown) => mcall('segment', [x]) } : {}),
+      ...(type === 'word2vec' ? { similar: (w: string, k?: number) => mcall('similar', [w, k]), analogy: (a: string, b: string, c: string, k?: number) => mcall('analogy', [a, b, c, k]) } : {}),
+      ...(type === 'seq2seq' ? { translate: (t: string) => mcall('translate', [t]) } : {}),
+      ...(type === 'gan' || type === 'vae' || type === 'diffusion' ? { sample: (n: number, o?: unknown) => mcall('sample', [n, o]) } : {}),
+      ...(type === 'vae' ? { reconstruct: (x: unknown) => mcall('reconstruct', [x]), latent: (d: unknown) => mcall('latent', [d]) } : {}),
+      ...(type === 'contrastive' ? { embeddings: (d: unknown) => mcall('embeddings', [d]) } : {}),
       ...(type === 'yolo' ? { detect: (img: unknown, o?: unknown) => mcall('detect', [img, o]) } : {}),
-      ...(type === 'rnn' || type === 'lstm' ? { generate: (p: string, n: number, o?: unknown) => mcall('generate', [p, n, o]) } : {}),
+      ...(type === 'rnn' || type === 'lstm' || type === 'transformer' ? { generate: (p: string, n: number, o?: unknown) => mcall('generate', [p, n, o]) } : {}),
       dispose: () => void mcall('dispose', []),
     };
   }
 
   return {
-    name: 'ml-engine 0.4 (worker)',
+    name: 'ml-engine 0.5 (worker)',
     loadSample: (n) => engineCall('loadSample', n),
     generate: (k, o) => engineCall('generate', k, o),
     parseCSV: (t, o) => engineCall('parseCSV', t, o),
@@ -138,6 +149,26 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     async pretrained(name) {
       const r = await engineCall('pretrained', name);
       return proxy(r.handle, r.type, r.config);
+    },
+    generateSegmentation: (o) => engineCall('generateSegmentation', o),
+    textToWords: (t, o) => engineCall('textToWords', t, o),
+    generateDateTask: (o) => engineCall('generateDateTask', o),
+    splitPairs: (d, r, s) => engineCall('splitPairs', d, r, s),
+    setBackend: (n) => engineCall('setBackend', n),
+    getBackend: () => engineCall('getBackend'),
+    proposeRegions: (img, o) => engineCall('proposeRegions', img, o),
+    // 분류기는 이 쪽(메인)의 손잡이로 부른다: 후보마다 자르기는 여기서, 분류는 predictMany 한 번
+    classifyRegions: (m, img, boxes, o) => classifyRegions(m, img, boxes, o),
+    bpe: (t, o) => engineCall('bpe', t, o),
+    async trainSizes(d, sizes, o = {}) {
+      const { onProgress, ...rest } = o;
+      const out = [];
+      for (const sz of sizes) {
+        const [r] = await engineCall('trainSizes', d, [sz], rest);
+        onProgress?.(r);
+        out.push(r);
+      }
+      return out;
     },
     terminate: () => worker.terminate?.(),
   };

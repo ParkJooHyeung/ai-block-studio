@@ -238,6 +238,7 @@ export class CNNModel extends BaseModel {
     const model = await this.build(d);
     const tf = this.tf!;
     if (this.opt && this.config.learningRate !== undefined) (this.opt as unknown as { learningRate: number }).learningRate = this.config.learningRate;
+    const t0 = performance.now();
     const order = this.rng.shuffle(d.rows.map((_, i) => i));
     const bs = Math.max(1, this.config.batchSize ?? CNN_DEFAULTS.batchSize);
     const vars = model.trainableWeights.map((w) => (w as unknown as { val: TF.Variable }).val);
@@ -287,7 +288,8 @@ export class CNNModel extends BaseModel {
     this.epoch++;
     this.gradNorms = [...sums.entries()].filter(([k]) => !k.endsWith('_proj')).map(([layer, v]) => ({ layer, norm: v / batches }));
     this.gradHistory.push(this.gradNorms.map((g) => g.norm));
-    const info: StepInfo = { epoch: this.epoch, ...(await this.measure(d)) };
+    const ms = performance.now() - t0;
+    const info: StepInfo = { epoch: this.epoch, ...(await this.measure(d)), ms, backend: tf.getBackend() };
     if (!Number.isFinite(info.loss!)) info.diverged = true;
     if (opts.validation) {
       const v = await this.measure(requirePixels(opts.validation, '검증'));

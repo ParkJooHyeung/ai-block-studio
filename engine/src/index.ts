@@ -47,3 +47,14 @@ export { iou, nms, area, fromCenter, toPixels, fromPixels, clip, matchDetections
 export { scanWindows, type PixelImage } from './detect/scan';
 export { configureYolox, detectYolox, preloadYolox, COCO_KO, type YoloxOptions } from './detect/yolox';
 export * from './models/pretrained';
+export * from './data/v05';
+export * from './data/bpe';
+export * from './detect/rcnn';
+export * from './models/word2vec';
+export * from './models/transformer';
+export * from './models/gpt';
+export * from './models/seq2seq';
+export * from './models/unet';
+export * from './models/generative';
+export { TfModel } from './models/tfbase';
+export { ring8 } from './data/generators';
