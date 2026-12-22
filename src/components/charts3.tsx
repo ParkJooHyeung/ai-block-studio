@@ -282,7 +282,7 @@ export function ByDistanceView({ runs }: { runs: NonNullable<TrackResult['byDist
         ))}
       </div>
       <div className="small">{runs.map((r, k) => <span key={k} className="legend-item"><span className="swatch" style={{ background: CLASS_COLORS[k] }} /> {r.label}</span>)}</div>
-      <p className="muted small">50%는 동전 던지기와 같아요. 거리가 멀어질수록 막대가 50%로 떨어지면 앞 내용을 잊은 거예요.</p>
+      <p className="muted small">앞 글자를 잊으면 찍어서 맞히는 정도(정답이 2가지면 50%, 4가지면 25%)까지 막대가 떨어져요.</p>
     </figure>
   );
 }

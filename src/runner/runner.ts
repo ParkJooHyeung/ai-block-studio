@@ -145,7 +145,7 @@ export class Runner {
     } else if (model && model.type !== 'transfer') {
       Object.assign(m, ctx.trackMetrics);
       if (model.type === 'cnn' || model.type === 'mlp') {
-        try { const ins = await model.inspect(); if (ins.totalParams !== undefined) m.params = ins.totalParams; if (ins.gradNorms?.length && m.firstGradNorm === undefined) m.firstGradNorm = ins.gradNorms[0].norm; } catch { /* 학습 전 */ }
+        try { const ins = await model.inspect(); if (ins.totalParams !== undefined) m.params = ins.totalParams; if (m.firstGradNorm === undefined) { const f = ins.firstGradNorms?.[0]?.norm ?? ins.gradNorms?.[0]?.norm; if (f !== undefined) m.firstGradNorm = f; } } catch { /* 학습 전 */ }
       }
       try {
         const tr = this.trainSet(ctx);

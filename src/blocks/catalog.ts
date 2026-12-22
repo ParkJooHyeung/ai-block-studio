@@ -276,7 +276,7 @@ export const BLOCKS: BlockSpec[] = [
   },
   {
     type: 'model_pretrained', category: 'model', message: '미리 학습된 모델 %1 %2',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['도형 분류기 (16×16)', 'shape_classifier'], ['YOLOX-nano 물체 탐지 (COCO 80종)', 'yolox_nano']] }, PREVIEW()],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['도형 분류기 (작은 조각 → 배경·동그라미·네모·세모)', 'shape_classifier'], ['YOLOX-nano 물체 탐지 (COCO 80종)', 'yolox_nano']] }, PREVIEW()],
     provides: ['model', 'trained'], preview: 'PREVIEW',
     help: '이미 학습을 마친 모델을 불러와요. 도형 분류기는 16×16 조각이 원·네모·세모·배경 중 무엇인지 알려 주고, YOLOX-nano는 사진 속 사람·컵·의자 같은 물체 80종을 찾아요.',
   },

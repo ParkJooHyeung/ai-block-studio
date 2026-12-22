@@ -28,10 +28,28 @@ function line(s: PlanStep, ind: string, out: string[]) {
       for (const l of s.body?.LAYERS ?? []) {
         if (l.op === 'model_layer') out.push(`${ind}    Dense(${l.args.UNITS}, activation=${q(l.args.ACT)}),`);
         if (l.op === 'model_l2') out.push(`${ind}    # L2 정규화 ${l.args.L2}`);
+        if (l.op === 'layer_conv') out.push(`${ind}    Conv2D(${l.args.FILTERS}, kernel=${l.args.SIZE}, activation=${q(l.args.ACT)}),`);
+        if (l.op === 'layer_pool') out.push(`${ind}    MaxPool(${l.args.SIZE}),`);
+        if (l.op === 'layer_flatten') out.push(`${ind}    Flatten(),`);
+        if (l.op === 'layer_residual') out.push(`${ind}    Residual(${l.args.UNITS}, shortcut=${l.args.SKIP === 'off' ? 'False' : 'True'}),`);
+        if (l.op === 'layer_repeat') out.push(`${ind}    *[${(l.body?.DO ?? []).map((x) => x.op === 'layer_residual' ? `Residual(${x.args.UNITS}, shortcut=${x.args.SKIP === 'off' ? 'False' : 'True'})` : x.op).join(', ')}] * ${l.args.TIMES},`);
       }
       out.push(`${ind}    Output(classes),`, `${ind}])`);
       return;
     }
+    case 'data_shift': out.push(`${ind}${a.ON === 'test' ? 'test' : 'data'} = shift_pixels(${a.ON === 'test' ? 'test' : 'data'}, max_px=${a.PX})`); return;
+    case 'data_seq_task': out.push(`${ind}data = memory_task(${q(a.KIND)}, length=${a.LEN})`); return;
+    case 'model_pretrained': out.push(`${ind}model = load_pretrained(${q(a.NAME)})`); return;
+    case 'model_yolo': out.push(`${ind}model = TinyYOLO(grid=${a.GRID})     # 칸마다 (신뢰도, x, y, w, h, 종류)`); return;
+    case 'model_seq': out.push(`${ind}model = ${a.CELL === 'lstm' ? 'LSTM' : 'RNN'}(hidden=${a.HIDDEN})`); return;
+    case 'detect_slide': out.push(`${ind}boxes = sliding_window(model, test_images, window=${a.WIN}, stride=${a.STRIDE})`); return;
+    case 'detect_run': out.push(`${ind}boxes = model.detect(test_images)    # 정리 전 후보`); return;
+    case 'detect_conf': out.push(`${ind}boxes = [b for b in boxes if b.score >= ${a.CONF}]`); return;
+    case 'detect_nms': out.push(`${ind}boxes = nms(boxes, iou_threshold=${a.IOU})`); return;
+    case 'eval_iou': out.push(`${ind}print(mean_iou(boxes, true_boxes))`); return;
+    case 'eval_detect': out.push(`${ind}print(precision_recall(boxes, true_boxes, iou=0.5))`); return;
+    case 'eval_by_length': out.push(`${ind}print(accuracy_by_distance(model, test))`); return;
+    case 'gen_text': out.push(`${ind}print(model.generate(${q(a.START)}, n=${a.N}, temperature=${a.TEMP}))`); return;
     case 'model_transfer': out.push(`${ind}model = Transfer(base="MobileNet", head=Dense(classes))`); return;
     case 'train_config': out.push(`${ind}model.compile(loss=${q(a.LOSS)}, learning_rate=${a.LR})`); return;
     case 'train_fit': out.push(`${ind}model.fit(train)`); return;

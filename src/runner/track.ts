@@ -146,13 +146,13 @@ function detScore(det: DetState, engine: MLEngine) {
     for (const g of img.boxes ?? []) {
       gt++;
       let best = 0, bi = -1;
-      det.boxes[i].forEach((b, j) => { const v = iouFn(b, g); if (v > best) { best = v; bi = j; } });
-      sum += best;
-      if (best >= 0.5 && !used.has(bi) && det.boxes[i][bi].cls === g.cls) { tp++; used.add(bi); }
+      det.boxes[i].forEach((b, j) => { if (used.has(j) || b.cls !== g.cls) return; const v = iouFn(b, g); if (v > best) { best = v; bi = j; } });
+      if (best >= 0.5) { tp++; used.add(bi); sum += best; }
     }
     fp += det.boxes[i].length - used.size;
   });
-  return { meanIoU: sum / Math.max(1, gt), precision: tp / Math.max(1, tp + fp), recall: tp / Math.max(1, gt) };
+  // 평균 IoU: IoU 0.5 이상으로 맞게 찾은 상자끼리의 평균 (엔진과 같은 정의)
+  return { meanIoU: tp ? sum / tp : 0, precision: tp / Math.max(1, tp + fp), recall: tp / Math.max(1, gt) };
 }
 
 const countBoxes = (d: DetState) => d.boxes.reduce((n, b) => n + b.length, 0);
@@ -191,7 +191,8 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
     }
     case 'data_seq_task': {
       const kind = a.KIND === 'brackets' ? 'brackets' : 'remember_first';
-      const ds = await e.generateSequenceTask!(kind, { n: 1200, length: Number(a.LEN), seed: h.seed });
+      // 길이를 2~LEN 으로 섞어 거리별 정확도를 볼 수 있게 한다 (엔진 mixed)
+      const ds = await e.generateSequenceTask!(kind, { n: 1200, length: Number(a.LEN), seed: h.seed, mixed: true });
       h.clearTable();
       Object.assign(t, { sq: { data: ds }, px: undefined, det: undefined });
       h.preview(s.id, `${ds.sequences.length}개`);
@@ -393,8 +394,7 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
     case 'eval_iou': {
       const det = need(h, s, t.det, '먼저 상자를 찾아야 IoU를 잴 수 있어요.');
       const ious = detIoU(det, e);
-      const flat = ious.flat();
-      const mean = flat.reduce((x, y) => x + y, 0) / Math.max(1, flat.length);
+      const mean = detScore(det, e).meanIoU;
       t.trackMetrics.meanIoU = mean;
       h.preview(s.id, `평균 IoU ${mean.toFixed(2)}`);
       h.panel((p) => ({ ...p, boxes: { ...det, iou: ious }, detectStats: { ...(p.detectStats as object), meanIoU: mean }, focus: 'chart' }));
@@ -414,8 +414,15 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
       const m = need(h, s, h.getModel(), '먼저 순환 모델을 학습해야 해요.');
       if (!t.sq || t.sq.data.task !== 'classify') h.fail(s, "거리별 정확도는 '기억 과제' 데이터에서 볼 수 있어요.");
       const { r } = await evalSet(h, t, m);
-      const rows = r.byDistance ?? [];
+      let rows = r.byDistance ?? [];
       if (!rows.length) h.fail(s, '이 엔진은 아직 거리별 정확도를 주지 않아요.');
+      // 거리가 10가지보다 많으면 5칸씩 묶어 막대 수를 줄인다
+      if (rows.length > 10) {
+        const w = Math.ceil(Math.max(...rows.map((x) => x.distance)) / 8 / 5) * 5 || 5;
+        const g = new Map<number, { c: number; n: number }>();
+        for (const x of rows) { const k = Math.ceil(x.distance / w) * w; const v = g.get(k) ?? { c: 0, n: 0 }; v.c += x.accuracy * x.count; v.n += x.count; g.set(k, v); }
+        rows = [...g.entries()].sort((p, q) => p[0] - q[0]).map(([distance, v]) => ({ distance, accuracy: v.c / Math.max(1, v.n), count: v.n }));
+      }
       t.trackMetrics.accLong = rows[rows.length - 1].accuracy;
       const label = t.seqLabel ?? m.type;
       h.preview(s.id, `가장 먼 거리 ${pct(rows[rows.length - 1].accuracy)}`);
@@ -500,7 +507,8 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
         return true;
       }
       t.gradPending = undefined;
-      t.trackMetrics.firstGradNorm = norms[0].norm;
+      // 도전 카드 지표: 첫 에폭에 입력 쪽 첫 층으로 전해진 기울기 크기 (엔진 firstGradNorms), 없으면 마지막 값
+      t.trackMetrics.firstGradNorm = ins.firstGradNorms?.[0]?.norm ?? norms[0].norm;
       const evalSetFor = t.px ? (t.px.test ?? t.px.val) : h.table().eval;
       const acc = evalSetFor ? (await m.evaluate(evalSetFor)).accuracy : undefined;
       h.preview(s.id, `입력 쪽 ${norms[0].norm.toExponential(1)}`);
@@ -552,7 +560,7 @@ export async function trackMetrics(t: TrackCtx, m: ModelHandle | undefined, last
       if (tr && lastFit?.accuracy !== undefined) out.trainAccuracy = lastFit.accuracy;
       const ins = await m.inspect();
       if (ins.totalParams !== undefined) out.params = ins.totalParams;
-      if (ins.gradNorms?.length && out.firstGradNorm === undefined) out.firstGradNorm = ins.gradNorms[0].norm;
+      if (out.firstGradNorm === undefined) { const f = ins.firstGradNorms?.[0]?.norm ?? ins.gradNorms?.[0]?.norm; if (f !== undefined) out.firstGradNorm = f; }
     } catch { /* 학습 전 */ }
   }
   if (m?.type === 'yolo' && t.px?.test && out.precision === undefined) {

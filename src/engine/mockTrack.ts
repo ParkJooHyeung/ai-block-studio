@@ -282,6 +282,7 @@ class ConvNetModel implements ModelHandle {
   private epoch = 0;
   private lastGrad: { layer: string; norm: number }[] = [];
   private gradHistory: number[][] = [];
+  private firstGrad?: { layer: string; norm: number }[];
   /** 그림: [h, w, c], 표: [특징 수] */
   private shape?: number[];
   private classes = 0;
@@ -396,6 +397,7 @@ class ConvNetModel implements ModelHandle {
           return { layer: this.layerLabel(l.name), norm: Math.sqrt(ns.reduce((s, v) => s + v, 0)) };
         });
         this.lastGrad = norms;
+        if (!this.firstGrad) this.firstGrad = norms;
         this.gradHistory.push(norms.map((n) => n.norm));
       }
       opt.applyGradients(grads as Record<string, tf.Tensor>);
@@ -461,6 +463,7 @@ class ConvNetModel implements ModelHandle {
     ins.classNames = this.classNamesList;
     ins.gradNorms = this.lastGrad;
     ins.gradHistory = this.gradHistory;
+    ins.firstGradNorms = this.firstGrad;
     if (req.grid && this.shape?.length === 1 && this.shape[0] === 2) {
       const { xMin, xMax, yMin, yMax, resolution: R } = req.grid;
       const pts: number[][] = [];
@@ -621,13 +624,12 @@ class TinyYolo implements ModelHandle {
       for (const g of r.boxes ?? []) {
         gt++;
         let best = 0, bi = -1;
-        pred.forEach((p, i) => { const v = iou(p, g); if (v > best) { best = v; bi = i; } });
-        iouSum += best;
-        if (best >= 0.5 && !used.has(bi) && pred[bi].cls === g.cls) { tp++; used.add(bi); }
+        pred.forEach((p, i) => { if (used.has(i) || p.cls !== g.cls) return; const v = iou(p, g); if (v > best) { best = v; bi = i; } });
+        if (best >= 0.5) { tp++; used.add(bi); iouSum += best; }
       }
       fp += pred.length - used.size;
     }
-    return { count: ds.rows.length, meanIoU: iouSum / Math.max(1, gt), precision: tp / Math.max(1, tp + fp), recall: tp / Math.max(1, gt) };
+    return { count: ds.rows.length, meanIoU: tp ? iouSum / tp : 0, precision: tp / Math.max(1, tp + fp), recall: tp / Math.max(1, gt) };
   }
   async inspect(req: InspectRequest = {}): Promise<Inspection> {
     const ins: Inspection = { type: 'yolo' };

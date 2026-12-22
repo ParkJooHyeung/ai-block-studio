@@ -43,7 +43,7 @@
       "cell": "rnn",
       "hidden": 64,
       "unit": "char",
-      "window": 12,
+      "window": 40,
       "optimizer": "adam",
       "gradClip": 5
     }

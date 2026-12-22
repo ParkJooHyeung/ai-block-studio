@@ -360,7 +360,7 @@ export interface MLEngine {
   /** 문장 → 글자 단위 순서 데이터 */
   textToSequences?(text: string | string[], opts?: { unit?: 'char'; window?: number; name?: string }): Promise<SequenceDataset>;
   /** T10 합성 과제: remember_first(첫 글자 기억, length 로 거리 조절), brackets(괄호 짝 맞나) */
-  generateSequenceTask?(kind: 'remember_first' | 'brackets', opts: { n: number; length: number; seed?: number }): Promise<SequenceDataset>;
+  generateSequenceTask?(kind: 'remember_first' | 'brackets', opts: { n: number; length: number; seed?: number; mixed?: boolean }): Promise<SequenceDataset>;
   /** [화면 추가] 작은 이미지·순서 데이터 나누기 (split 은 표 데이터 전용) */
   splitAny?<T extends PixelDataset | SequenceDataset>(ds: T, trainRatio: number, seed?: number): Promise<{ train: T; test: T }>;
   /** [화면 추가] T1: 그림 내용을 상하좌우로 최대 px 픽셀 무작위로 옮기기 (위치가 바뀌어도 알아보나?) */
