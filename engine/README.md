@@ -188,12 +188,29 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 | T12 어텐션 | `seq2seq` + `generateDateTask`, `splitPairs` | hidden 32, attention true, lr 0.01 | `translate(s)` → `output`, `attention[출력][입력]`; `evaluate` → `accuracy`(통째), `charAccuracy` |
 | T13 트랜스포머(GPT) | `transformer` + `textToSequences` 또는 `bpe(...).data` | depth 2, heads 2, dim 32, context 32, positional true, lr 0.003 | `generate`, `inspect({statesFor})` → `tokens`, `attention`, `nextProbs` |
 | T17 GAN · T16 VAE · T32 대조 | `gan`, `vae`, `contrastive` | gan: dim = 잡음 차원(16), hidden = G·D 크기; 1에폭 = n/64 번 | `sample(n)`, `evaluate` → `sampleError`, `modesCovered`(ring8); vae `latent`, `latentGrid`; contrastive `embeddings` |
-| T18 디퓨전 | `diffusion` | timesteps 100 (β 1e-4~0.02 선형), DDIM | `sample(n,{label,guidance,steps})` → `images`, `trajectory`; `inspect().schedule` |
+| T18 디퓨전 | `diffusion` | timesteps 100 (β 0.1/T~20/T 선형), DDIM | `sample(n,{label,guidance,steps})` → `images`, `trajectory`; `inspect().schedule` |
 | T22 BPE · T23 크기 | `bpe(text,{merges})`, `trainSizes(data,sizes,{epochs,validation})` | | `vocabSize`, `avgTokens`, `merges[]`; 크기마다 `params`, `loss`, `valLoss`, `ms` |
 
 측정 (tfjs-node, 고정 시드): 날짜 바꾸기 10에폭 어텐션 켬 통째 0.965 / 끔 0.043, GPT(ko_sentences) 8에폭 손실 0.30 (파라미터 31,765),
 크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
 U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
+
+## v0.6 현대 트랙 묶음 B
+
+| 활동 | 엔진 | 쓰는 법 |
+|---|---|---|
+| T14 BERT·GPT | `transformer` `objective: 'mask'\|'next'`, `labelSentences(text,'animal',{vocab})`, `freeze()` | 사전학습 뒤 분류 데이터로 `step` 하면 분류 머리가 붙는다. `fillMask('나는 _교에서')` |
+| T16 VAE | `vae` `dim`(잠재), `hidden`, `kl` | `evaluate` → `reconError` (픽셀 평균제곱오차) |
+| T19 조건부 디퓨전 | `diffusion` (그림 기본 = MLP 가 깨끗한 그림을 맞힘, `denoiser:'unet'` 도 됨), `conditional`, `dropCondition` | `condAccuracy(label,{guidance,n})` → `condAccuracy`, `diversity` |
+| T24 LoRA | `pretrained('ko_gpt')`, `addLoRA(r)` (기본 학습률 0.02) | `paramCounts()`, `styleRate()` ("요." 로 끝나는 비율) |
+| T25 DPO | `collectPreferences({n,mode})`, `dpo(pairs,{beta,steps})` | `styleRate()` = preferenceWin |
+| T26 MoE | `transformer` `experts`, `topK` | `paramCounts().activeRatio`, `inspect({statesFor}).router` |
+| T27 추론 | `generateArithTask({digits,mode})`, `arithMode`, `trainRL(data,{steps})` | `evaluate` → 답 정확도, `byCarry`, `examples` |
+| T29 양자화 | `cnn.quantize(bits)` (32 = 되돌리기) | `modelKB` = 파라미터 × 비트 ÷ 8 ÷ 1024 |
+| T32 대조 학습 | `contrastive` `temperature`, `augShift`, `augNoise` | `linearProbe(train,test,{n})` → `probeAccuracy` |
+
+`ko_gpt` 는 `public/models/ko_gpt.json` (167KB, 31,895개) 을 불러온다. 다른 주소면 `configurePretrained({ koGptUrl })`. 다시 만들기: `npx vite-node scripts/build-ko-gpt.ts`.
+디퓨전 β 일정은 0.1/T ~ 20/T (DDPM 의 1e-4~0.02 를 T 에 맞춰 늘림) 이라 걸음 수가 적어도 끝에서 순수한 노이즈가 된다.
 
 ## 오류
 모든 오류는 `EngineError { code, message }`. **`message` 는 학생에게 바로 보여줄 한국어 문장**이라 블록 말풍선에 그대로 쓰면 된다.

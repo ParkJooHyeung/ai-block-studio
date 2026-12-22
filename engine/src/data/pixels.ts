@@ -198,6 +198,8 @@ export function splitAny<T extends PixelDataset | SequenceDataset | HasRows | { 
       sequences: ix.map((i) => s.sequences[i]),
       labels: s.labels ? ix.map((i) => s.labels![i]) : undefined,
       distances: s.distances ? ix.map((i) => s.distances![i]) : undefined,
+      lossFrom: s.lossFrom ? ix.map((i) => s.lossFrom![i]) : undefined,
+      problems: s.problems ? ix.map((i) => s.problems![i]) : undefined,
     } as T;
   };
   return { train: pick(tr), test: pick(te) };

@@ -3,7 +3,7 @@ import { EngineError } from '../core/errors';
 import { Rng } from '../core/rng';
 import type { Dataset, EvalResult, ImageInput, InspectRequest, Inspection, ModelConfig, ModelType, PixelDataset, Prediction, StepInfo, TabularDataset } from '../types';
 import { needNumber } from './base';
-import { requirePixels } from './cnn';
+import { CNNModel, requirePixels } from './cnn';
 import { TfModel } from './tfbase';
 import { buildUNet } from './unet';
 
@@ -290,7 +290,7 @@ export class VAEModel extends PixelGenModel {
     const tf = this.tf!;
     const B = x.shape[0];
     const eps = this.noise([B, this.Z]);
-    const beta = this.config.l2 ?? 1;
+    const beta = this.config.kl === false ? 0 : this.config.l2 ?? 1;
     let rec = 0;
     let kl = 0;
     const loss = await this.trainOn(() => {
@@ -315,6 +315,22 @@ export class VAEModel extends PixelGenModel {
     const images = (await g.array()) as number[][];
     this.tf!.dispose([z, g]);
     return { images, ms: performance.now() - t0 };
+  }
+
+  /** 복원 오차 reconError = 픽셀 평균제곱오차 (픽셀 0~1, 잠재 평균으로 되살림). 2D 점 데이터는 점 채점 */
+  async evaluate(data: Dataset): Promise<EvalResult> {
+    if ((data as TabularDataset)?.kind === 'table') return super.evaluate(data);
+    this.ready();
+    const d = requirePixels(data, '평가');
+    const tf = this.tf!;
+    let se = 0;
+    for (let s = 0; s < d.rows.length; s += 256) {
+      const t = this.flat(d.rows.slice(s, s + 256));
+      const e = tf.tidy(() => tf.sum(tf.square(tf.sub(this.Dec!.apply(this.encode(t).mu) as TF.Tensor, t))));
+      se += (await e.data())[0];
+      tf.dispose([t, e]);
+    }
+    return { count: d.rows.length, reconError: se / (d.rows.length * this.P) };
   }
 
   /** 그림 → 잠재 평균 → 다시 그림 */
@@ -402,12 +418,14 @@ export class ContrastiveModel extends PixelGenModel {
     this.Enc = mlp(tf, [this.P, H, H, this.config.dim ?? 16], ['relu', 'relu', 'linear'], 'enc');
   }
 
-  /** 변형: 상하좌우 ±2칸 밀기 + 밝기 0.7~1.3배 + 노이즈 */
+  /** 변형: 상하좌우 ±augShift(기본 2)칸 밀기 + 밝기 0.7~1.3배 + 노이즈 augNoise(기본 0.05) */
   private augment(rows: PixelDataset['rows']) {
     const [h, w, c] = this.shape!;
+    const noise = this.config.augNoise ?? 0.05;
     return rows.map((r) => {
-      const dx = this.rng.int(5) - 2;
-      const dy = this.rng.int(5) - 2;
+      const S = Math.round(this.config.augShift ?? 2);
+      const dx = this.rng.int(2 * S + 1) - S;
+      const dy = this.rng.int(2 * S + 1) - S;
       const b = 0.7 + this.rng.next() * 0.6;
       const out = new Float32Array(h * w * c);
       for (let y = 0; y < h; y++)
@@ -415,7 +433,7 @@ export class ContrastiveModel extends PixelGenModel {
           const sx = x - dx;
           const sy = y - dy;
           if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
-          for (let k = 0; k < c; k++) out[(y * w + x) * c + k] = Math.min(1, Math.max(0, r.x[(sy * w + sx) * c + k] * b + this.rng.normal() * 0.05));
+          for (let k = 0; k < c; k++) out[(y * w + x) * c + k] = Math.min(1, Math.max(0, r.x[(sy * w + sx) * c + k] * b + this.rng.normal() * noise));
         }
       return { x: out };
     });
@@ -432,7 +450,7 @@ export class ContrastiveModel extends PixelGenModel {
     const a = this.flat(this.augment(rows));
     const b = this.flat(this.augment(rows));
     const B = rows.length;
-    const temp = 0.2;
+    const temp = this.config.temperature ?? 0.2;
     const loss = await this.trainOn(() => {
       const z = tf.concat([this.embed(a), this.embed(b)], 0);
       const sim = tf.div(tf.matMul(z, z, false, true), temp);
@@ -458,6 +476,37 @@ export class ContrastiveModel extends PixelGenModel {
     const out = (await e.array()) as number[][];
     tf.dispose([t, e]);
     return out;
+  }
+
+  /**
+   * 선형 평가 (linear probe): 표현은 얼리고, train 의 앞 n 장(클래스마다 고르게)으로 로지스틱 분류기만 학습해 test 정확도.
+   */
+  async linearProbe(train: Dataset, test: Dataset, opts: { n?: number; epochs?: number; seed?: number } = {}) {
+    this.ready();
+    const tr = requirePixels(train, '선형 평가 훈련');
+    const te = requirePixels(test, '선형 평가 시험');
+    const K = Math.max(tr.classNames.length, 1 + Math.max(...tr.rows.map((r) => r.y)));
+    const n = Math.max(K, Math.min(tr.rows.length, Math.round(opts.n ?? 100)));
+    // 클래스마다 돌아가며 하나씩 (이름표 n 개가 고르게)
+    const byClass = Array.from({ length: K }, (_, k) => new Rng(opts.seed ?? 1).shuffle(tr.rows.filter((r) => r.y === k)));
+    const pick: PixelDataset['rows'] = [];
+    for (let i = 0; pick.length < n && i < tr.rows.length; i++) for (const g of byClass) if (g[i] && pick.length < n) pick.push(g[i]);
+    const tf = this.tf!;
+    const ex = tf.tensor2d(await this.embeddings(pick));
+    const et = tf.tensor2d(await this.embeddings(te.rows));
+    const y = tf.oneHot(tf.tensor1d(pick.map((r) => r.y), 'int32'), K);
+    const D = ex.shape[1];
+    const W = tf.variable(tf.zeros([D, K]));
+    const b = tf.variable(tf.zeros([K]));
+    const opt = tf.train.adam(0.05);
+    for (let e = 0; e < (opts.epochs ?? 200); e++)
+      opt.minimize(() => tf.losses.softmaxCrossEntropy(y, tf.add(tf.matMul(ex, W), b)) as TF.Scalar);
+    const pred = tf.tidy(() => tf.argMax(tf.add(tf.matMul(et, W), b), 1));
+    const p = Array.from(await pred.data());
+    tf.dispose([ex, et, y, W, b, pred]);
+    opt.dispose();
+    const ok = p.filter((v, i) => v === te.rows[i].y).length;
+    return { probeAccuracy: ok / te.rows.length, labels: pick.length, count: te.rows.length };
   }
 
   /** 임베딩 1-최근접 이웃 정확도 (자기 자신 제외). 정답을 한 번도 안 보고 배운 특징이 얼마나 쓸모 있는지 */
@@ -489,6 +538,9 @@ export class ContrastiveModel extends PixelGenModel {
 
 // ===================== 디퓨전 =====================
 
+const TIME_FEATS = 7;
+const timeFeatures = (u: number) => [u, ...[1, 4, 16].flatMap((f) => [Math.sin(Math.PI * f * u), Math.cos(Math.PI * f * u)])];
+
 /**
  * DDPM: x_t = √ᾱ_t·x_0 + √(1−ᾱ_t)·ε. U-Net 이 (x_t, t, 조건) 에서 ε 을 맞히도록 학습한다 (MSE).
  * 만들 때는 순수한 노이즈에서 T 걸음 거꾸로. steps 를 주면 그만큼 건너뛴다 (DDIM 결정적 샘플링).
@@ -498,6 +550,9 @@ export class ContrastiveModel extends PixelGenModel {
 export class DiffusionModel extends PixelGenModel {
   readonly type = 'diffusion' as const;
   private net?: TF.LayersModel;
+  private trainRows?: PixelDataset['rows'];
+  private judge?: Promise<CNNModel>;
+  private range: [number, number] = [-1e9, 1e9];
   private K = 0;
   private abar: number[] = [];
   private beta: number[] = [];
@@ -524,6 +579,9 @@ export class DiffusionModel extends PixelGenModel {
   protected resetState() {
     super.resetState();
     this.net = undefined;
+    this.judge?.then((m) => m.dispose()).catch(() => undefined);
+    this.judge = undefined;
+    this.trainRows = undefined;
   }
 
   /** 노이즈 걸음 수 T (config.timesteps, 기본 100) */
@@ -534,8 +592,19 @@ export class DiffusionModel extends PixelGenModel {
   protected build(d: PixelDataset) {
     const tf = this.tf!;
     const [h, w, c] = this.shape!;
-    this.K = this.tabular ? 0 : d.classNames.length;
-    this.beta = Array.from({ length: this.T }, (_, i) => 1e-4 + ((0.02 - 1e-4) * i) / (this.T - 1));
+    this.K = this.tabular || this.config.conditional === false ? 0 : d.classNames.length;
+    this.trainRows = d.rows;
+    if (this.tabular) {
+      let mn = Infinity;
+      let mx = -Infinity;
+      for (const r of d.rows) for (const v of Array.from(r.x)) (mn = Math.min(mn, v)), (mx = Math.max(mx, v));
+      const pad = 0.25 * (mx - mn);
+      this.range = [mn - pad, mx + pad];
+    }
+    // DDPM 의 β 1e-4~0.02 (T=1000) 를 걸음 수에 맞춰 늘린다 (scaled linear): 마지막 걸음에서 ᾱ ≈ 0, 즉 순수한 노이즈가 되게
+    const b0 = 0.1 / this.T;
+    const b1 = 20 / this.T;
+    this.beta = Array.from({ length: this.T }, (_, i) => Math.min(0.999, b0 + ((b1 - b0) * i) / Math.max(1, this.T - 1)));
     let a0 = 1;
     this.abar = this.beta.map((b) => (a0 *= 1 - b));
     if (this.tabular) {
@@ -544,49 +613,134 @@ export class DiffusionModel extends PixelGenModel {
       this.net = mlp(tf, [this.P + 1, H, H, H, this.P], ['relu', 'relu', 'relu', 'linear'], 'denoise');
       return;
     }
+    if (this.flatNet) {
+      // 그림을 한 줄로 펴서 MLP 로 (model_denoiser 뉴런 수 = hidden). 입력 = 그림 + 시간 특징 + 이름표 원-핫
+      const H = this.config.hidden ?? 128;
+      this.net = mlp(tf, [this.P + TIME_FEATS + this.K, H, H, H, this.P], ['relu', 'relu', 'relu', 'linear'], 'denoise');
+      return;
+    }
     if (h !== w) throw new EngineError('BAD_INPUT', '디퓨전 모델은 정사각형 그림만 받아요.');
     // 입력 채널: 그림 c + 시간 1 + 조건 K (원-핫, 빈 조건은 모두 0)
-    this.net = buildUNet(tf, { size: h, inChannels: c + 1 + this.K, outChannels: c, levels: this.config.levels ?? 2, filters: this.config.filters ?? 16, skip: true, outActivation: 'linear', name: 'denoise' });
+    this.net = buildUNet(tf, { size: h, inChannels: c, condChannels: 1 + this.K, outChannels: c, levels: this.config.levels ?? 2, filters: this.config.filters ?? 16, skip: true, outActivation: 'linear', name: 'denoise' });
   }
 
-  /** 모양: 그림이면 [B, h, w, c], 점이면 [B, P] */
+  /** 그림도 한 줄로 펴서 MLP 로 다루는가 (config.denoiser 'mlp') */
+  private get flatNet() {
+    return this.tabular || this.config.denoiser !== 'unet';
+  }
+
+  /** 그림 MLP: 노이즈 대신 깨끗한 그림을 맞힌다 */
+  private get predictX0() {
+    return !this.tabular && this.config.denoiser !== 'unet';
+  }
+
+  /** 노이즈 추정 ε (x0 를 맞히는 모델이면 x0 → ε 로 바꾼다) */
+  private epsOf(x: TF.Tensor, t: number[], labels: (number | null)[]) {
+    const tf = this.tf!;
+    const out = this.net!.predict(this.netIn(x, t, labels) as TF.Tensor) as TF.Tensor;
+    if (!this.predictX0) return out;
+    const a = this.abar[t[0]];
+    return tf.div(tf.sub(x, tf.mul(tf.tanh(out), Math.sqrt(a))), Math.sqrt(1 - a));
+  }
+
+  /** 모양: U-Net 그림이면 [B, h, w, c], 점·MLP 면 [B, P] */
   private xShape(B: number) {
     const [h, w, c] = this.shape!;
-    return this.tabular ? [B, this.P] : [B, h, w, c];
+    return this.flatNet ? [B, this.P] : [B, h, w, c];
   }
 
   /** x [B, P] (0~1) → 4D, 조건 채널 붙이기 */
-  private netIn(xt: TF.Tensor, t: number[], labels: (number | null)[]) {
+  private netIn(xt: TF.Tensor, t: number[], labels: (number | null)[]): TF.Tensor | TF.Tensor[] {
     const tf = this.tf!;
     if (this.tabular) return tf.concat([xt, tf.reshape(tf.tensor1d(t.map((v) => v / this.T)), [-1, 1])], 1);
+    if (this.flatNet) {
+      // 시간 특징: t/T 와 sin·cos 3쌍
+      const tf2 = tf.tensor2d(t.map((v) => timeFeatures(v / this.T)), [t.length, TIME_FEATS]);
+      const parts: TF.Tensor[] = [xt, tf2];
+      if (this.K) parts.push(tf.tensor2d(labels.map((l) => Array.from({ length: this.K }, (_, k) => (l === k ? 1 : 0))), [t.length, this.K]));
+      return tf.concat(parts, 1);
+    }
     const [B, h, w] = xt.shape as [number, number, number, number];
+    // 조건 입력: 시간 1 채널 + 이름표 원-핫 K 채널 (빈 조건은 모두 0). U-Net 이 모든 단계에서 본다
     const tch = tf.mul(tf.ones([B, h, w, 1]), tf.reshape(tf.tensor1d(t.map((v) => v / this.T)), [B, 1, 1, 1]));
-    const parts: TF.Tensor[] = [xt, tch];
+    const parts: TF.Tensor[] = [tch];
     if (this.K) {
       const oh = tf.tensor2d(labels.map((l) => Array.from({ length: this.K }, (_, k) => (l === k ? 1 : 0))), [B, this.K]);
       parts.push(tf.mul(tf.ones([B, h, w, this.K]), tf.reshape(oh, [B, 1, 1, this.K])));
     }
-    return tf.concat(parts, 3) as TF.Tensor4D;
+    return [xt, tf.concat(parts, 3)];
   }
+
 
   protected async trainBatch(x: TF.Tensor2D, rows: PixelDataset['rows']) {
     const tf = this.tf!;
     const B = rows.length;
     const shp = this.xShape(B);
-    const bshape = this.tabular ? [B, 1] : [B, 1, 1, 1];
+    const bshape = this.flatNet ? [B, 1] : [B, 1, 1, 1];
     const t = rows.map(() => this.rng.int(this.T));
-    const labels = rows.map((r) => (this.rng.next() < 0.1 ? null : r.y));
+    const drop = this.config.dropCondition ?? 0.1;
+    const labels = rows.map((r) => (this.rng.next() < drop ? null : r.y));
     const eps = this.noise(shp);
     const loss = await this.trainOn(() => {
       const x0 = this.tabular ? x : tf.sub(tf.mul(tf.reshape(x, shp), 2), 1);
       const sa = tf.reshape(tf.tensor1d(t.map((i) => Math.sqrt(this.abar[i]))), bshape);
       const sb = tf.reshape(tf.tensor1d(t.map((i) => Math.sqrt(1 - this.abar[i]))), bshape);
       const xt = tf.add(tf.mul(x0, sa), tf.mul(eps, sb));
-      const pred = this.net!.apply(this.netIn(xt, t, labels), { training: true }) as TF.Tensor;
+      const pred = this.net!.apply(this.netIn(xt, t, labels) as TF.Tensor, { training: true }) as TF.Tensor;
+      // 그림 MLP 는 깨끗한 그림 x0 를 맞힌다 (좁은 은닉층으로 784차원 노이즈를 그대로 옮기지 못하므로)
+      if (this.predictX0) return tf.mean(tf.square(tf.sub(tf.tanh(pred), x0))) as TF.Scalar;
       return tf.mean(tf.square(tf.sub(pred, eps))) as TF.Scalar;
     }, this.weightsOf(this.net!));
     eps.dispose();
     return { loss };
+  }
+
+  /**
+   * T19 조건 정확도: label 로 n 장을 만들고, 내장 분류기(이 모델이 배운 그림으로 따로 학습한 작은 CNN)가 label 이라고 본 비율.
+   * diversity = 만든 그림끼리 평균 쌍별 거리 (픽셀 0~1 의 RMS). 클수록 서로 다르다.
+   */
+  async condAccuracy(label: number, opts: { n?: number; guidance?: number; steps?: number; seed?: number } = {}) {
+    this.ready();
+    if (!this.K) throw new EngineError('BAD_CONFIG', '조건(이름표)을 넣어 학습한 디퓨전 모델에서만 잴 수 있어요.');
+    if (!(Number.isInteger(label) && label >= 0 && label < this.K)) throw new EngineError('BAD_INPUT', `이름표는 0~${this.K - 1} 사이여야 해요.`);
+    const n = Math.max(2, Math.min(200, Math.round(opts.n ?? 16)));
+    const smp = await this.sample(n, { label, guidance: opts.guidance ?? 2, steps: opts.steps, seed: opts.seed ?? 5 });
+    const judge = await this.judgeModel();
+    let ok = 0;
+    for (const img of smp.images) if ((await judge.predict(img)).value === label) ok++;
+    let dist = 0;
+    let pairs = 0;
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        let q = 0;
+        for (let k = 0; k < smp.images[i].length; k++) q += (smp.images[i][k] - smp.images[j][k]) ** 2;
+        dist += Math.sqrt(q / smp.images[i].length);
+        pairs++;
+      }
+    return { condAccuracy: ok / n, diversity: dist / pairs, images: smp.images, ms: smp.ms };
+  }
+
+  /** 내장 분류기: 학습 그림으로 3에폭 (처음 한 번만) */
+  private judgeModel() {
+    this.judge ??= (async () => {
+      const [h, w, c] = this.shape!;
+      const d: PixelDataset = { kind: 'pixels', name: '분류기 학습', width: w, height: h, channels: c as 1 | 3, classNames: this.classNames.slice(), rows: this.trainRows! };
+      const m = new CNNModel({
+        blocks: [
+          { kind: 'conv', filters: 8, kernel: 3 },
+          { kind: 'pool', size: 2 },
+          { kind: 'conv', filters: 16, kernel: 3 },
+          { kind: 'pool', size: 2 },
+          { kind: 'flatten' },
+          { kind: 'dense', units: 64 },
+        ] as never,
+        learningRate: 0.003,
+        seed: 3,
+      });
+      for (let e = 0; e < 3; e++) await m.step(d);
+      return m;
+    })();
+    return this.judge;
   }
 
   /**
@@ -602,23 +756,26 @@ export class DiffusionModel extends PixelGenModel {
     const g = opts.label === undefined ? 0 : opts.guidance ?? 2;
     const shp = this.xShape(n);
     let x = this.noise(shp, opts.seed ?? 1);
-    const lo = this.tabular ? -1e9 : -1;
-    const hi = this.tabular ? 1e9 : 1;
+    // 그림은 [-1, 1], 점은 학습 데이터 범위보다 조금 넓게 자른다
+    const lo = this.tabular ? this.range[0] : -1;
+    const hi = this.tabular ? this.range[1] : 1;
     const trajectory: number[][][] = [];
     for (let k = 0; k < ts.length; k++) {
       const t = ts[k];
       const prev = k + 1 < ts.length ? ts[k + 1] : -1;
       const nx = tf.tidy(() => {
         const tt = new Array(n).fill(t);
-        let eps = this.net!.predict(this.netIn(x, tt, new Array(n).fill(opts.label ?? null))) as TF.Tensor;
+        let eps = this.epsOf(x, tt, new Array(n).fill(opts.label ?? null));
         if (g) {
-          const e0 = this.net!.predict(this.netIn(x, tt, new Array(n).fill(null))) as TF.Tensor;
+          const e0 = this.epsOf(x, tt, new Array(n).fill(null));
           eps = tf.sub(tf.mul(eps, 1 + g), tf.mul(e0, g));
         }
         const a = this.abar[t];
         const ap = prev >= 0 ? this.abar[prev] : 1;
         const x0 = tf.clipByValue(tf.div(tf.sub(x, tf.mul(eps, Math.sqrt(1 - a))), Math.sqrt(a)), lo, hi);
-        return tf.add(tf.mul(x0, Math.sqrt(ap)), tf.mul(eps, Math.sqrt(1 - ap)));
+        // 잘라 낸 x0 에 맞게 노이즈 추정을 다시 맞춘다 (자르지 않으면 두 값이 어긋나 회색 그림이 된다)
+        const e2 = tf.div(tf.sub(x, tf.mul(x0, Math.sqrt(a))), Math.sqrt(1 - a));
+        return tf.add(tf.mul(x0, Math.sqrt(ap)), tf.mul(e2, Math.sqrt(1 - ap)));
       });
       x.dispose();
       x = nx;

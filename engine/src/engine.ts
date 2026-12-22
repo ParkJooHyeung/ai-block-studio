@@ -14,7 +14,8 @@ import { MLPModel } from './models/mlp';
 import { TransferModel } from './models/transfer';
 import { CNNModel, YoloModel } from './models/cnn';
 import { RecurrentModel } from './models/recurrent';
-import { pretrainedModel } from './models/pretrained';
+import { configurePretrained, pretrainedModel } from './models/pretrained';
+import { arithMode, generateArithTask, labelSentences } from './data/arith';
 import { generateDetection, generatePatches, generateShapes, pixelsFromJSON, shiftPixels, splitAny } from './data/pixels';
 import { concatSequences, generateSequenceTask, textToSequences } from './data/sequence';
 import { iou, nms } from './detect/boxes';
@@ -97,7 +98,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
   if (opts.mobilenet) configureMobileNet(opts.mobilenet);
   if (opts.yolox) configureYolox(opts.yolox);
   return {
-    name: 'ml-engine 0.5',
+    name: 'ml-engine 0.6',
     async loadSample(name) {
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
@@ -209,6 +210,18 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async classifyRegions(model, image, boxes, o) {
       return classifyRegions(model, image, boxes, o);
+    },
+    async generateArithTask(o) {
+      return generateArithTask(o);
+    },
+    async arithMode(d, mode) {
+      return arithMode(d, mode);
+    },
+    async labelSentences(text, task, o) {
+      return labelSentences(text, task, o);
+    },
+    async configurePretrained(o) {
+      configurePretrained(o);
     },
     async bpe(text, o) {
       return bpe(text, o);
