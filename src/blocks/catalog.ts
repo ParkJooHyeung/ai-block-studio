@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship'], ['화단 식물 (건강·병듦)', 'plants'], ['생활 습관과 모의고사 점수', 'habits']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship'], ['화단 식물 (건강·병듦)', 'plants'], ['생활 습관과 모의고사 점수', 'habits'], ['지저분한 과일 데이터', 'fruit_dirty'], ['두 반달 (잡음, 400점)', 'moons_noisy_400']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -1028,6 +1028,151 @@ export const BLOCKS: BlockSpec[] = [
     message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
     help: '안쪽 블록에서 이름이 같은 칸(예: K)을 하나씩 바꿔 가며 되풀이해요.',
   },
+  // ---------- 7·8단원: 추천, 데이터·라벨 ----------
+  {
+    type: 'data_ratings', category: 'data', message: '별점 데이터 %1 %2',
+    args: [{"type": "field_dropdown", "name": "NAME", "options": [["도서관 책 별점 (90명 × 42권)", "books"]]}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '학생 × 책 별점표를 불러와요. 대부분 빈칸이에요(안 읽은 책).',
+  },
+  {
+    type: 'vis_ratings', category: 'vis', message: '별점표 보기', requires: ["data"],
+    help: '별점 행렬을 색 칸으로 보여 줘요. 빈칸은 회색이에요.',
+  },
+  {
+    type: 'ratings_split', category: 'data', message: '별점 %1 % 학습 %2',
+    args: [{"type": "field_number", "name": "RATIO", "value": 80, "min": 10, "max": 95, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '있는 별점 칸 중 일부를 숨겨 시험으로 써요.',
+  },
+  {
+    type: 'data_new_items', category: 'data', message: '새 책 %1 권 넣기 %2',
+    args: [{"type": "field_number", "name": "N", "value": 6, "min": 1, "max": 6, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '장르마다 책 한 권의 학습 별점을 모두 지워 ‘아무도 안 읽은 새 책’을 만들어요. 채점 RMSE는 새 책 칸으로만 재요.',
+  },
+  {
+    type: 'rec_popular', category: 'model', message: '인기 책 추천', requires: ["data"], provides: ["model", "trained"],
+    help: '책마다 평균 별점으로 예측해서 모두에게 비슷한 목록을 권해요.',
+  },
+  {
+    type: 'rec_user_cf', category: 'model', message: '비슷한 친구 %1 명으로 추천',
+    args: [{"type": "field_number", "name": "K", "value": 10, "min": 1, "max": 89, "precision": 1}], requires: ["data"], provides: ["model", "trained"],
+    help: '별점이 비슷한 학생 K명의 별점을 유사도로 가중 평균해 예측해요(사용자 기반 협업 필터링).',
+  },
+  {
+    type: 'rec_content', category: 'model', message: '장르 취향으로 추천', requires: ["data"], provides: ["model", "trained"],
+    help: '학생이 장르마다 평소보다 얼마나 좋게 봤는지로 예측해요(콘텐츠 기반). 새 책도 예측할 수 있어요.',
+  },
+  {
+    type: 'rec_mf', category: 'model', message: '행렬 분해 차원 %1 에폭 %2 학습률 %3 규제 %4 %5',
+    args: [{"type": "field_number", "name": "DIM", "value": 4, "min": 1, "max": 32, "precision": 1}, {"type": "field_number", "name": "EPOCHS", "value": 30, "min": 1, "max": 300, "precision": 1}, {"type": "field_number", "name": "LR", "value": 0.02, "min": 0.0001, "max": 1}, {"type": "field_number", "name": "REG", "value": 0.05, "min": 0, "max": 1}, PREVIEW()], requires: ["data"], provides: ["model", "trained"], preview: 'PREVIEW',
+    help: '학생과 책을 짧은 벡터로 나타내고, 두 벡터의 내적이 별점이 되도록 경사하강법으로 배워요.',
+  },
+  {
+    type: 'rec_rerank', category: 'model', message: '다양성 재정렬 λ %1',
+    args: [{"type": "field_number", "name": "LAMBDA", "value": 0.5, "min": 0, "max": 5}], requires: ["model"],
+    help: '추천 5권을 고를 때 이미 고른 책과 장르가 같으면 점수에서 λ × (같은 장르 수)를 빼요.',
+  },
+  {
+    type: 'eval_rec', category: 'eval', message: '추천 채점 %1',
+    args: [PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '숨긴 별점 RMSE, 좋아한 책이 상위 5권에 든 비율(hitAt5), 장르 수, 추천된 책 비율을 재요.',
+  },
+  {
+    type: 'vis_neighbors', category: 'vis', message: '%1 번 학생의 이웃 보기',
+    args: [{"type": "field_number", "name": "USER", "value": 1, "min": 1, "max": 90, "precision": 1}], requires: ["model"],
+    help: '고른 학생과 가장 비슷한 학생들과 유사도, 그들이 좋아한 장르를 보여 줘요.',
+  },
+  {
+    type: 'vis_recommend', category: 'vis', message: '%1 번 학생 추천 목록',
+    args: [{"type": "field_number", "name": "USER", "value": 1, "min": 1, "max": 90, "precision": 1}], requires: ["model"],
+    help: '고른 학생에게 추천한 5권과 예측 별점, 장르를 보여 줘요.',
+  },
+  {
+    type: 'vis_profile', category: 'vis', message: '%1 번 학생 취향 보기',
+    args: [{"type": "field_number", "name": "USER", "value": 1, "min": 1, "max": 90, "precision": 1}], requires: ["data"],
+    help: '학생이 장르마다 평소보다 얼마나 높게(낮게) 별점을 줬는지 막대로 보여 줘요.',
+  },
+  {
+    type: 'vis_item_embedding', category: 'vis', message: '책 임베딩 보기', requires: ["trained"],
+    help: '행렬 분해로 배운 책 벡터를 2차원 점으로, 장르별 색으로 그려요.',
+  },
+  {
+    type: 'vis_rec_coverage', category: 'vis', message: '추천된 책 분포', requires: ["model"],
+    help: '책마다 몇 명에게 추천됐는지 막대로 보여 줘요.',
+  },
+  {
+    type: 'data_labels', category: 'data', message: '라벨러 데이터 %1 %2',
+    args: [{"type": "field_dropdown", "name": "NAME", "options": [["세 사람이 붙인 과일 라벨", "fruit_labels"]]}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '같은 과일 150개에 세 사람(가·나·다)이 붙인 라벨을 불러와요.',
+  },
+  {
+    type: 'vis_label_compare', category: 'vis', message: '라벨 비교표', requires: ["data"],
+    help: '줄마다 세 사람의 라벨을 나란히 보여 주고 서로 다른 줄을 표시해요. 직접 라벨을 붙여 볼 수도 있어요.',
+  },
+  {
+    type: 'eval_agreement', category: 'eval', message: '%1 와 %2 일치도 %3',
+    args: [{"type": "field_dropdown", "name": "A", "options": [["가", "가"], ["나", "나"], ["다", "다"], ["나 (직접)", "나(직접)"]]}, {"type": "field_dropdown", "name": "B", "options": [["나", "나"], ["가", "가"], ["다", "다"], ["나 (직접)", "나(직접)"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '두 사람이 같은 라벨을 붙인 비율과 코헨 카파(우연히 같을 확률을 뺀 일치도)를 재요.',
+  },
+  {
+    type: 'label_vote', category: 'data', message: '다수결로 합치기 %1',
+    args: [PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '세 사람 중 두 사람 이상이 붙인 라벨로 ‘다수결’ 라벨을 만들어요.',
+  },
+  {
+    type: 'label_use', category: 'data', message: '%1 라벨 쓰기 %2',
+    args: [{"type": "field_dropdown", "name": "WHO", "options": [["가", "가"], ["나", "나"], ["다", "다"], ["다수결", "다수결"], ["진짜", "진짜"], ["나 (직접)", "나(직접)"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '학습에 쓸 라벨을 골라요. 시험 채점은 언제나 진짜 라벨로 해요.',
+  },
+  {
+    type: 'vis_issues', category: 'vis', message: '문제 찾기 %1',
+    args: [PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '중복 줄, 빈칸, 단위가 의심되는 값, 클래스 목록에 없는 라벨을 찾아 개수와 줄을 보여 줘요.',
+  },
+  {
+    type: 'clean_duplicates', category: 'data', message: '중복 지우기 %1',
+    args: [PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '모든 칸이 같은 줄을 하나만 남겨요.',
+  },
+  {
+    type: 'clean_missing', category: 'data', message: '빈칸 %1 %2',
+    args: [{"type": "field_dropdown", "name": "MODE", "options": [["평균으로 채우기", "mean"], ["0으로 채우기", "zero"], ["줄 지우기", "drop"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '빈칸이 있는 줄을 지우거나, 그 열의 평균이나 0으로 채워요.',
+  },
+  {
+    type: 'clean_units', category: 'data', message: '%1 가 %2 보다 작으면 %3 배 %4',
+    args: [{"type": "field_input", "name": "FEATURE", "text": "무게(g)"}, {"type": "field_number", "name": "BELOW", "value": 5, "min": -100000, "max": 100000}, {"type": "field_number", "name": "TIMES", "value": 1000, "min": -100000, "max": 100000}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '규칙에 맞는 값의 단위를 고쳐요. 규칙은 데이터를 보고 세워요.',
+  },
+  {
+    type: 'clean_labels', category: 'data', message: '라벨 오타 고치기 %1',
+    args: [PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '앞뒤 공백을 지우고, 클래스 이름과 한 글자만 다른 라벨을 그 클래스로 고쳐요.',
+  },
+  {
+    type: 'al_pool', category: 'data', message: '라벨 없는 풀 처음 %1 개 시험 %2 개 %3',
+    args: [{"type": "field_number", "name": "START", "value": 6, "min": 2, "max": 200, "precision": 1}, {"type": "field_number", "name": "TEST", "value": 100, "min": 10, "max": 1000, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '시험 데이터를 떼고, 나머지에서 처음 몇 개만 라벨을 붙인 채 시작해요.',
+  },
+  {
+    type: 'al_loop', category: 'train', message: '능동 학습 %1 %2 개씩 %3 개까지 %4',
+    args: [{"type": "field_dropdown", "name": "STRATEGY", "options": [["헷갈리는 것부터", "uncertain"], ["무작위", "random"]]}, {"type": "field_number", "name": "STEP", "value": 4, "min": 1, "max": 50, "precision": 1}, {"type": "field_number", "name": "BUDGET", "value": 50, "min": 2, "max": 500, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '학습 → 고르기 → 라벨 붙이기를 라벨 수가 정한 개수가 될 때까지 반복해요.',
+  },
+  {
+    type: 'vis_learning_curve', category: 'vis', message: '학습 곡선', requires: ["trained"],
+    help: '라벨 수에 따른 시험 정확도를 그려요. 두 전략을 실행했으면 겹쳐 그려요.',
+  },
+  {
+    type: 'data_label_noise', category: 'data', message: '훈련 라벨 %1 % 틀리게 %2',
+    args: [{"type": "field_number", "name": "RATE", "value": 20, "min": 0, "max": 90, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '훈련 줄 중 일부의 라벨을 다른 클래스로 무작위로 바꿔요. 나누기 블록 뒤에 둬요.',
+  },
+  {
+    type: 'data_card', category: 'flow', message: '데이터 카드 목적 %1 출처 %2 라벨링 %3 한계 %4',
+    args: [{"type": "field_input", "name": "PURPOSE", "text": "무엇에 쓰나요"}, {"type": "field_input", "name": "SOURCE", "text": "어디서 왔나요"}, {"type": "field_input", "name": "LABELING", "text": "라벨은 누가 어떻게"}, {"type": "field_input", "name": "LIMITS", "text": "한계와 주의점"}],
+    help: '데이터의 설명서를 적어요. 보고서에 함께 들어가요.',
+  },
+
   // ---------- v0.7 현대 트랙 묶음 C ----------
   {
     type: 'detect_propose', category: 'eval', message: '후보 영역 %1 개 뽑기 %2',

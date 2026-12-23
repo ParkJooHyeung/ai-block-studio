@@ -53,5 +53,9 @@ export function grade(card: ChallengeCard, metrics: Record<string, number>, hist
     const bad = usedBlocks.includes(b);
     results.push({ goal: { metric: 'forbid', op: '<=', value: 0 }, passed: !bad, message: bad ? `이 도전에서는 쓰면 안 되는 블록이 있어요 (${b})` : '금지 블록 안 씀' });
   }
+  // 8단원: 진짜 라벨은 현실에서 모르니, 라벨 고르기 도전에서 '진짜' 라벨로 학습하면 실패
+  if (c?.requireBlocks?.includes('label_use') && metrics.usedTruthLabels) {
+    results.push({ goal: { metric: 'usedTruthLabels', op: '<=', value: 0 }, passed: false, message: "'진짜' 라벨로 학습하면 안 돼요. 현실에서는 진짜 라벨을 모르니까요." });
+  }
   return { passed: results.every((r) => r.passed), results };
 }
