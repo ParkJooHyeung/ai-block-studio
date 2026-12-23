@@ -209,11 +209,66 @@ export class Network {
     });
   }
 
-  private trainBatch(batch: number[], X: ArrayLike<number>[], Y: number[], o: TrainOptions): number[] {
+  /**
+   * v0.9 N33: 입력에 대한 손실 기울기 ∂L/∂x (FGSM 공격, 특징 강조 지도).
+   * 분류는 정답 y 의 교차 엔트로피, 회귀는 (출력 − y)².
+   */
+  inputGradient(x: ArrayLike<number>, y: number): Float64Array {
     const L = this.layers;
+    const a = this.forward(x);
+    const fzs = this.fz.slice();
+    let carry: Float64Array | undefined;
+    let delta = new Float64Array(this.sizes[L]);
+    const out = a[L];
+    if (this.output === 'softmax') for (let k = 0; k < out.length; k++) delta[k] = out[k] - (k === y ? 1 : 0);
+    else delta[0] = 2 * (out[0] - y);
+    for (let l = L - 1; l >= 0; l--) {
+      const nin = this.sizes[l];
+      const nout = this.sizes[l + 1];
+      const W = this.W[l];
+      const gA = new Float64Array(nin);
+      for (let i = 0; i < nin; i++) {
+        let s = 0;
+        for (let k = 0; k < nout; k++) s += W[k * nin + i] * delta[k];
+        gA[i] = s;
+      }
+      if (this.skips(l)) for (let i = 0; i < nin; i++) gA[i] += carry![i];
+      if (l === 0) return gA;
+      const df = dact[this.acts[l - 1]];
+      const f = this.skips(l - 1) ? fzs[l - 1] : a[l];
+      const nd = new Float64Array(nin);
+      for (let i = 0; i < nin; i++) nd[i] = gA[i] * df(f[i]);
+      carry = gA;
+      delta = nd;
+    }
+    return new Float64Array(this.sizes[0]);
+  }
+
+  /** v0.9 N33: 바깥에서 만든 기울기(예: 잘라 내고 노이즈를 더한 DP-SGD 기울기)로 한 걸음 */
+  applyGradients(gW: Float64Array[], gB: Float64Array[], o: TrainOptions) {
+    this.update(gW, gB, o);
+  }
+
+  /** v0.9 N33: 가중치 복사·평균 (연합학습) */
+  getParams(): { W: Float64Array[]; B: Float64Array[] } {
+    return { W: this.W.map((w) => Float64Array.from(w)), B: this.B.map((b) => Float64Array.from(b)) };
+  }
+
+  setParams(p: { W: ArrayLike<number>[]; B: ArrayLike<number>[] }) {
+    p.W.forEach((w, l) => this.W[l].set(w));
+    p.B.forEach((b, l) => this.B[l].set(b));
+  }
+
+  private trainBatch(batch: number[], X: ArrayLike<number>[], Y: number[], o: TrainOptions): number[] {
     const { gW, gB } = this.gradients(batch, X, Y);
     const norms = Network.norms(gW);
     if (!this.firstGradNorms) this.firstGradNorms = norms;
+    this.update(gW, gB, o);
+    return norms;
+  }
+
+  private update(gW: Float64Array[], gB: Float64Array[], o: TrainOptions) {
+    const L = this.layers;
     const m = 1;
     this.t++;
     const lr = o.learningRate;
@@ -233,7 +288,7 @@ export class Network {
     for (let l = 0; l < L; l++) {
       upd(this.W[l], gW[l], this.mW[l], this.vW[l], o.l2);
       upd(this.B[l], gB[l], this.mB[l], this.vB[l], 0);
-    }    return norms;
+    }
   }
 
   /** weights[층][출력뉴런][입력뉴런] */

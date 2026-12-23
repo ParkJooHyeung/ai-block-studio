@@ -4,6 +4,7 @@ import type { Req, Res } from './protocol';
 import { iou, nms } from '../detect/boxes';
 import { scanWindows } from '../detect/scan';
 import { classifyRegions } from '../detect/rcnn';
+import { permutationImportance } from '../eval/trust';
 
 interface WorkerLike {
   postMessage(m: unknown): void;
@@ -139,6 +140,14 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
             },
           }
         : {}),
+      ...(type === 'cnn' || type === 'mlp'
+        ? {
+            attack: (x: unknown, o?: unknown) => mcall('attack', [x, o]),
+            attackCurve: (d: unknown, o?: unknown) => mcall('attackCurve', [d, o]),
+            attackData: (d: unknown, o?: unknown) => mcall('attackData', [d, o]),
+            saliency: (x: unknown, o?: unknown) => mcall('saliency', [x, o]),
+          }
+        : {}),
       ...(type === 'cnn' ? { quantize: (b: number) => mcall('quantize', [b]), sizeInfo: () => mcall('sizeInfo', []) } : {}),
       ...(type === 'contrastive' ? { linearProbe: async (tr: unknown, te: unknown, o?: unknown) => mcall('linearProbe', [await ref(tr as never), await ref(te as never), o]) } : {}),
       ...(type === 'diffusion' ? { condAccuracy: (l: number, o?: unknown) => mcall('condAccuracy', [l, o]) } : {}),
@@ -208,6 +217,18 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     // 분류기는 이 쪽(메인)의 손잡이로 부른다: 후보마다 자르기는 여기서, 분류는 predictMany 한 번
     classifyRegions: (m, img, boxes, o) => classifyRegions(m, img, boxes, o),
     bpe: (t, o) => engineCall('bpe', t, o),
+    // 모델 손잡이는 이 쪽(메인)에서: 섞은 데이터마다 evaluate 를 부른다
+    permutationImportance: (m, d, o) => permutationImportance(m, d, o),
+    trainPrivate: (tr, te, o) => engineCall('trainPrivate', tr, te, o),
+    privacySweep: (tr, te, n, o) => engineCall('privacySweep', tr, te, n, o),
+    federatedTrain: (tr, te, o) => engineCall('federatedTrain', tr, te, o),
+    splitClients: (d, k) => engineCall('splitClients', d, k),
+    rebalanceGroups: (d, o) => engineCall('rebalanceGroups', d, o),
+    watermark: (d, o) => engineCall('watermark', d, o),
+    removeWatermark: (d, o) => engineCall('removeWatermark', d, o),
+    generateClassRecords: (o) => engineCall('generateClassRecords', o),
+    generateGroupData: (o) => engineCall('generateGroupData', o),
+    resampleGroups: (d, r, s) => engineCall('resampleGroups', d, r, s),
     async trainSizes(d, sizes, o = {}) {
       const { onProgress, ...rest } = o;
       const out = [];

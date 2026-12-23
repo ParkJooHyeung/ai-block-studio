@@ -62,6 +62,10 @@ import type { QueryPrediction } from './models/detr';
 import type { AudioClip } from './data/audio';
 import type { RagDoc, RagIndex, RagHit } from './data/rag';
 import type { BPEResult } from './data/bpe';
+import type { AttackCurvePoint, AttackResult, ImportanceResult, SaliencyResult } from './eval/trust';
+import type { FederatedOptions, FederatedResult, PrivateOptions, PrivateResult } from './models/private';
+export type { AttackCurvePoint, AttackResult, ImportanceResult, SaliencyResult } from './eval/trust';
+export type { FederatedOptions, FederatedResult, PrivateOptions, PrivateResult } from './models/private';
 export interface SizeResult {
   size: { depth: number; dim: number; heads: number; context: number };
   params: number;
@@ -125,6 +129,8 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
+  /** v0.9 mlp·cnn H23: 적대적 학습 세기 eps (0/없음 = 끔). 에폭마다 공격 예제를 새로 만들어 함께 학습 */
+  adversarial?: number;
   /** v0.7 ssm: 상태 크기 (기본 16), 선택적으로 잊기 (기본 true) */
   state?: number;
   /** v0.7 DETR 쿼리 수 */
@@ -271,7 +277,10 @@ export interface EvalResult {
   /** 오답 사례 (최대 50개). index 는 확장: 데이터 행 번호 */
   mistakes?: { x: number[]; y: number; predicted: number; index?: number }[];
   /** H11 집단별 정확도 (행에 group 이 있을 때) */
-  groups?: { name: string; accuracy: number; count: number }[];
+  groups?: { name: string; accuracy: number; count: number; share?: number; recall?: number; positiveRate?: number }[];
+  /** v0.9 H11: 집단 정확도 중 가장 큰 값 − 가장 작은 값, 가장 낮은 집단 정확도 */
+  groupGap?: number;
+  groupAccuracyMin?: number;
   /** v0.5 unet: 픽셀 정확도, 클래스별 IoU, 평균 IoU (yolo 의 meanIoU 와 이름만 같음) */
   pixelAccuracy?: number;
   classIoU?: number[];
@@ -566,6 +575,34 @@ export interface MLEngine {
   queryPredictions?(rows: { x: ArrayLike<number> }[]): Promise<QueryPrediction[][]>;
   /** captioner T35: 그림마다 설명 문장 */
   caption?(images: { x: ArrayLike<number> }[]): Promise<string[]>;
+  // ----- v0.9 4단원 책임 있는 AI (mlp·cnn 분류) -----
+  /** H23 FGSM: 손실이 커지는 쪽으로 입력을 eps 씩 (그림은 0~1 로 자름). label 없으면 모델이 처음 고른 답 기준 */
+  attack?(x: number[] | Float32Array | ImageInput, opts?: { eps?: number; label?: number }): Promise<AttackResult>;
+  /** H23 eps 별 정확도 (n 기본 200 행) */
+  attackCurve?(data: Dataset, opts?: { eps?: number[]; n?: number; seed?: number }): Promise<AttackCurvePoint[]>;
+  /** H23 보호: 공격 예제 데이터 (include 면 원래 + 공격 = 적대적 학습용) */
+  attackData?<T extends Dataset>(data: T, opts?: { eps?: number; include?: boolean; n?: number; seed?: number }): Promise<T>;
+  /** H20 강조 지도: 그림은 h×w 0~1, 표는 특징별 */
+  saliency?(x: number[] | Float32Array | ImageInput, opts?: { label?: number }): Promise<SaliencyResult>;
+  // ----- v0.9 4단원 책임 있는 AI -----
+  /** H20 순열 특징 중요도 (표 데이터, 모든 모델) */
+  permutationImportance(model: ModelHandle, data: TabularDataset, opts?: { repeats?: number; seed?: number }): Promise<ImportanceResult>;
+  /** H24 차분 프라이버시 학습 (DP-SGD), 노이즈별 비교 */
+  trainPrivate(train: TabularDataset | PixelDataset, test: TabularDataset | PixelDataset, opts?: PrivateOptions): Promise<PrivateResult>;
+  privacySweep(train: TabularDataset | PixelDataset, test: TabularDataset | PixelDataset, noises?: number[], opts?: Omit<PrivateOptions, 'noise'>): Promise<Omit<PrivateResult, 'history'>[]>;
+  /** H24 연합학습 (반별 모델 평균) */
+  federatedTrain(train: TabularDataset | PixelDataset, test: TabularDataset | PixelDataset, opts?: FederatedOptions): Promise<FederatedResult>;
+  splitClients(data: Dataset, opts?: number | { n?: number; mode?: 'iid' | 'byclass' | 'group'; seed?: number }): Promise<{ name: string; data: TabularDataset }[]>;
+  /** H11 적은 집단을 복사해 훈련 데이터의 ratio(0~1 또는 %) 로 */
+  rebalanceGroups(data: TabularDataset, opts: { ratio: number; group?: string; seed?: number }): Promise<TabularDataset>;
+  /** H20 cls 클래스 그림에 점 찍기, 점 지우기 (cls 주면 그 클래스만) */
+  watermark(data: PixelDataset, opts: { cls: number | string; ratio?: number; size?: number; seed?: number }): Promise<PixelDataset>;
+  removeWatermark(data: PixelDataset, opts?: { cls?: number | string; size?: number }): Promise<PixelDataset>;
+  /** H24 반별 동아리 데이터, H11 집단별 합격 데이터 */
+  generateClassRecords(opts?: { classes?: number; perClass?: number; skew?: number; noise?: number; seed?: number }): Promise<TabularDataset>;
+  generateGroupData(opts?: { n?: number; minority?: number; shift?: number; noise?: number; seed?: number; includeGroup?: boolean }): Promise<TabularDataset>;
+  /** H11 집단별 비율 바꾸기 (집단 → 남길 비율 0~1) */
+  resampleGroups(data: TabularDataset, ratios: Record<string, number>, seed?: number): Promise<TabularDataset>;
   /** v0.5 바꾸기 쌍 나누기 */
   splitPairs(d: Seq2SeqDataset, ratio?: number, seed?: number): Promise<{ train: Seq2SeqDataset; test: Seq2SeqDataset }>;
   /** v0.5 T2: 계산 장치 바꾸기 ('webgl' = GPU, 'cpu'). 돌려주는 값 = 실제로 쓰게 된 장치 */

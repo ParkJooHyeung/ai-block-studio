@@ -1,6 +1,6 @@
 {
   "name": "@ml-edu/engine",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "고등학생용 블록 코딩 ML 도구의 브라우저 학습 엔진 (KNN, 선형회귀+경사하강법, 소형 MLP, 이미지 전이학습)",
   "main": "dist/index.js",
   "scripts": {
