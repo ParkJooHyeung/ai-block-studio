@@ -87,6 +87,7 @@ export function Home() {
           </div>
         ))}
       </div>
+      <footer className="home-foot muted small"><a href="#notices">오픈소스 고지</a></footer>
     </div>
   );
 }
