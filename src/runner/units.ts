@@ -9,9 +9,10 @@ import type { TrackCtx, TrackHooks } from './track';
 import { execRL, type RLView } from './units5';
 import { execU9, type Units9Result } from './units9';
 import { execTS, type Units6Result } from './units6';
+import { execU78, type Units78Result } from './units78';
 
 /** 결과 패널에 더하는 칸 */
-export interface UnitsResult extends Units9Result, Units6Result {
+export interface UnitsResult extends Units9Result, Units6Result, Units78Result {
   rl?: RLView;
   groupCounts?: { group: string; rows: { name: string; count: number; positive: number }[]; classes?: string[] };
   groupScores?: { group: string; rows: { name: string; count: number; accuracy: number; recall?: number; positiveRate?: number }[]; gap: number; min: number };
@@ -68,6 +69,7 @@ export async function execUnits(s: PlanStep, t: TrackCtx & { u?: UnitsCtx }, h: 
   const u = (t.u ??= {});
   if (await execRL(s, t, h)) return true;
   if (await execTS(s, t, h)) return true;
+  if (await execU78(s, t as never, h)) return true;
   if (await execU9(s, t as never, h)) return true;
   switch (s.op) {
     // ================= 4단원 =================

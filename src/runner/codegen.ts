@@ -185,6 +185,29 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'train_selfplay': out.push(`${ind}for game in range(${a.GAMES}):`, `${ind}    history = self_play(V, eps)`, `${ind}    for s in reversed(history): V[s] += alpha * (target - V[s]); target = V[s]`); return;
     case 'eval_vs': out.push(`${ind}print(play_against(${q(a.OPP)}, V, side=${q(a.SIDE)}, games=${a.GAMES}))`); return;
     case 'model_tree': out.push(`${ind}model = DecisionTree(max_depth=${a.DEPTH})`); return;
+    // 7·8단원
+    case 'data_ratings': out.push(`${ind}R = load_ratings(${q(a.NAME)})   # 학생 × 책 별점표 (대부분 빈칸)`); return;
+    case 'ratings_split': out.push(`${ind}train, test = hide_ratings(R, keep=${Number(a.RATIO) / 100})`); return;
+    case 'data_new_items': out.push(`${ind}train = remove_all_ratings(train, new_books[:${a.N}])`); return;
+    case 'rec_popular': out.push(`${ind}pred[u][i] = mean(train[:, i])   # 책 평균`); return;
+    case 'rec_user_cf': out.push(`${ind}sim = cosine(train - user_mean)`, `${ind}pred[u][i] = user_mean[u] + weighted_mean(top ${a.K} similar users who read i)`); return;
+    case 'rec_content': out.push(`${ind}pred[u][i] = user_mean[u] + 0.8 * (genre_mean[u][genre(i)] - user_mean[u])`); return;
+    case 'rec_mf': out.push(`${ind}P, Q = random(users, ${a.DIM}), random(books, ${a.DIM})`, `${ind}for epoch in range(${a.EPOCHS}):`, `${ind}    for u, i, r in train: err = r - P[u] @ Q[i]; P[u] += ${a.LR} * (err * Q[i] - ${a.REG} * P[u]); Q[i] += ...`); return;
+    case 'rec_rerank': out.push(`${ind}score = pred - ${a.LAMBDA} * same_genre_already_picked`); return;
+    case 'eval_rec': out.push(`${ind}print(rmse(test, pred), hit_at_5(test, pred), genre_diversity(top5))`); return;
+    case 'data_labels': out.push(`${ind}labels = load_labels(${q(a.NAME)})   # 가·나·다 세 사람`); return;
+    case 'eval_agreement': out.push(`${ind}print(cohen_kappa(labels[${q(a.A)}], labels[${q(a.B)}]))`); return;
+    case 'label_vote': out.push(`${ind}labels["다수결"] = majority(labels["가"], labels["나"], labels["다"])`); return;
+    case 'label_use': out.push(`${ind}data.y = labels[${q(a.WHO)}]   # 시험 채점은 진짜 라벨`); return;
+    case 'clean_duplicates': out.push(`${ind}data = data.drop_duplicates()`); return;
+    case 'clean_missing': out.push(a.MODE === 'drop' ? `${ind}data = data.dropna()` : `${ind}data = data.fillna(${a.MODE === 'zero' ? '0' : 'data.mean()'})`); return;
+    case 'clean_units': out.push(`${ind}data.loc[data[${q(a.FEATURE)}] < ${a.BELOW}, ${q(a.FEATURE)}] *= ${a.TIMES}`); return;
+    case 'clean_labels': out.push(`${ind}data.y = fix_typos(data.y.str.strip(), classes)`); return;
+    case 'vis_issues': out.push(`${ind}show(find_issues(data))`); return;
+    case 'al_pool': out.push(`${ind}test, pool = split(data, test=${a.TEST}); labeled = pool[:${a.START}]`); return;
+    case 'al_loop': out.push(`${ind}while len(labeled) < ${a.BUDGET}:`, `${ind}    model.fit(labeled)`, `${ind}    labeled += pick(pool, ${a.STEP}, by=${q(a.STRATEGY)})`); return;
+    case 'data_label_noise': out.push(`${ind}train.y = flip_labels(train.y, rate=${Number(a.RATE) / 100})`); return;
+    case 'data_card': out.push(`${ind}# 데이터 카드 · 목적: ${a.PURPOSE} · 출처: ${a.SOURCE} · 라벨링: ${a.LABELING} · 한계: ${a.LIMITS}`); return;
     // 6단원
     case 'data_timeseries': out.push(`${ind}series = load_timeseries(${q(a.NAME)})`); return;
     case 'vis_series': out.push(`${ind}plot(series)`); return;

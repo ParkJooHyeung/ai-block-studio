@@ -86,6 +86,8 @@ export function RecordsView({ rows }: { rows: RecordRow[] }) {
 function esc(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
 export function buildReport(r: ResultState & Units9Result, code?: string) {
   const parts: string[] = [];
+  const dc = (r as { dataCard?: { purpose: string; source: string; labeling: string; limits: string } }).dataCard;
+  if (dc) parts.push(`<h2>데이터 카드</h2><table><tr><th>목적</th><td>${esc(dc.purpose)}</td></tr><tr><th>출처</th><td>${esc(dc.source)}</td></tr><tr><th>라벨링</th><td>${esc(dc.labeling)}</td></tr><tr><th>한계</th><td>${esc(dc.limits)}</td></tr></table>`);
   const p = r.plan;
   if (p) parts.push(`<h2>1. 문제 정의</h2><table><tr><th>문제</th><td>${esc(p.problem)}</td></tr><tr><th>쓰는 사람</th><td>${esc(p.user)}</td></tr><tr><th>평가 기준</th><td>${METRIC_NAME[p.metric] ?? p.metric} ${lowerBetter(p.metric) ? '≤' : '≥'} ${fmtTarget(p.metric, p.target)}</td></tr><tr><th>결과</th><td>${p.value === undefined ? '-' : `${fmt(p.metric, p.value)} ${met(p) ? '(목표 달성)' : '(목표 미달)'}`}</td></tr></table>`);
   const ev: string[] = [];

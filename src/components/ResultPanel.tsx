@@ -7,6 +7,7 @@ import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './char
 import { ArithView, CompareView, FillView, GenImagesView, LatentGridView, LatentScatter, ParamsView, PatchesView, PrefCards, ProbeView, ReconView, RewardView, RouterView, SizesView, StyleView, VitAttnView } from './charts4';
 import { RLStageView } from './charts7';
 import { HorizonErrorView, SeriesView, WeightsView } from './charts9';
+import { AgreementView, AlCurveView, AlQueriesView, CoverageView, DataCardView, IssuesView, ItemMapView, LabelCompareView, NeighborsView, ProfileView, RatingsView, RecListView, RecScoresView } from './charts10';
 import { CvView, DemoLauncher, DrawPad, FilterView, PlanCardView, PRFView, RecordsView, RegressionView, ReportView } from './charts8';
 import { AdversarialView, ClientsView, GroupCountsView, GroupScoresView, ImportanceView, SaliencyView } from './charts6';
 import { HfLoadView, LlmTextView, NextTokensView, TranscriptsView, CaptionsView, CostView, MelView, MicRecorder, QueriesView, RagEvalView, RagView, RetrievedView, SegScoreView, SegView, SpacetimeView, VideoView } from './charts5';
@@ -58,7 +59,8 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
     && !r.patches && !r.vitAttn && !r.fills && !r.recon && !r.latent && !r.latentGrid && !r.genImages && !r.params && !r.style && !r.prefs && !r.compare && !r.router && !r.arith && !r.sizes && !r.probe && !r.rlRewards
     && !r.seg && !r.segScore && !r.captions && !r.retrieved && !r.video && !r.spacetime && !r.rag && !r.ragEval && !r.cost?.length && !r.queries && !r.mel?.length && !r.hfLoad && !r.llmText && !r.nextTokens && !r.transcripts?.length
     && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients && !r.rl
-    && !r.plan && !r.metricsPRF && !r.regression && !r.cv && !r.records && !r.report && !r.demo && !r.filter && !r.drawPad && !r.series?.length && !r.tsWeights && !r.horizonError;
+    && !r.plan && !r.metricsPRF && !r.regression && !r.cv && !r.records && !r.report && !r.demo && !r.filter && !r.drawPad && !r.series?.length && !r.tsWeights && !r.horizonError
+    && !r.ratingsView && !r.recScores && !r.neighbors && !r.recList && !r.profile && !r.itemMap && !r.recCoverage && !r.labelCompare && !r.agreement && !r.issues && !r.alCurves && !r.dataCard;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -80,6 +82,19 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
       {r.series?.map((d) => <SeriesView key={d.title} d={d} />)}
       {r.tsWeights && <WeightsView w={r.tsWeights} />}
       {r.horizonError && <HorizonErrorView e={r.horizonError} />}
+      {r.dataCard && <DataCardView d={r.dataCard} />}
+      {r.ratingsView && <RatingsView v={r.ratingsView} />}
+      {r.recScores && <RecScoresView s={r.recScores} />}
+      {r.neighbors && <NeighborsView n={r.neighbors} />}
+      {r.profile && <ProfileView p={r.profile} />}
+      {r.recList && <RecListView key={`${r.recList.user}-${r.recList.lambda}-${r.recList.model}`} r={r.recList} />}
+      {r.itemMap && <ItemMapView m={r.itemMap} />}
+      {r.recCoverage && <CoverageView c={r.recCoverage} />}
+      {r.labelCompare && <LabelCompareView l={r.labelCompare} />}
+      {r.agreement && <AgreementView g={r.agreement} />}
+      {r.issues && <IssuesView i={r.issues} />}
+      {r.alCurves && (r.showAlCurve || !r.showAlQueries) && <AlCurveView c={r.alCurves} />}
+      {r.alQueries && r.showAlQueries && <AlQueriesView q={r.alQueries} />}
       {r.drawPad && <DrawPad />}
       {r.filter && <FilterView f={r.filter} />}
       {r.metricsPRF && <PRFView m={r.metricsPRF} />}
