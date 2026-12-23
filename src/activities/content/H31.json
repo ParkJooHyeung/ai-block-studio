@@ -1,0 +1,369 @@
+{
+ "id": "H31",
+ "level": "high",
+ "unit": 6,
+ "tier": "basic",
+ "title": "계절을 타는 매점 판매",
+ "minutes": 55,
+ "summary": "지난 며칠의 판매량을 특징으로 내일을 맞히는 자기회귀 모델을 만들고, 창 길이와 요일·방학 정보를 바꿔 기준선(H30)을 넘어 본다. 예측값 하나 대신 '80% 확률로 이 범위 안'이라는 예측 구간도 그린다.",
+ "goals": [
+  "자기회귀 모델의 입력과 출력을 설명할 수 있다.",
+  "창 길이와 달력 특징이 예측에 주는 효과를 비교할 수 있다.",
+  "예측 구간의 뜻과 적중률을 설명할 수 있다."
+ ],
+ "concepts": [
+  "autoregression",
+  "lag_feature",
+  "seasonality",
+  "prediction_interval",
+  "mae"
+ ],
+ "dataset": "canteen",
+ "engine": {
+  "type": "timeseries",
+  "config": {
+   "model": "linear"
+  }
+ },
+ "explanation": {
+  "title": "지난 며칠로 내일을 맞히는 직선",
+  "body": [
+   "자기회귀(AR) 모델은 지난 k일 값에 가중치를 곱해 더해 내일 값을 예측한다. 2단원의 선형 회귀와 같은데, 특징이 '자기 자신의 과거 값'이라 자기회귀라고 부른다.",
+   "창이 7일이면 지난주 같은 요일을 볼 수 있고, 14일이면 2주 전까지 본다. 모델이 어느 날에 큰 가중치를 주는지 보면 데이터의 무늬를 알 수 있다.",
+   "요일과 방학 여부를 특징으로 더하면, 과거 값만으로는 알 수 없는 '내일이 무슨 날인지'를 알려 줄 수 있다.",
+   "예측은 항상 틀린다. 훈련 데이터에서 오차가 80% 경우에 얼마 이내였는지 재어 '예측 ± 그 값'을 예측 구간으로 그린다. 시험 기간에 실제 값이 그 안에 든 비율이 80%에 가까우면 구간을 믿을 만하다."
+  ],
+  "formula": "\\hat y_t=w_1y_{t-1}+w_2y_{t-2}+\\dots+w_ky_{t-k}+b"
+ },
+ "toolbox": [
+  "data_timeseries",
+  "vis_series",
+  "ts_split",
+  "ts_baseline",
+  "model_ar",
+  "train_fit",
+  "eval_forecast",
+  "vis_forecast",
+  "vis_weights",
+  "ts_interval"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "canteen"
+   }
+  },
+  {
+   "type": "ts_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "model_ar",
+   "fields": {
+    "LAGS": 7,
+    "CAL": "off"
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_forecast"
+  },
+  {
+   "type": "vis_forecast"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "canteen"
+   }
+  },
+  {
+   "type": "ts_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "model_ar",
+   "fields": {
+    "LAGS": 14,
+    "CAL": "on"
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_forecast"
+  },
+  {
+   "type": "ts_interval",
+   "fields": {
+    "LEVEL": 80
+   }
+  },
+  {
+   "type": "vis_forecast"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "어제 값 하나만 보는 것보다 지난 2주를 모두 보면 더 잘 맞힐까? 내일이 금요일이라는 것까지 알면?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: 'data_timeseries' → 'ts_split' → 'model_ar' → '학습하기' → 'eval_forecast' → 'vis_forecast'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_forecast"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록(창 7일, 달력 끔)을 실행해 MAE를 H30의 '지난주 같은 요일'(약 12)과 비교한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "MAE 약 13.4로 '지난주 같은 요일'(12.4)과 비슷하다."
+  },
+  {
+   "kind": "task",
+   "text": "'가중치 보기'를 붙여 지난 7일 중 어느 날에 가장 큰 가중치를 주었는지 본다.",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_weights"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "가장 큰 가중치는 며칠 전인가? 왜 그럴까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "7일 전(지난주 같은 요일)에 가장 큰 가중치(0.792)를 주고, 그다음이 어제(0.172)다. 나머지는 0에 가깝다. 모델이 스스로 요일 무늬를 찾아냈다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "창을 1일과 14일로 바꿔 실행하고, 다시 달력 특징(요일·방학)을 켜서 실행한다. MAE를 표에 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "창 길이와 달력 특징은 각각 얼마나 도움이 되었나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "창 1일 41.9, 7일 13.4, 14일 11.9, 14일 + 달력 10.5. 창 1일은 요일 무늬를 못 봐서 나쁘고, 7일부터 크게 좋아진다. 방학 정보는 방학 첫날·끝날처럼 과거 값으로 알 수 없는 변화를 알려 준다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'[80]% 예측 구간 그리기'를 붙여 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "ts_interval"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "시험 기간에 실제 값이 구간 안에 든 비율(coverage)은 80%에 가까운가? 구간이 넓으면 좋은 걸까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "구간은 예측 ± 약 18개이고, 시험 적중률은 85%로 80%에 가깝다. 구간이 넓으면 잘 맞지만 쓸모가 줄어든다(빵을 0~300개 사라는 예측은 도움이 안 된다).",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H31-q1",
+   "text": "가중치가 w₁ = 0.2(어제), w₇ = 0.7(7일 전), b = 5이고 어제 100, 7일 전 150이면 예측은?",
+   "choices": [
+    "110",
+    "130",
+    "135",
+    "150"
+   ],
+   "answer": 2,
+   "explain": "0.2 × 100 + 0.7 × 150 + 5 = 20 + 105 + 5 = 130. 다른 날의 가중치가 0이라면 130이다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H31-q2",
+   "text": "창 길이를 늘리면 생기는 맞바꿈은?",
+   "choices": [
+    "항상 좋다",
+    "더 먼 무늬를 보지만, 특징이 늘어 데이터가 적으면 과적합하기 쉽다",
+    "항상 나쁘다",
+    "변화 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H31-q3",
+   "text": "80% 예측 구간에 실제 값이 100일 중 60일만 들었다면?",
+   "choices": [
+    "구간이 너무 넓다",
+    "구간이 너무 좁다(자신감이 지나치다)",
+    "완벽하다",
+    "알 수 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H31-q4",
+   "text": "판매 예측 AI가 지난 2년에 없던 일(전염병 휴교)을 만나면?",
+   "choices": [
+    "잘 맞힌다",
+    "과거 무늬로만 예측해 크게 틀린다",
+    "자동으로 배운다",
+    "구간이 정확하다"
+   ],
+   "answer": 1,
+   "explain": "과거 데이터로 배운 모델은 처음 보는 상황에 약하다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H31-c1",
+   "title": "기준선 넘기",
+   "text": "자기회귀 모델로 MAE 11 이하를 만들어 보자(지난주 같은 요일 기준선 12.4).",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 11
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_ar"
+    ]
+   },
+   "basis": "직접 계산: 14일 + 달력 10.46, 7일 + 달력 11.5, 14일 11.93",
+   "hint": "창 길이와 달력 특징"
+  },
+  {
+   "id": "H31-c2",
+   "title": "믿을 만한 구간",
+   "text": "80% 예측 구간의 시험 적중률(coverage)을 0.75~0.9 사이로 만들어 보자.",
+   "goals": [
+    {
+     "metric": "coverage",
+     "op": ">=",
+     "value": 0.75
+    },
+    {
+     "metric": "coverage",
+     "op": "<=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "ts_interval"
+    ]
+   },
+   "basis": "직접 계산: 14일 + 달력 80% 구간 적중률 0.849"
+  }
+ ],
+ "ethics": "날씨·판매 예측처럼 확률로 말하는 예측을 사람들은 종종 '틀렸다'고 비난한다. 예측 구간을 함께 알려 주면 무엇이 달라질까?",
+ "showCode": false,
+ "ethicsTeacherNote": "불확실성 소통, 강수 확률의 의미, 예측을 의사결정에 쓰는 법.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H31",
+  "mae": 10.46,
+  "coverage": 0.849,
+  "note": "model_ar = 지난 LAGS일 + (CAL=on이면 요일 원핫 7개·방학 1개) 선형 회귀(능형 1e-3). ts_interval = 훈련 잔차 절댓값의 LEVEL% 분위수를 ± 폭으로. coverage = 시험 기간 구간 적중률"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "창이 훈련 기간보다 길다",
+   "message": "창은 데이터 길이보다 훨씬 짧아야 해요. 7일, 14일처럼 짧게 시작해요."
+  }
+ ],
+ "glossary": [
+  "autoregression",
+  "lag_feature",
+  "seasonality",
+  "prediction_interval",
+  "mae"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "canteen"
+   }
+  },
+  {
+   "type": "ts_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "model_ar",
+   "fields": {
+    "LAGS": 7,
+    "CAL": "off"
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_forecast"
+  },
+  {
+   "type": "vis_forecast"
+  }
+ ]
+}

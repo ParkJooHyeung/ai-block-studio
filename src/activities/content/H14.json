@@ -1,0 +1,293 @@
+{
+ "id": "H14",
+ "level": "high",
+ "unit": 1,
+ "tier": "advanced",
+ "title": "교차검증과 값 찾기",
+ "minutes": 50,
+ "summary": "KNN의 K를 1부터 15까지 바꿔 가며 5겹 교차검증 정확도를 결과 표에 기록하고 가장 좋은 K를 찾는다. 한 번 나눈 시험 정확도가 나누는 방식에 따라 얼마나 흔들리는지와 비교한다.",
+ "goals": [
+  "k겹 교차검증의 과정을 설명할 수 있다.",
+  "범위 반복으로 하이퍼파라미터를 찾을 수 있다.",
+  "시험 데이터로 값을 고르면 안 되는 이유를 설명할 수 있다."
+ ],
+ "concepts": [
+  "cross_validation",
+  "hyperparameter",
+  "grid_search",
+  "validation_set"
+ ],
+ "dataset": "fruit",
+ "engine": {
+  "type": "cv",
+  "config": {}
+ },
+ "explanation": {
+  "title": "모든 데이터가 한 번씩 시험을 본다",
+  "body": [
+   "5겹 교차검증은 데이터를 5조각으로 나눠, 조각 하나를 시험으로, 나머지 넷을 학습으로 쓰기를 다섯 번 한다. 다섯 정확도의 평균이 교차검증 정확도다. 모든 데이터가 한 번씩 시험에 쓰인다.",
+   "K(이웃 수)처럼 사람이 정하는 값을 하이퍼파라미터라고 한다. K를 1부터 15까지 바꿔 가며 교차검증 정확도를 재고 가장 좋은 K를 고르는 것을 격자 탐색이라고 한다.",
+   "시험 데이터로 K를 고르면 그 시험에 맞춘 셈이라, 새 데이터에서는 그만큼 못 할 수 있다. 값은 교차검증(또는 검증 데이터)으로 고르고, 시험 데이터는 마지막에 한 번만 쓴다.",
+   "결과 표에 K마다 평균과 표준편차를 적으면, 여러 K가 비슷하게 좋다는 것도 보인다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_features",
+  "data_split",
+  "data_normalize",
+  "model_knn",
+  "train_fit",
+  "eval_accuracy",
+  "eval_cv",
+  "flow_range",
+  "exp_record",
+  "vis_results_table"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "무게(g)",
+    "F2": "당도(Brix)"
+   }
+  },
+  {
+   "type": "data_normalize"
+  },
+  {
+   "type": "flow_range",
+   "fields": {
+    "VAR": "K",
+    "FROM": 1,
+    "TO": 15
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "model_knn",
+      "fields": {
+       "K": "{K}"
+      }
+     },
+     {
+      "type": "eval_cv",
+      "fields": {
+       "FOLDS": 5
+      }
+     },
+     {
+      "type": "exp_record",
+      "fields": {
+       "NAME": "K={K}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_results_table"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "시험 문제를 미리 보고 공부 방법을 정하면 그 시험은 잘 보겠지만, 다음 시험도 잘 볼까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 과일(무게·당도) → 80/20 나누기 → 정규화 → KNN K = 5 → 학습 → 정확도를 조립하고, 나누기 시드만 바꿔 5번 실행해 정확도를 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   },
+   "answer": "K = 5에서 시드 0~4의 시험 정확도는 1.0, 0.9, 0.933, 0.9, 0.9처럼 흔들린다(직접 계산)."
+  },
+  {
+   "kind": "task",
+   "text": "나누기·학습·정확도를 지우고 '[5]겹 교차검증'을 넣어 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_cv"
+   },
+   "answer": "K = 5의 5겹 교차검증 정확도는 0.927 ± 0.039이다."
+  },
+  {
+   "kind": "task",
+   "text": "'[K]를 [1]부터 [15]까지 바꾸며 반복' 블록 안에 KNN(K 칸에 변수 K), 교차검증, '결과 표에 [K={K}]로 기록'을 넣고, 뒤에 '결과 표 보기'를 붙여 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_results_table"
+   },
+   "hint": "반복 블록의 변수 이름을 KNN의 K 칸에 넣으면 반복마다 값이 바뀐다."
+  },
+  {
+   "kind": "observe",
+   "text": "가장 좋은 K는 얼마이고, 다른 K와 차이가 큰가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "K = 13이 0.94로 가장 높지만, K = 3·5·7·8·10·11처럼 0.927인 값이 많고 표준편차가 약 0.04라 차이가 크지 않다. K = 1~2는 0.87~0.88로 확실히 낮다(이웃 한두 개는 잡음에 약하다).",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "시험 데이터로 K를 골랐다면 무엇이 문제일까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null,
+   "answer": "30개뿐인 시험 데이터에 운 좋게 잘 맞는 K를 고르게 되어, 그 정확도는 새 데이터에서의 실력보다 부풀려진다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H14-q1",
+   "text": "데이터 150개로 5겹 교차검증을 하면 한 번의 시험 조각은 몇 개인가?",
+   "choices": [
+    "5",
+    "30",
+    "120",
+    "150"
+   ],
+   "answer": 1,
+   "explain": "150 ÷ 5 = 30.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H14-q2",
+   "text": "5겹 정확도가 0.9, 0.93, 0.87, 0.97, 0.93이면 교차검증 정확도는?",
+   "choices": [
+    "0.9",
+    "0.92",
+    "0.93",
+    "0.97"
+   ],
+   "answer": 1,
+   "explain": "4.6 ÷ 5 = 0.92.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H14-q3",
+   "text": "K를 1부터 15까지 5겹 교차검증으로 찾으면 모델을 몇 번 학습하나?",
+   "choices": [
+    "15",
+    "20",
+    "75",
+    "150"
+   ],
+   "answer": 2,
+   "explain": "15 × 5 = 75번.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H14-q4",
+   "text": "AI 대회에서 시험 데이터 점수를 여러 번 확인하며 모델을 고치면 생기는 일은?",
+   "choices": [
+    "공정하다",
+    "시험 데이터에 과적합되어 진짜 실력보다 점수가 높게 나온다",
+    "점수가 내려간다",
+    "아무 일 없다"
+   ],
+   "answer": 1,
+   "explain": "그래서 H22 미니 대회는 숨겨진 평가 세트로 한 번만 채점한다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H14-c1",
+   "title": "가장 좋은 K",
+   "text": "5겹 교차검증 정확도(cvAccuracy) 0.935 이상인 K를 찾아보자.",
+   "goals": [
+    {
+     "metric": "cvAccuracy",
+     "op": ">=",
+     "value": 0.935
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_cv",
+     "flow_range"
+    ]
+   },
+   "basis": "직접 계산(5겹, 섞는 시드 0): K = 13 → 0.94, 나머지 K는 0.927 이하",
+   "hint": "결과 표 전체를 보자."
+  },
+  {
+   "id": "H14-c2",
+   "title": "겹 수 바꾸기",
+   "text": "겹 수를 바꿔 K = 5의 교차검증 정확도와 흔들림을 비교하고, 결과 표에 3겹·5겹·10겹을 모두 기록하자.",
+   "goals": [
+    {
+     "metric": "recordsCount",
+     "op": ">=",
+     "value": 3
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_cv",
+     "exp_record"
+    ]
+   },
+   "basis": "직접 계산 K = 5: 3겹 0.927, 5겹 0.927, 10겹 0.92"
+  }
+ ],
+ "ethics": "AI 모델을 평가할 때 만든 회사가 고른 시험 데이터로만 성능을 발표한다면 어떤 문제가 있을까? 누가 시험을 내야 공정할까?",
+ "showCode": true,
+ "ethicsTeacherNote": "독립 평가, 벤치마크 오염 문제.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H14",
+  "cvAccuracy": 0.94,
+  "note": "fruit 무게·당도, 표준화(각 겹의 훈련 조각 기준), 5겹, 섞는 시드 0. flow_range VAR FROM TO: 안쪽 블록 칸의 '{VAR}'를 값으로 바꿔 반복. recordsCount = 결과 표 행 수"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "교차검증과 나누기 블록을 함께 씀",
+   "message": "교차검증은 스스로 데이터를 나눠요. 80/20 나누기 블록은 빼세요."
+  }
+ ],
+ "glossary": [
+  "cross_validation",
+  "hyperparameter",
+  "grid_search",
+  "validation_set"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

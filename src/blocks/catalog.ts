@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship'], ['화단 식물 (건강·병듦)', 'plants'], ['생활 습관과 모의고사 점수', 'habits']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -869,6 +869,164 @@ export const BLOCKS: BlockSpec[] = [
   {
     type: 'play_human', category: 'vis', message: '나와 한 판 두기', requires: ["trained"],
     help: '결과 칸의 판에서 직접 에이전트와 둬 봐요.',
+  },
+  // ---------- 6·9단원: 시계열, 프로젝트 (H8, H14 포함) ----------
+  {
+    type: 'data_timeseries', category: 'data', message: '시계열 데이터 %1 %2',
+    args: [{"type": "field_dropdown", "name": "NAME", "options": [["매점 하루 판매량 (2년)", "canteen"], ["교실 온도 센서 (시간별)", "sensor"]]}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '시간 순서대로 쌓인 값을 불러와요.',
+  },
+  {
+    type: 'vis_series', category: 'vis', message: '시계열 그래프 보기', requires: ["data"],
+    help: '시간에 따라 값이 어떻게 변하는지 선 그래프로 보여 줘요.',
+  },
+  {
+    type: 'ts_split', category: 'data', message: '앞 %1 % 로 학습, 뒤로 시험 %2',
+    args: [{"type": "field_number", "name": "RATIO", "value": 80, "min": 10, "max": 95, "precision": 1}, PREVIEW()], requires: ["data"], provides: ["split"], preview: 'PREVIEW',
+    help: '시계열은 섞지 않고 시간 순서대로 앞부분으로 배우고 뒷부분으로 시험해요.',
+  },
+  {
+    type: 'ts_window', category: 'data', message: '창 크기 %1 로 자르기 %2',
+    args: [{"type": "field_number", "name": "SIZE", "value": 7, "min": 1, "max": 365, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '지난 몇 칸을 입력으로, 다음 칸을 정답으로 하는 예제로 잘라요.',
+  },
+  {
+    type: 'ts_baseline', category: 'model', message: '기준선 예측 %1 K %2 %3',
+    args: [{"type": "field_dropdown", "name": "KIND", "options": [["전체 평균", "mean"], ["어제 값", "last"], ["최근 K일 평균", "moving"], ["K일 전 같은 날", "seasonal"]]}, {"type": "field_number", "name": "K", "value": 7, "min": 1, "max": 365, "precision": 1}, PREVIEW()], requires: ["data"], provides: ["trained"], preview: 'PREVIEW',
+    help: '학습 없이 정한 규칙으로 예측해요. 모델이 이것보다 나아야 의미가 있어요.',
+  },
+  {
+    type: 'eval_forecast', category: 'eval', message: '예측 오차 재기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '시험 기간의 평균 절대 오차(MAE)를 재요.',
+  },
+  {
+    type: 'vis_forecast', category: 'vis', message: '예측 그래프 보기', requires: ["trained"],
+    help: '실제 값과 예측, 예측 구간 띠를 함께 그려요.',
+  },
+  {
+    type: 'model_ar', category: 'model', message: '자기회귀 모델 지난 %1 일 달력 %2',
+    args: [{"type": "field_number", "name": "LAGS", "value": 14, "min": 1, "max": 90, "precision": 1}, {"type": "field_dropdown", "name": "CAL", "options": [["켬", "on"], ["끔", "off"]]}], requires: ["data"], provides: ["model"],
+    help: '지난 며칠의 값(과 요일·방학)으로 다음 날을 맞히는 직선 모델이에요.',
+  },
+  {
+    type: 'vis_weights', category: 'vis', message: '가중치 보기', requires: ["trained"],
+    help: '모델이 지난 며칠과 달력 정보에 준 무게를 막대로 보여 줘요.',
+  },
+  {
+    type: 'ts_interval', category: 'eval', message: '예측 구간 %1 % %2',
+    args: [{"type": "field_number", "name": "LEVEL", "value": 80, "min": 50, "max": 99, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '훈련 오차로 예측값 위아래에 띠를 그려요. 실제 값이 띠 안에 드는 비율을 재요.',
+  },
+  {
+    type: 'model_forecast_rnn', category: 'model', message: '%1 예측 모델 은닉 %2 창 %3 일 앞 %4 일',
+    args: [{"type": "field_dropdown", "name": "CELL", "options": [["LSTM", "lstm"], ["RNN", "rnn"]]}, {"type": "field_number", "name": "HIDDEN", "value": 16, "min": 1, "max": 256, "precision": 1}, {"type": "field_number", "name": "LAGS", "value": 28, "min": 2, "max": 120, "precision": 1}, {"type": "field_number", "name": "HORIZON", "value": 7, "min": 1, "max": 30, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '지난 창의 값을 순서대로 읽고 앞으로 며칠을 한꺼번에 예측해요.',
+  },
+  {
+    type: 'vis_horizon_error', category: 'vis', message: '며칠 뒤까지 오차 보기', requires: ["trained"],
+    help: '1일 뒤, 2일 뒤 … 예측 거리마다 평균 오차를 막대로 보여 줘요.',
+  },
+  {
+    type: 'anomaly_zscore', category: 'eval', message: 'z-점수로 이상 찾기 창 %1 기준 %2 비교 %3 %4',
+    args: [{"type": "field_number", "name": "WINDOW", "value": 72, "min": 2, "max": 1000, "precision": 1}, {"type": "field_number", "name": "TH", "value": 3, "min": 0.5, "max": 10}, {"type": "field_dropdown", "name": "MODE", "options": [["같은 시각끼리", "sameHour"], ["바로 앞 창", "window"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '평소에서 얼마나 벗어났는지(표준편차 몇 배인지)로 이상한 점을 골라요.',
+  },
+  {
+    type: 'anomaly_autoencoder', category: 'eval', message: '오토인코더로 이상 찾기 창 %1 상위 %2 % %3',
+    args: [{"type": "field_number", "name": "WINDOW", "value": 24, "min": 2, "max": 200, "precision": 1}, {"type": "field_number", "name": "TOP", "value": 2, "min": 0.1, "max": 50}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '평소 모양을 압축했다 되살리게 배우고, 잘 되살리지 못하는 구간을 이상으로 봐요.',
+  },
+  {
+    type: 'eval_anomaly', category: 'eval', message: '이상 찾기 채점 %1',
+    args: [PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '찾은 이상과 정답 이상을 비교해 정밀도·재현율을 재요.',
+  },
+  {
+    type: 'vis_anomaly', category: 'vis', message: '이상한 점 표시 보기', requires: ["data"],
+    help: '그래프 위에 찾은 이상(빨강)과 놓친 이상(빈 원)을 표시해요.',
+  },
+  {
+    type: 'plan_problem', category: 'flow', message: '문제 %1 쓰는 사람 %2 기준 %3 목표 %4',
+    args: [{"type": "field_input", "name": "PROBLEM", "text": "풀고 싶은 문제"}, {"type": "field_input", "name": "USER", "text": "누가 쓰나요"}, {"type": "field_dropdown", "name": "METRIC", "options": [["재현율", "recall"], ["정밀도", "precision"], ["F1", "f1"], ["정확도", "accuracy"], ["평균 절대 오차", "mae"]]}, {"type": "field_number", "name": "TARGET", "value": 0.7, "min": 0, "max": 1000}],
+    help: '만들기 전에 문제, 쓰는 사람, 무엇으로 평가할지와 목표를 적어요. 보고서 첫 장에 들어가요.',
+  },
+  {
+    type: 'model_dummy', category: 'model', message: '늘 %1 로 답하는 모델',
+    args: [{"type": "field_input", "name": "CLASS", "text": "mean"}], requires: ["data"], provides: ["model"],
+    help: '입력을 보지 않고 늘 같은 답을 내요(평균, 또는 한 클래스). 진짜 모델이 넘어야 할 바닥이에요.',
+  },
+  {
+    type: 'eval_metrics', category: 'eval', message: '정밀도·재현율·F1 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '양성 클래스 기준으로 정밀도, 재현율, F1을 재요.',
+  },
+  {
+    type: 'data_weight', category: 'data', message: '%1 예를 %2 배로 늘리기 %3',
+    args: [{"type": "field_input", "name": "CLASS", "text": "병듦"}, {"type": "field_number", "name": "TIMES", "value": 3, "min": 1, "max": 20, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '훈련 데이터에서 그 클래스 예를 여러 번 복사해 모델이 더 신경 쓰게 해요.',
+  },
+  {
+    type: 'eval_cv', category: 'eval', message: '%1 겹 교차검증 %2',
+    args: [{"type": "field_number", "name": "FOLDS", "value": 5, "min": 2, "max": 20, "precision": 1}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '데이터를 k조각으로 나눠 한 조각씩 돌아가며 시험해 평균과 흔들림을 재요.',
+  },
+  {
+    type: 'flow_seeds', category: 'flow', message: '섞는 순서 %1 가지로 반복',
+    args: [{"type": "field_number", "name": "N", "value": 3, "min": 1, "max": 20, "precision": 1}],
+    message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
+    help: '안쪽 블록을 섞는 시드만 바꿔 여러 번 해요. 결과가 우연인지 확인해요.',
+  },
+  {
+    type: 'exp_record', category: 'eval', message: '결과 표에 %1 로 적기 %2',
+    args: [{"type": "field_input", "name": "NAME", "text": "실험 1"}, PREVIEW()], preview: 'PREVIEW',
+    help: '바로 앞 교차검증 결과를 결과 표에 한 줄로 적어요. 같은 이름은 평균을 내요.',
+  },
+  {
+    type: 'vis_results_table', category: 'vis', message: '결과 표 보기',
+    help: '적어 둔 실험 결과를 평균이 높은 순서로 보여 줘요.',
+  },
+  {
+    type: 'eval_regression', category: 'eval', message: '회귀 오차 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '평균 절대 오차(MAE)와 RMSE를 재요.',
+  },
+  {
+    type: 'export_report', category: 'eval', message: '보고서 내보내기 %1',
+    args: [{"type": "field_dropdown", "name": "FORMAT", "options": [["HTML", "html"], ["PDF", "pdf"]]}],
+    help: '문제 정의, 결과 표, 평가, 안내 문구를 묶어 보고서 파일로 내보내요.',
+  },
+  {
+    type: 'demo_mode', category: 'vis', message: '데모 화면 열기', requires: ["trained"],
+    help: '작업대를 숨기고 입력 칸과 예측만 보이는 발표용 화면을 열어요.',
+  },
+  {
+    type: 'demo_note', category: 'vis', message: '데모 안내 문구 %1',
+    args: [{"type": "field_input", "name": "TEXT", "text": "이 모델은 이런 경우에 틀릴 수 있어요."}],
+    help: '데모 화면 아래에 쓰는 사람에게 알릴 주의 문구를 적어요.',
+  },
+  {
+    type: 'view_code', category: 'vis', message: '텍스트 코드 보기',
+    help: '블록 흐름을 파이썬과 비슷한 코드로 보여 줘요.',
+  },
+  {
+    type: 'data_draw', category: 'data', message: '그림판에 그리기', provides: ["data"],
+    help: '28×28 그림판에 직접 그린 그림을 데이터로 써요.',
+  },
+  {
+    type: 'filter_edit', category: 'model', message: '필터 %1 %2 %3 / %4 %5 %6 / %7 %8 %9',
+    args: [{"type": "field_number", "name": "W1", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W2", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W3", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W4", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W5", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W6", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W7", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W8", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W9", "value": 0, "min": -5, "max": 5}], requires: ["data"],
+    help: '3×3 필터 숫자를 직접 정해요. 왼쪽 위부터 줄 순서예요.',
+  },
+  {
+    type: 'vis_filter_result', category: 'vis', message: '필터 결과 보기', requires: ["data"],
+    help: '필터를 그림 위로 밀며 곱해 더한 결과를 음수 파랑, 양수 빨강으로 보여 줘요.',
+  },
+  {
+    type: 'flow_range', category: 'flow', message: '%1 를 %2 부터 %3 까지 바꾸며 반복',
+    args: [{"type": "field_input", "name": "VAR", "text": "K"}, {"type": "field_number", "name": "FROM", "value": 1, "min": -1000, "max": 1000}, {"type": "field_number", "name": "TO", "value": 15, "min": -1000, "max": 1000}],
+    message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
+    help: '안쪽 블록에서 이름이 같은 칸(예: K)을 하나씩 바꿔 가며 되풀이해요.',
   },
   // ---------- v0.7 현대 트랙 묶음 C ----------
   {

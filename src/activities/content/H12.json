@@ -1,0 +1,306 @@
+{
+ "id": "H12",
+ "level": "high",
+ "unit": 9,
+ "tier": "challenge",
+ "title": "데이터 과학 프로젝트",
+ "minutes": 150,
+ "summary": "세 차시 동안 데이터 하나를 골라 질문을 세우고, 탐색 → 모델 → 평가 → 결론까지 혼자 설계한다. 생활 습관 설문, 매점 판매, 화단 식물 중 하나를 쓰거나 직접 만든 CSV를 올린다. 결과는 보고서로 내보낸다.",
+ "goals": [
+  "데이터로 답할 수 있는 질문을 세울 수 있다.",
+  "앞 단원의 블록을 골라 분석 흐름을 스스로 설계할 수 있다.",
+  "결과의 한계(상관과 인과, 데이터 크기, 편향)를 보고서에 쓸 수 있다."
+ ],
+ "concepts": [
+  "data_science_workflow",
+  "correlation_causation",
+  "problem_definition",
+  "experiment_design"
+ ],
+ "dataset": "habits",
+ "engine": {
+  "type": "any",
+  "config": {}
+ },
+ "explanation": {
+  "title": "질문 → 데이터 → 모델 → 결론",
+  "body": [
+   "1차시: 데이터를 고르고 표·산점도·특징 범위로 살펴본 뒤, 데이터로 답할 수 있는 질문을 문제 정의 카드에 쓴다. 예: '수면 시간과 자습 시간 중 어느 쪽이 모의고사 점수와 더 관련이 있을까?'",
+   "2차시: 기준선(평균만으로 예측)을 먼저 재고, 모델을 두 가지 이상 비교한다(H43처럼 교차검증과 결과 표). 특징 중요도(H20)로 무엇이 예측에 쓰였는지 본다.",
+   "3차시: 결론과 한계를 쓰고 보고서를 내보낸다. 생활 습관 설문은 가상 데이터이고, 관련이 있다는 것이 원인이라는 뜻은 아니다(상관과 인과). 240명으로 모든 학생을 말할 수 없다.",
+   "채점: 도전 카드는 숫자 목표(기준선보다 나은 모델)만 자동으로 본다. 질문의 좋음과 해석은 선생님과 친구들이 보고서로 평가한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "plan_problem",
+  "data_sample",
+  "data_csv",
+  "data_features",
+  "data_split",
+  "data_normalize",
+  "vis_table",
+  "vis_scatter",
+  "vis_stats",
+  "model_linear",
+  "model_dummy",
+  "model_tree",
+  "model_knn",
+  "model_nn",
+  "model_layer",
+  "train_fit",
+  "train_epochs",
+  "eval_accuracy",
+  "eval_metrics",
+  "eval_regression",
+  "eval_cv",
+  "flow_seeds",
+  "exp_record",
+  "vis_results_table",
+  "eval_importance",
+  "export_report"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "plan_problem",
+   "fields": {
+    "PROBLEM": "생활 습관으로 모의고사 점수를 얼마나 예측할 수 있을까",
+    "USER": "우리 반 친구들",
+    "METRIC": "mae",
+    "TARGET": 7
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "habits"
+   }
+  },
+  {
+   "type": "vis_stats"
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_dummy",
+   "fields": {
+    "CLASS": "mean"
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_regression"
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_regression"
+  },
+  {
+   "type": "eval_importance"
+  },
+  {
+   "type": "export_report",
+   "fields": {
+    "FORMAT": "html"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "궁금했던 것 하나를 떠올려 보자. '잠을 많이 자면 성적이 오를까?', '금요일에 매점이 왜 붐빌까?' 데이터로 답할 수 있는 질문과 없는 질문은 어떻게 다를까?",
+   "minutes": 5,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "1차시: 데이터를 고르고(예제 또는 CSV), 데이터 표·특징 범위·산점도로 살펴본다. 문제 정의 카드에 질문, 사용자, 지표, 목표를 쓴다.",
+   "minutes": 15,
+   "widget": "data",
+   "check": {
+    "type": "hasBlock",
+    "block": "plan_problem"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "데이터에서 발견한 것 세 가지와, 데이터로는 답할 수 없는 것 하나를 적는다.",
+   "minutes": 10,
+   "widget": null,
+   "check": null,
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "2차시: 기준선(평균만 또는 다수 클래스만)을 먼저 잰다. 모델을 두 가지 이상 골라 교차검증과 결과 표로 비교한다.",
+   "minutes": 25,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_results_table"
+   },
+   "hint": "생활 습관 설문이면: 평균만 MAE 8.59, 자습 시간만 선형 7.49, 네 특징 선형 6.18(직접 계산)."
+  },
+  {
+   "kind": "task",
+   "text": "가장 좋은 모델로 특징 중요도를 보고, 결과를 해석한다.",
+   "minutes": 15,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_importance"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "3차시: 결론, 한계(상관과 인과, 데이터 크기, 편향), 다음에 해 볼 것을 쓰고 '보고서 내보내기'로 저장한다.",
+   "minutes": 25,
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "export_report"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "친구 두 명의 보고서를 읽고, 질문·근거·한계에 대해 한 줄씩 의견을 남긴다.",
+   "minutes": 20,
+   "widget": null,
+   "check": null,
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H12-q1",
+   "text": "'아침을 먹는 학생의 점수가 평균 3점 높다'는 결과로 말할 수 있는 것은?",
+   "choices": [
+    "아침을 먹으면 점수가 오른다",
+    "아침 식사와 점수가 함께 나타나는 경향이 있다. 원인은 다른 것(생활 리듬 등)일 수 있다",
+    "아침은 상관없다",
+    "모든 학생이 3점 오른다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H12-q2",
+   "text": "기준선을 먼저 재는 이유는?",
+   "choices": [
+    "보고서를 길게",
+    "모델이 아무것도 안 하는 것보다 얼마나 나은지 알기 위해",
+    "시간을 채우려고",
+    "필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H12-q3",
+   "text": "설문 데이터 240명으로 낸 결론의 한계는?",
+   "choices": [
+    "없다",
+    "응답자가 전체 학생을 대표하지 못할 수 있고, 스스로 적은 값이라 부정확할 수 있다",
+    "숫자가 너무 크다",
+    "모델이 작다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H12-c1",
+   "title": "기준선 넘기",
+   "text": "생활 습관 설문으로 모의고사 점수를 예측해 시험 MAE 7 이하를 만들어 보자(평균만 예측하면 약 8.6).",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 7
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_regression"
+    ]
+   },
+   "basis": "직접 계산(시드 20개 평균): 평균만 8.59, 자습만 7.49, 네 특징 선형 회귀 6.18",
+   "hint": "특징을 모두 써 보자."
+  },
+  {
+   "id": "H12-c2",
+   "title": "보고서 완성",
+   "text": "문제 정의 카드, 기준선, 모델 비교 표, 특징 중요도, 보고서 내보내기를 모두 넣자.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": ">=",
+     "value": 8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "plan_problem",
+     "vis_results_table",
+     "eval_importance",
+     "export_report"
+    ]
+   },
+   "basis": "블록 구성만 채점"
+  }
+ ],
+ "ethics": "친구들의 실제 설문으로 프로젝트를 한다면 어떤 정보를 묻지 말아야 할까? 결과를 발표할 때 누가 드러나지 않게 하려면?",
+ "showCode": true,
+ "ethicsTeacherNote": "학생 설문 시 동의, 익명화, 소집단 결과 공개의 위험(반에 한 명뿐인 경우).",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H12",
+  "mae": 6.18,
+  "note": "habits 240명 회귀. eval_regression = MAE(mae), RMSE. model_dummy CLASS=mean이면 훈련 평균으로 예측(회귀), 클래스 이름이면 그 클래스로(분류). export_report FORMAT=html/pdf"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "기준선 없이 모델만",
+   "message": "평균만 예측하는 기준선을 먼저 재야 모델이 얼마나 나은지 말할 수 있어요."
+  }
+ ],
+ "glossary": [
+  "data_science_workflow",
+  "correlation_causation",
+  "problem_definition",
+  "experiment_design"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

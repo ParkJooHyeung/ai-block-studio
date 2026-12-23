@@ -1,0 +1,310 @@
+{
+ "id": "H43",
+ "level": "high",
+ "unit": 9,
+ "tier": "advanced",
+ "title": "모델 비교 실험 설계",
+ "minutes": 50,
+ "summary": "두 모델 중 어느 것이 더 좋은지 공정하게 비교하는 실험을 설계한다. 한 번 나눠 본 정확도는 운에 따라 흔들리므로, k겹 교차검증과 섞는 시드 여러 개로 평균과 표준편차를 내고 결과 표에 기록한다.",
+ "goals": [
+  "한 번의 시험 결과가 흔들리는 이유를 설명할 수 있다.",
+  "교차검증과 반복 실험으로 평균과 표준편차를 낼 수 있다.",
+  "두 모델의 차이가 의미 있는지 표준편차와 함께 판단할 수 있다."
+ ],
+ "concepts": [
+  "experiment_design",
+  "cross_validation",
+  "standard_deviation",
+  "fair_comparison"
+ ],
+ "dataset": "fruit",
+ "engine": {
+  "type": "cv",
+  "config": {}
+ },
+ "explanation": {
+  "title": "운을 평균 내기",
+  "body": [
+   "같은 모델도 데이터를 어떻게 나누느냐에 따라 시험 정확도가 몇 %p씩 달라진다. 시험 데이터가 30개면 한 개만 더 맞혀도 3.3%p가 오른다.",
+   "k겹 교차검증은 데이터를 k등분해, 한 조각씩 돌아가며 시험으로 쓰고 나머지로 학습한다. k번의 정확도 평균이 한 번 나눈 것보다 믿을 만하다(H14).",
+   "섞는 순서(시드)도 바꿔 여러 번 반복하면 더 믿을 만하다. 평균과 함께 표준편차(흔들림의 크기)를 적는다.",
+   "공정한 비교의 원칙: 같은 데이터, 같은 나눔, 같은 반복 횟수. 두 모델의 평균 차이가 표준편차보다 훨씬 작으면 '차이가 있다'고 말하기 어렵다."
+  ],
+  "formula": "\\bar a=\\frac{1}{n}\\sum a_i,\\quad s=\\sqrt{\\frac{1}{n}\\sum (a_i-\\bar a)^2}"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_features",
+  "data_split",
+  "data_normalize",
+  "model_knn",
+  "model_tree",
+  "train_fit",
+  "eval_accuracy",
+  "eval_cv",
+  "flow_seeds",
+  "exp_record",
+  "vis_results_table"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "무게(g)",
+    "F2": "당도(Brix)"
+   }
+  },
+  {
+   "type": "flow_seeds",
+   "fields": {
+    "N": 3
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "data_normalize"
+     },
+     {
+      "type": "model_knn",
+      "fields": {
+       "K": 5
+      }
+     },
+     {
+      "type": "eval_cv",
+      "fields": {
+       "FOLDS": 5
+      }
+     },
+     {
+      "type": "exp_record",
+      "fields": {
+       "NAME": "KNN 5"
+      }
+     },
+     {
+      "type": "model_tree",
+      "fields": {
+       "DEPTH": 3
+      }
+     },
+     {
+      "type": "eval_cv",
+      "fields": {
+       "FOLDS": 5
+      }
+     },
+     {
+      "type": "exp_record",
+      "fields": {
+       "NAME": "트리 3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_results_table"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "동전을 10번 던져 앞면이 7번 나왔다. 이 동전은 앞면이 잘 나오는 동전일까? 몇 번 더 던져 봐야 할까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 과일(무게·당도) → 80/20 나누기 → 정규화 → KNN K = 5 → 학습 → 정확도를 조립하고, 나누기 블록의 시드를 바꿔 가며 5번 실행해 정확도를 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "다섯 번의 정확도는 얼마나 달랐나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "시험이 30개뿐이라 90%~100%처럼 몇 %p씩 흔들린다(H14의 홀드아웃 기준값 참고). 한 번 결과로 모델을 고르면 운에 좌우된다."
+  },
+  {
+   "kind": "task",
+   "text": "나누기·학습·정확도 대신 '[5]겹 교차검증'을 쓰고, '시드 [3]개로 반복' 블록 안에 넣는다. '결과 표에 [KNN 5]로 기록'을 붙이고, 같은 반복 안에 결정트리 깊이 3도 넣어 '[트리 3]'으로 기록한다. '결과 표 보기'로 끝낸다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_results_table"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "결과 표의 평균과 표준편차를 보고, 두 모델 중 어느 쪽이 낫다고 말할 수 있나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "KNN K=5(표준화) 0.922 ± 0.038, 트리 깊이 3 0.909 ± 0.045(직접 계산, 15번). 차이 0.013가 표준편차(약 0.04)보다 작아 '확실히 낫다'고 하기 어렵다. 반면 정규화 없는 KNN(0.807)이나 깊이 1 트리(0.618)와의 차이는 분명하다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "실험 하나를 직접 설계해 보자: 비교할 두 설정(예: K = 5와 15, 정규화 유무)을 정하고, 같은 반복 안에서 기록한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 7
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "H43-q1",
+   "text": "정확도 0.90, 0.95, 0.85의 평균과 표준편차(모집단)는?",
+   "choices": [
+    "0.9, 약 0.041",
+    "0.9, 0.05",
+    "0.95, 0.1",
+    "0.9, 0"
+   ],
+   "answer": 0,
+   "explain": "평균 0.9. 편차 0, 0.05, −0.05 → √((0 + 0.0025 + 0.0025) ÷ 3) ≈ 0.041.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H43-q2",
+   "text": "모델 A 0.92 ± 0.04, 모델 B 0.91 ± 0.04이면?",
+   "choices": [
+    "A가 확실히 낫다",
+    "차이가 흔들림보다 작아 같은 수준으로 보는 것이 안전하다",
+    "B가 낫다",
+    "실험이 틀렸다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H43-q3",
+   "text": "공정한 비교가 아닌 것은?",
+   "choices": [
+    "같은 데이터 나눔 사용",
+    "A는 시드 10번 중 가장 좋은 값, B는 한 번 값으로 비교",
+    "같은 반복 횟수",
+    "같은 지표"
+   ],
+   "answer": 1,
+   "explain": "좋은 결과만 골라 보고하면 비교가 왜곡된다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H43-q4",
+   "text": "AI 논문이나 광고에서 '최고 성능'을 볼 때 확인할 것은?",
+   "choices": [
+    "모델 이름",
+    "몇 번 반복했는지, 표준편차, 같은 조건에서 비교했는지",
+    "그래프 색",
+    "회사 크기"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H43-c1",
+   "title": "믿을 만한 1등",
+   "text": "교차검증 평균 정확도(cvAccuracy) 0.92 이상인 설정을 찾아 결과 표에 기록하자.",
+   "goals": [
+    {
+     "metric": "cvAccuracy",
+     "op": ">=",
+     "value": 0.92
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_cv",
+     "exp_record"
+    ]
+   },
+   "basis": "직접 계산(5겹 × 시드 3): KNN K=5 표준화 0.922, K=15 0.927, 트리 3 0.909",
+   "hint": "정규화와 K"
+  },
+  {
+   "id": "H43-c2",
+   "title": "흔들림 줄이기",
+   "text": "교차검증 표준편차(cvStd) 0.04 이하이면서 평균 0.9 이상인 설정을 찾아보자.",
+   "goals": [
+    {
+     "metric": "cvStd",
+     "op": "<=",
+     "value": 0.04
+    },
+    {
+     "metric": "cvAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_cv",
+     "flow_seeds"
+    ]
+   },
+   "basis": "직접 계산: KNN K=5 표준화 ± 0.038, K=15 ± 0.037, 트리 3 ± 0.045"
+  }
+ ],
+ "ethics": "실험을 여러 번 해서 가장 좋게 나온 결과만 발표하는 것은 거짓말일까? 과학에서 왜 문제가 될까?",
+ "showCode": true,
+ "ethicsTeacherNote": "결과 골라 보고하기(cherry-picking), p-해킹, 재현성 위기.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H43",
+  "note": "eval_cv FOLDS: 데이터를 섞어 k등분, 앞 블록의 전처리·모델로 k번 학습·시험. flow_seeds N: 안쪽을 섞는 시드 0~N−1로 반복. exp_record NAME: 마지막 eval_cv 결과를 결과 표에 행으로 추가(같은 이름은 합쳐 평균·표준편차). cvAccuracy·cvStd = 결과 표의 가장 높은 평균 행 기준"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "모델마다 다른 데이터 나눔",
+   "message": "두 모델을 같은 반복 블록 안에 넣어야 같은 나눔으로 비교돼요."
+  }
+ ],
+ "glossary": [
+  "experiment_design",
+  "cross_validation",
+  "standard_deviation",
+  "fair_comparison"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

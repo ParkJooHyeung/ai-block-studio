@@ -1,0 +1,392 @@
+{
+ "id": "H42",
+ "level": "high",
+ "unit": 9,
+ "tier": "basic",
+ "title": "문제와 평가 기준 정하기",
+ "minutes": 55,
+ "summary": "학교 화단의 병든 식물(약 9%)을 찾는 AI를 기획한다. 누구를 위한 문제인지, 무엇을 성공으로 볼지 문제 정의 카드에 쓰고, '항상 건강'만 말하는 모델이 정확도 90%를 받는 함정을 정밀도·재현율·F1로 확인한다.",
+ "goals": [
+  "AI 프로젝트의 문제, 사용자, 성공 기준을 글로 정의할 수 있다.",
+  "불균형 데이터에서 정확도가 속이는 이유를 설명할 수 있다.",
+  "목적에 맞는 평가 지표를 고르고 근거를 댈 수 있다."
+ ],
+ "concepts": [
+  "problem_definition",
+  "class_imbalance",
+  "precision_recall",
+  "f1_score",
+  "baseline"
+ ],
+ "dataset": "plants",
+ "engine": {
+  "type": "tree",
+  "config": {}
+ },
+ "explanation": {
+  "title": "무엇을 잘해야 '잘한' 것인가",
+  "body": [
+   "AI 프로젝트는 모델보다 문제에서 시작한다. 누가 쓰는가(화단 담당 선생님), 무엇을 결정하는가(어느 식물을 살펴볼지), 틀리면 무슨 일이 생기는가(병을 놓치면 옆 식물로 번짐, 잘못 찍으면 헛걸음)를 먼저 적는다.",
+   "병든 식물이 9%쯤뿐이면, '항상 건강'이라고만 해도 정확도가 90%를 넘는다. 이 모델은 병든 식물을 하나도 찾지 못한다.",
+   "재현율은 실제 병든 식물 중 찾아낸 비율, 정밀도는 병들었다고 찍은 것 중 진짜 병든 비율이다. F1은 둘의 조화 평균으로, 한쪽이 0이면 0이 된다.",
+   "성공 기준은 숫자로 정한다. 예: '재현율 0.8 이상, 정밀도 0.6 이상'. 기준선(항상 건강)도 함께 적어 두면 모델이 정말 도움이 되는지 알 수 있다."
+  ],
+  "formula": "F_1=\\frac{2PR}{P+R}"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "plan_problem",
+  "model_dummy",
+  "model_tree",
+  "train_fit",
+  "eval_accuracy",
+  "eval_metrics",
+  "eval_confusion",
+  "data_weight",
+  "vis_group_counts"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "plan_problem",
+   "fields": {
+    "PROBLEM": "",
+    "USER": "",
+    "METRIC": "recall",
+    "TARGET": 0.8
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "plants"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_dummy",
+   "fields": {
+    "CLASS": "건강"
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_metrics"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "plan_problem",
+   "fields": {
+    "PROBLEM": "병든 식물을 일찍 찾아 옆으로 번지지 않게 한다",
+    "USER": "화단 담당 선생님",
+    "METRIC": "recall",
+    "TARGET": 0.7
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "plants"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_metrics"
+  },
+  {
+   "type": "eval_confusion"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "'정확도 90%인 식물 병 진단 AI'를 만들었다는 친구가 있다. 이 AI를 믿고 화단 관리를 맡겨도 될까? 무엇을 더 물어봐야 할까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: 'plan_problem' → '예제 데이터 불러오기 [plants]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → 'model_dummy' → '학습하기' → '정확도 보기' → 'eval_metrics'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_metrics"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "'문제 정의 카드'의 칸을 채운다: 무엇을 해결하나, 누가 쓰나, 어떤 지표로, 목표는 얼마인가. 아직 지표는 정확도·정밀도·재현율·F1 중 아무거나 골라 둔다.",
+   "minutes": 6,
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "plan_problem"
+   },
+   "hint": "예: 문제 '병든 식물을 일찍 찾기', 사용자 '화단 담당 선생님'."
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. '[건강]만 말하는 모델'의 정확도와 '평가 지표 모두 보기'의 값을 적는다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "정확도 90%(시드 20개 평균)인데 재현율·정밀도·F1은 모두 0이다. 병든 식물을 하나도 찾지 못한다."
+  },
+  {
+   "kind": "task",
+   "text": "모델을 결정트리 깊이 3으로 바꾸고 혼동행렬을 붙여 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "model_tree"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "트리의 정확도는 항상-건강 모델보다 얼마나 높은가? 재현율과 정밀도는?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "정확도는 90% → 96%로 몇 %p만 오르지만, 재현율은 0 → 0.73, 정밀도는 0.91가 된다. 정확도만 보면 차이가 작아 보이지만 쓸모는 완전히 다르다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'[병듦] 데이터를 [5]배로 무겁게'를 나누기 뒤에 넣어 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "data_weight"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "가중을 주면 재현율과 정밀도는 어떻게 바뀌었나? 내 문제 정의에는 어느 쪽이 맞을까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "재현율은 0.73 → 0.76로 조금 오르고 정밀도는 0.91 → 0.75로 내린다(시드 20개 평균). 병을 놓치는 것이 더 위험하면 재현율을, 헛걸음이 비싸면 정밀도를 우선한다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "문제 정의 카드의 지표와 목표를 실험 결과에 맞게 고치고, 그 이유를 '근거' 칸에 한 문장으로 쓴다.",
+   "minutes": 5,
+   "widget": null,
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "H42-q1",
+   "text": "병든 식물 10포기 중 7포기를 찾았고, 병들었다고 찍은 것이 14포기였다. 재현율과 정밀도는?",
+   "choices": [
+    "재현율 0.7, 정밀도 0.5",
+    "재현율 0.5, 정밀도 0.7",
+    "둘 다 0.7",
+    "둘 다 0.5"
+   ],
+   "answer": 0,
+   "explain": "재현율 7 ÷ 10, 정밀도 7 ÷ 14.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H42-q2",
+   "text": "정밀도 0.5, 재현율 0.5이면 F1은?",
+   "choices": [
+    "0.25",
+    "0.5",
+    "1",
+    "0"
+   ],
+   "answer": 1,
+   "explain": "2 × 0.5 × 0.5 ÷ (0.5 + 0.5) = 0.5.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H42-q3",
+   "text": "1,000명 중 10명만 병이 있는 검사에서 '모두 음성'이라 하면 정확도는?",
+   "choices": [
+    "1%",
+    "10%",
+    "99%",
+    "90%"
+   ],
+   "answer": 2,
+   "explain": "990 ÷ 1,000 = 99%.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H42-q4",
+   "text": "AI 프로젝트에서 '누가 쓰는가'를 먼저 정해야 하는 이유는?",
+   "choices": [
+    "보고서 양식이라서",
+    "사용자에 따라 틀렸을 때의 비용과 필요한 설명, 화면이 달라지기 때문",
+    "모델 크기 때문",
+    "필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H42-c1",
+   "title": "놓치지 않는 진단",
+   "text": "재현율 0.75 이상, 정밀도 0.6 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.75
+    },
+    {
+     "metric": "precision",
+     "op": ">=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_metrics"
+    ]
+   },
+   "basis": "직접 계산(시드 20개 평균): 트리 깊이 3 0.727/0.905, 5배 가중 0.759/0.751. 한 번 실행은 시험의 병든 식물이 약 9포기라 크게 흔들림",
+   "hint": "가중과 트리 깊이"
+  },
+  {
+   "id": "H42-c2",
+   "title": "균형 잡힌 F1",
+   "text": "F1 0.75 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "f1",
+     "op": ">=",
+     "value": 0.75
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_metrics"
+    ]
+   },
+   "basis": "직접 계산: 트리 깊이 3 F1 0.802"
+  }
+ ],
+ "ethics": "병원 진단 AI의 성능을 '정확도 99%'로만 광고한다면 어떤 문제가 있을까? 어떤 숫자를 함께 공개해야 할까?",
+ "showCode": false,
+ "ethicsTeacherNote": "의료 AI 성능 보고 지침(민감도·특이도), 기저율 무시 오류.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H42",
+  "recall": 0.727,
+  "precision": 0.905,
+  "f1": 0.802,
+  "note": "plants 500포기(병듦 9.4%). 양성 = 병듦. data_weight = 훈련 데이터에서 CLASS 행을 TIMES배 복사. plan_problem은 채점하지 않고 보고서(H44)에 들어감"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "정확도만 보고 판단",
+   "message": "병든 식물이 적으면 정확도는 늘 높아요. 재현율과 정밀도를 함께 봐요."
+  }
+ ],
+ "glossary": [
+  "problem_definition",
+  "class_imbalance",
+  "precision_recall",
+  "f1_score",
+  "baseline"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "plan_problem",
+   "fields": {
+    "PROBLEM": "",
+    "USER": "",
+    "METRIC": "recall",
+    "TARGET": 0.8
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "plants"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_dummy",
+   "fields": {
+    "CLASS": "건강"
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_metrics"
+  }
+ ]
+}

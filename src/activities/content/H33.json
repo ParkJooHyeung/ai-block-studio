@@ -1,0 +1,297 @@
+{
+ "id": "H33",
+ "level": "high",
+ "unit": 6,
+ "tier": "advanced",
+ "title": "이상한 날 찾기",
+ "minutes": 50,
+ "summary": "과학실 온도 센서 30일 기록에서 갑자기 튄 값, 더운 구간, 멈춘 센서를 찾는다. 지난 값과 비교하는 z-점수, 어제 같은 시각과 비교하는 방법, 정상 패턴을 배운 오토인코더의 재구성 오차를 정밀도·재현율로 비교한다.",
+ "goals": [
+  "z-점수로 이상치를 찾는 방법을 계산할 수 있다.",
+  "주기가 있는 데이터에서 비교 기준을 고르는 이유를 설명할 수 있다.",
+  "재구성 오차로 이상을 찾는 원리를 설명할 수 있다.",
+  "기준값에 따른 정밀도와 재현율의 맞바꿈을 설명할 수 있다."
+ ],
+ "concepts": [
+  "anomaly_detection",
+  "z_score",
+  "reconstruction_error",
+  "autoencoder",
+  "precision_recall"
+ ],
+ "dataset": "sensor",
+ "engine": {
+  "type": "timeseries",
+  "config": {
+   "anomaly": true
+  }
+ },
+ "explanation": {
+  "title": "평소와 얼마나 다른가",
+  "body": [
+   "z-점수는 지금 값이 평소 평균에서 표준편차 몇 개만큼 떨어졌는지다. |z|가 3보다 크면 아주 드문 값이다. '평소'를 지난 몇 시간으로 정할지가 중요하다.",
+   "온도는 낮에 오르고 밤에 내린다. 지난 24시간 전체와 비교하면 하루 변화 때문에 표준편차가 커져서 웬만한 튄 값은 숨어 버린다. 어제·그제 같은 시각과 비교하면 하루 변화가 빠져 이상이 잘 드러난다.",
+   "오토인코더(T16)는 정상 24시간 모양을 작게 줄였다가 되살리도록 배운다. 이상한 구간은 처음 보는 모양이라 잘 되살리지 못하고 재구성 오차가 커진다. 센서가 같은 값에 멈춘 구간처럼 값 하나하나는 정상인 이상도 찾을 수 있다.",
+   "기준을 낮추면 더 많이 찾지만(재현율↑) 정상도 이상으로 잘못 찍는다(정밀도↓). 경보를 놓쳤을 때와 잘못 울렸을 때의 비용을 따져 기준을 정한다."
+  ],
+  "formula": "z_t=\\frac{x_t-\\mu}{\\sigma}"
+ },
+ "toolbox": [
+  "data_timeseries",
+  "vis_series",
+  "anomaly_zscore",
+  "anomaly_autoencoder",
+  "train_epochs",
+  "eval_anomaly",
+  "vis_anomaly"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "sensor"
+   }
+  },
+  {
+   "type": "vis_series"
+  },
+  {
+   "type": "anomaly_zscore",
+   "fields": {
+    "WINDOW": 72,
+    "TH": 3,
+    "MODE": "sameHour"
+   }
+  },
+  {
+   "type": "eval_anomaly"
+  },
+  {
+   "type": "vis_anomaly"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "과학실 냉장고 온도가 이상하면 알림이 와야 한다. 그런데 알림이 하루에 열 번씩 잘못 울리면 사람들은 어떻게 할까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 센서 데이터 → 시계열 그리기 → 'z-점수 이상 찾기 창 [24] 기준 [2] 비교 [지난 창]' → 이상 채점 → 이상 표시 그래프를 조립해 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "anomaly_zscore"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "정밀도와 재현율은? 어떤 이상을 찾고 어떤 것을 놓쳤나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "정밀도 1.00, 재현율 0.36이다(직접 계산). 찍은 10개는 모두 튄 값이지만, 더운 구간과 멈춘 센서는 하나도 못 찾았다. 하루 변화 때문에 표준편차가 커서 기준 2도 높은 셈이다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "창을 6으로 바꾸고 기준을 3으로 해 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "창을 짧게 하면?",
+   "minutes": 3,
+   "widget": "chart",
+   "check": null,
+   "answer": "정밀도 0.12, 재현율 0.32로, 아침·저녁 온도가 빠르게 바뀌는 시간마다 잘못 찍는다(찍은 수 73)."
+  },
+  {
+   "kind": "task",
+   "text": "비교를 '[어제 같은 시각]'으로, 창 72, 기준 3으로 바꿔 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "결과가 어떻게 바뀌었나? 왜일까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "정밀도 0.91, 재현율 0.71로 크게 좋아진다. 같은 시각끼리 비교하면 하루 변화가 빠져 작은 이상도 드러난다. 그래도 멈춘 센서 구간은 값이 정상 범위라 찾기 어렵다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "z-점수 블록 대신 '오토인코더로 이상 찾기 창 [24] 기준 상위 [5]%'와 '[20]번 반복 학습'을 넣어 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "anomaly_autoencoder"
+   },
+   "hint": "오토인코더는 24시간 창 하나를 입력으로 받는다. 재구성 오차가 상위 5%인 시각을 이상으로 찍는다."
+  },
+  {
+   "kind": "observe",
+   "text": "오토인코더는 멈춘 센서를 찾았나?",
+   "minutes": 3,
+   "widget": "chart",
+   "check": null,
+   "answer": "멈춘 구간은 하루 무늬가 사라진 '처음 보는 모양'이라 재구성 오차가 커져 찾을 수 있다(엔진 실측으로 확인)."
+  },
+  {
+   "kind": "quiz",
+   "id": "H33-q1",
+   "text": "평균 20℃, 표준편차 0.5℃일 때 22℃의 z-점수는?",
+   "choices": [
+    "2",
+    "4",
+    "−4",
+    "0.25"
+   ],
+   "answer": 1,
+   "explain": "(22 − 20) ÷ 0.5 = 4.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H33-q2",
+   "text": "정답 이상 20개 중 15개를 찾았고, 찍은 것은 모두 25개였다. 정밀도와 재현율은?",
+   "choices": [
+    "정밀도 0.6, 재현율 0.75",
+    "정밀도 0.75, 재현율 0.6",
+    "둘 다 0.75",
+    "둘 다 0.6"
+   ],
+   "answer": 0,
+   "explain": "정밀도 15 ÷ 25 = 0.6, 재현율 15 ÷ 20 = 0.75.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H33-q3",
+   "text": "화재 경보처럼 놓치면 위험한 경우 기준을 어떻게 정해야 할까?",
+   "choices": [
+    "높게(덜 울리게)",
+    "낮게(재현율 우선, 잘못 울림은 감수)",
+    "끈다",
+    "상관없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H33-q4",
+   "text": "카드사가 AI로 '평소와 다른 결제'를 막는다. 해외여행 중 내 카드가 막혔다면 무엇이 필요할까?",
+   "choices": [
+    "AI를 없앤다",
+    "사람이 빠르게 확인하고 풀어 주는 절차와 이의 제기 방법",
+    "아무것도",
+    "카드를 버린다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H33-c1",
+   "title": "놓치지 않기",
+   "text": "재현율 0.7 이상, 정밀도 0.8 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.7
+    },
+    {
+     "metric": "precision",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_anomaly"
+    ]
+   },
+   "basis": "직접 계산: 같은 시각 비교 창 72 기준 3 → 0.909/0.714",
+   "hint": "비교 방식"
+  },
+  {
+   "id": "H33-c2",
+   "title": "멈춘 센서까지",
+   "text": "재현율 0.85 이상을 만들어 보자(멈춘 센서 구간도 찾아야 한다).",
+   "goals": [
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.85
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "anomaly_autoencoder"
+    ]
+   },
+   "basis": "엔진 실측 필요",
+   "hint": "오토인코더 기준 비율"
+  }
+ ],
+ "ethics": "학교가 학생 출입 기록에서 '평소와 다른 행동'을 AI로 찾아 알린다면? 이상 탐지가 감시가 되는 경계는 어디일까?",
+ "showCode": true,
+ "ethicsTeacherNote": "이상 탐지의 프로파일링 위험, 기계 센서와 사람 행동 데이터의 차이.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H33",
+  "precision": 0.909,
+  "recall": 0.714,
+  "note": "anomaly_zscore MODE=window: z = (x − 지난 WINDOW시간 평균) ÷ 지난 WINDOW시간 표준편차. MODE=sameHour: z = (x − 지난 WINDOW÷24일 같은 시각 평균) ÷ (지난 WINDOW시간 동안 '24시간 전과의 차이'의 표준편차). |z| > TH면 이상. 오토인코더는 엔진 실측 필요"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "정밀도만 보고 기준을 높임",
+   "message": "기준을 높이면 정밀도는 오르지만 놓치는 이상이 늘어요. 재현율도 함께 봐요."
+  }
+ ],
+ "glossary": [
+  "anomaly_detection",
+  "z_score",
+  "reconstruction_error",
+  "autoencoder",
+  "precision_recall"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

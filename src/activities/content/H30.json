@@ -1,0 +1,340 @@
+{
+ "id": "H30",
+ "level": "high",
+ "unit": 6,
+ "tier": "basic",
+ "title": "창으로 자르기와 기준선",
+ "minutes": 55,
+ "summary": "학교 매점의 2년치 하루 판매량을 그려 보고, 시간 순서를 지켜 앞 80%로 배우고 뒤 20%로 시험한다. '어제 값', '이동평균', '지난주 같은 요일' 같은 간단한 기준선으로 내일 판매량을 예측해 평균 절대 오차를 비교한다.",
+ "goals": [
+  "시계열 데이터를 무작위가 아니라 시간 순서로 나눠야 하는 이유를 설명할 수 있다.",
+  "이동평균과 계절 기준선을 계산할 수 있다.",
+  "평균 절대 오차(MAE)로 예측을 비교할 수 있다."
+ ],
+ "concepts": [
+  "time_series",
+  "baseline",
+  "moving_average",
+  "seasonality",
+  "mae"
+ ],
+ "dataset": "canteen",
+ "engine": {
+  "type": "timeseries",
+  "config": {}
+ },
+ "explanation": {
+  "title": "복잡한 모델 전에 간단한 기준부터",
+  "body": [
+   "시계열은 시간 순서가 있는 데이터다. 오늘 값은 어제와 지난주와 관련이 깊다. 그래서 무작위로 섞어 나누면 미래 값이 훈련에 섞여 시험이 너무 쉬워진다. 앞부분으로 배우고 뒷부분으로 시험해야 한다.",
+   "기준선은 학습이 거의 없는 간단한 예측이다. 어제 값 그대로, 최근 k일 평균(이동평균), 7일 전 같은 요일 값(계절 기준선) 등이 있다. 복잡한 모델은 적어도 기준선보다는 나아야 쓸 이유가 있다.",
+   "평균 절대 오차(MAE)는 예측과 실제의 차이를 절댓값으로 평균한 것이다. 'MAE 12'는 하루에 평균 12개쯤 틀린다는 뜻이다.",
+   "창(window)은 '지난 며칠'을 잘라 한 줄로 만드는 것이다. 창 7이면 지난 7일 판매량이 특징이 되고 내일 판매량이 정답이 된다. 다음 활동(H31)의 모델이 이 창을 입력으로 쓴다."
+  ],
+  "formula": "\\mathrm{MAE}=\\frac{1}{n}\\sum_{t}|y_t-\\hat y_t|"
+ },
+ "toolbox": [
+  "data_timeseries",
+  "vis_series",
+  "ts_split",
+  "ts_window",
+  "ts_baseline",
+  "eval_forecast",
+  "vis_forecast"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "canteen"
+   }
+  },
+  {
+   "type": "vis_series"
+  },
+  {
+   "type": "ts_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "ts_baseline",
+   "fields": {
+    "KIND": "last",
+    "K": 1
+   }
+  },
+  {
+   "type": "eval_forecast"
+  },
+  {
+   "type": "vis_forecast"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "canteen"
+   }
+  },
+  {
+   "type": "vis_series"
+  },
+  {
+   "type": "ts_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "ts_baseline",
+   "fields": {
+    "KIND": "seasonal",
+    "K": 7
+   }
+  },
+  {
+   "type": "eval_forecast"
+  },
+  {
+   "type": "vis_forecast"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "매점 아주머니는 내일 빵을 몇 개 주문해야 할까? 너무 많으면 버리고, 적으면 못 판다. 어떤 정보가 있으면 잘 맞힐 수 있을까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: 'data_timeseries' → 'vis_series' → 'ts_split' → 'ts_baseline' → 'eval_forecast' → 'vis_forecast'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_forecast"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 2년치 판매량 그래프를 본다. 확대해서 한 주, 한 해의 모양을 살펴본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "그래프에서 되풀이되는 무늬를 찾아보자. 주 단위로, 해 단위로 무엇이 보이나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "한 주 안에서는 금요일이 가장 많고 토·일요일은 거의 팔리지 않는다. 한 해 안에서는 방학(1·2·8월, 12월 말)에 크게 줄고 6·7월에 조금 는다. 2년 동안 조금씩 늘어나는 추세도 있다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "'어제 값' 기준선의 MAE는? 그래프에서 예측선이 실제선을 어떻게 따라가나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "MAE 약 34개다. 예측선이 실제선을 하루 늦게 따라가서, 월요일에는 일요일 값(거의 0)을, 토요일에는 금요일 값(가장 많음)을 예측해 크게 틀린다."
+  },
+  {
+   "kind": "task",
+   "text": "기준선을 '최근 [7]일 평균'(이동평균)으로 바꾸고, K를 3과 28로도 바꿔 MAE를 표에 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "task",
+   "text": "기준선을 '[7]일 전 같은 요일'(계절)로 바꿔 실행한다.",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "네 가지 기준선의 MAE를 비교하자. 왜 이런 순서가 나왔을까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "전체 평균 58 > 이동평균 3일 44 > 이동평균 28일 40 > 이동평균 7일 36 > 어제 값 34 > 지난주 같은 요일 12. 요일 무늬가 가장 강해서 '같은 요일'을 보는 기준선이 훨씬 낫다. 데이터의 무늬를 아는 것이 가장 강력한 예측 도구다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H30-q1",
+   "text": "판매량 10, 20, 30, 40, 50일 때 최근 3일 이동평균으로 다음 날을 예측하면?",
+   "choices": [
+    "30",
+    "40",
+    "50",
+    "45"
+   ],
+   "answer": 1,
+   "explain": "(30 + 40 + 50) ÷ 3 = 40.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H30-q2",
+   "text": "실제 100, 80, 120에 예측 90, 90, 90이면 MAE는?",
+   "choices": [
+    "10",
+    "13.3",
+    "20",
+    "0"
+   ],
+   "answer": 1,
+   "explain": "(10 + 10 + 30) ÷ 3 ≈ 13.3.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H30-q3",
+   "text": "시계열을 무작위로 섞어 나누면 생기는 문제는?",
+   "choices": [
+    "데이터가 줄어든다",
+    "미래 날짜가 훈련에 섞여 실제보다 쉬운 시험이 된다",
+    "그래프가 안 그려진다",
+    "문제없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H30-q4",
+   "text": "주문량 예측 AI가 갑작스러운 휴교일을 모르면?",
+   "choices": [
+    "문제없다",
+    "평소처럼 많이 주문해 음식을 버리게 된다. 모델이 모르는 정보는 사람이 알려 줘야 한다",
+    "자동으로 안다",
+    "판매량이 는다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H30-c1",
+   "title": "기준선 고르기",
+   "text": "기준선 하나로 시험 MAE 15 이하를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 15
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "ts_baseline"
+    ]
+   },
+   "basis": "직접 계산: 지난주 같은 요일 12.38, 이동평균 7일 35.69"
+  },
+  {
+   "id": "H30-c2",
+   "title": "이동평균의 최선",
+   "text": "이동평균 기준선으로 MAE 36 이하를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 36
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "ts_baseline"
+    ]
+   },
+   "basis": "직접 계산: K 3 43.71, 7 35.69, 28 39.98",
+   "hint": "주의 길이를 생각해 보자."
+  }
+ ],
+ "ethics": "매점 판매 데이터로 '어떤 학생이 언제 무엇을 사는지'까지 알 수 있다면? 판매량 예측에 꼭 필요한 정보는 어디까지일까?",
+ "showCode": false,
+ "ethicsTeacherNote": "집계 데이터와 개인 데이터의 차이, 데이터 최소 수집 원칙.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H30",
+  "mae": 12.38,
+  "note": "하루 뒤 예측. ts_split = 시간 순서 앞 80% 훈련, 뒤 20% 시험(146일). ts_baseline KIND=mean/last/moving/seasonal, K"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "data_split(무작위 나누기)을 씀",
+   "message": "시계열은 '시간 순서로 나누기'를 써요. 무작위로 나누면 미래가 훈련에 섞여요."
+  }
+ ],
+ "glossary": [
+  "time_series",
+  "baseline",
+  "moving_average",
+  "seasonality",
+  "mae"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "canteen"
+   }
+  },
+  {
+   "type": "vis_series"
+  },
+  {
+   "type": "ts_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "ts_baseline",
+   "fields": {
+    "KIND": "last",
+    "K": 1
+   }
+  },
+  {
+   "type": "eval_forecast"
+  },
+  {
+   "type": "vis_forecast"
+  }
+ ]
+}

@@ -1,0 +1,280 @@
+{
+ "id": "H32",
+ "level": "high",
+ "unit": 6,
+ "tier": "advanced",
+ "title": "LSTM으로 다음 주 예측",
+ "minutes": 50,
+ "summary": "LSTM(T10)에 지난 4주 판매량을 넣어 다음 날, 그리고 다음 7일을 한꺼번에 예측한다. 자기회귀(H31)와 같은 시험 기간에서 MAE를 비교하고, 멀리 볼수록 오차가 커지는 모습을 확인한다.",
+ "goals": [
+  "순환 신경망으로 시계열을 예측하는 입력과 출력의 모양을 설명할 수 있다.",
+  "예측 거리(1일 뒤, 7일 뒤)에 따라 오차가 커지는 이유를 설명할 수 있다.",
+  "복잡한 모델이 항상 간단한 모델을 이기지 않는다는 것을 실험으로 보일 수 있다."
+ ],
+ "concepts": [
+  "lstm",
+  "forecast_horizon",
+  "multi_step_forecast",
+  "autoregression",
+  "mae"
+ ],
+ "dataset": "canteen",
+ "engine": {
+  "type": "timeseries",
+  "config": {
+   "model": "rnn"
+  }
+ },
+ "explanation": {
+  "title": "순서를 읽는 신경망으로 시계열을",
+  "body": [
+   "T10에서 LSTM은 글자 순서를 읽었다. 판매량도 순서다. 지난 28일 판매량(과 요일)을 하루씩 읽어 마지막 은닉 상태로 내일을 예측한다.",
+   "다음 7일을 한꺼번에 예측하려면 출력 칸을 7개로 만든다. 멀리 있는 날일수록 그 사이에 생길 일을 모르니 오차가 커진다.",
+   "LSTM은 직선이 아닌 관계(예: 방학 직후 회복 속도)를 배울 수 있지만, 데이터가 2년(약 600개 창)뿐이면 자기회귀보다 낫다는 보장이 없다.",
+   "학습할 때는 값의 크기를 0~1로 맞추고(정규화), 검증 기간으로 에폭을 고른다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_timeseries",
+  "ts_split",
+  "model_ar",
+  "train_fit",
+  "model_forecast_rnn",
+  "train_epochs",
+  "eval_forecast",
+  "vis_forecast",
+  "vis_horizon_error",
+  "vis_loss_curve"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_timeseries",
+   "fields": {
+    "NAME": "canteen"
+   }
+  },
+  {
+   "type": "ts_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "model_forecast_rnn",
+   "fields": {
+    "CELL": "lstm",
+    "HIDDEN": 16,
+    "LAGS": 28,
+    "HORIZON": 7
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 30
+   }
+  },
+  {
+   "type": "eval_forecast"
+  },
+  {
+   "type": "vis_horizon_error"
+  },
+  {
+   "type": "vis_forecast"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "내일 날씨 예보와 일주일 뒤 날씨 예보 중 어느 쪽이 더 잘 맞을까? 왜 그럴까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 매점 데이터 → 시간 순서로 나누기 → '순환 예측 모델 [LSTM] 은닉 [16] 창 [28] 예측 [1]일' → [30]번 반복 학습 → 예측 채점 → 예측 그래프를 조립해 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "model_forecast_rnn"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "LSTM의 하루 뒤 MAE를 자기회귀 14일 + 달력(H31, 약 10.5)과 비교하자.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측으로 확인한다. 데이터가 적고 무늬가 대부분 직선으로 설명되는 이 데이터에서는 LSTM이 자기회귀(10.5)를 크게 넘기 어렵다. 더 복잡한 모델이 항상 더 좋은 것은 아니다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "예측 일수를 [7]로 바꾸고 '예측 거리별 오차 보기'를 붙여 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_horizon_error"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "1일 뒤부터 7일 뒤까지 MAE는 어떻게 변하나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "멀리 볼수록 MAE가 커진다(엔진 실측으로 확인). 하루 뒤는 어제와 지난주를 모두 알지만, 7일 뒤는 그 사이 6일을 모른 채 맞혀야 한다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "은닉 크기를 4와 64로, 에폭을 10과 100으로 바꿔 비교한다. 손실 곡선도 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "H32-q1",
+   "text": "창 28일, 예측 7일인 LSTM의 입력과 출력 개수는? (판매량만 쓸 때)",
+   "choices": [
+    "입력 7, 출력 28",
+    "입력 28, 출력 7",
+    "입력 28, 출력 1",
+    "입력 1, 출력 7"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H32-q2",
+   "text": "7일 뒤 예측이 1일 뒤보다 어려운 이유는?",
+   "choices": [
+    "모델이 작아서",
+    "그 사이 날들의 실제 값을 모르고 불확실성이 쌓이기 때문",
+    "데이터가 7배 많아서",
+    "어렵지 않다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H32-q3",
+   "text": "LSTM이 자기회귀보다 못하게 나왔다면 가장 먼저 의심할 것은?",
+   "choices": [
+    "LSTM은 쓸모없다",
+    "데이터가 적거나 과적합했을 가능성. 검증 손실과 기준선을 함께 본다",
+    "자기회귀가 틀렸다",
+    "컴퓨터 고장"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H32-q4",
+   "text": "주식 가격 예측 AI 광고를 볼 때 확인할 점은?",
+   "choices": [
+    "수익률만",
+    "어떤 기준선과 비교했는지, 시험 기간이 실제 미래였는지",
+    "모델 이름",
+    "광고 모델"
+   ],
+   "answer": 1,
+   "explain": "과거 데이터에 맞춘 결과는 미래를 보장하지 않는다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H32-c1",
+   "title": "LSTM으로 12 이하",
+   "text": "LSTM으로 하루 뒤 MAE 12 이하를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 12
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_forecast_rnn"
+    ]
+   },
+   "basis": "엔진 실측 필요"
+  },
+  {
+   "id": "H32-c2",
+   "title": "일주일 앞까지",
+   "text": "7일 예측에서 7일 평균 MAE 18 이하를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 18
+    },
+    {
+     "metric": "horizon",
+     "op": ">=",
+     "value": 7
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_forecast_rnn"
+    ]
+   },
+   "basis": "엔진 실측 필요"
+  }
+ ],
+ "ethics": "AI 예측이 틀려 매점이 손해를 봤다. 예측 결과를 그대로 따른 사람과 AI를 만든 사람 중 누구의 책임이 클까?",
+ "showCode": true,
+ "ethicsTeacherNote": "의사결정 보조로서의 예측, 사람의 최종 판단 책임.",
+ "solutionExpect": {
+  "note": "엔진 실측: LSTM 은닉 4/16/64, 에폭 10/30/100, 예측 1/7일 MAE와 거리별 MAE. 비교 기준 H31 자기회귀 14일 + 달력 MAE 10.46. model_forecast_rnn: CELL=rnn/lstm, HIDDEN, LAGS(창), HORIZON(예측 일수). 입력에 요일 원핫 포함, 값은 훈련 최대로 정규화. horizon = HORIZON 값, mae는 예측 일수 전체 평균"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "에폭을 너무 많이",
+   "message": "데이터가 적어서 오래 학습하면 과적합해요. 손실 곡선을 보고 정해요."
+  }
+ ],
+ "glossary": [
+  "lstm",
+  "forecast_horizon",
+  "multi_step_forecast",
+  "autoregression",
+  "mae"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

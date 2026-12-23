@@ -1,0 +1,258 @@
+{
+ "id": "H44",
+ "level": "high",
+ "unit": 9,
+ "tier": "challenge",
+ "title": "발표와 데모 모드",
+ "minutes": 50,
+ "summary": "프로젝트(H12)나 앞 활동에서 만든 모델을 친구가 직접 써 볼 수 있는 데모 화면으로 바꾸고, 블록을 텍스트 코드로 보며 설명하고, 3분 발표를 한다. 데모에는 '이 모델이 잘 못하는 것'도 함께 적는다.",
+ "goals": [
+  "모델을 다른 사람이 쓸 수 있는 형태로 만들 수 있다.",
+  "블록과 텍스트 코드를 대응시켜 설명할 수 있다.",
+  "모델의 한계를 사용자에게 알리는 방법을 설계할 수 있다."
+ ],
+ "concepts": [
+  "demo",
+  "model_card",
+  "communication",
+  "limitations"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "any",
+  "config": {}
+ },
+ "explanation": {
+  "title": "쓸 수 있어야 쓸모가 있다",
+  "body": [
+   "데모 모드는 블록 작업대를 숨기고, 입력 칸(특징 값, 그림판, 웹캠)과 예측 결과만 보여 주는 화면이다. 친구가 직접 값을 넣어 보며 모델을 시험할 수 있다.",
+   "텍스트 코드 보기는 지금 블록을 파이썬 비슷한 코드로 보여 준다. 블록 한 줄이 코드 한 줄에 대응한다. 발표에서 '이 줄이 모델을 만든다'처럼 짚어 설명할 수 있다.",
+   "좋은 데모는 잘하는 것만 보여 주지 않는다. 모델 카드처럼 '무엇으로 학습했나, 얼마나 정확한가, 어디서 틀리나, 쓰면 안 되는 곳은 어디인가'를 데모 화면 아래에 적는다.",
+   "발표 3분: 질문(30초) → 데이터(30초) → 결과와 데모(1분 30초) → 한계와 다음 단계(30초)."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "plan_problem",
+  "data_sample",
+  "data_split",
+  "model_tree",
+  "model_knn",
+  "data_normalize",
+  "train_fit",
+  "eval_metrics",
+  "demo_mode",
+  "demo_note",
+  "view_code",
+  "export_report"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "plan_problem",
+   "fields": {
+    "PROBLEM": "병든 식물을 일찍 찾기",
+    "USER": "화단 담당 선생님",
+    "METRIC": "recall",
+    "TARGET": 0.7
+   }
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "plants"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_metrics"
+  },
+  {
+   "type": "demo_note",
+   "fields": {
+    "TEXT": "잎 반점이 적은 초기 병은 놓칠 수 있어요. 최종 판단은 직접 살펴보고 하세요."
+   }
+  },
+  {
+   "type": "demo_mode"
+  },
+  {
+   "type": "view_code"
+  },
+  {
+   "type": "export_report",
+   "fields": {
+    "FORMAT": "html"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "친구가 만든 앱을 처음 써 볼 때, 어떤 설명이 있으면 좋을까? '이 앱은 이런 경우에 틀려요'라는 안내는 오히려 신뢰를 높일까, 낮출까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에 H12(또는 H42)의 모델을 다시 조립하고, '데모 모드로 보기'를 붙여 실행한다. 데모 화면에서 값을 바꿔 가며 예측을 본다.",
+   "minutes": 8,
+   "widget": "demo",
+   "check": {
+    "type": "hasBlock",
+    "block": "demo_mode"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'데모 안내 문구 [ ]'에 이 모델이 잘 못하는 경우와 쓰면 안 되는 곳을 쓴다. H42·H12의 결과(재현율, 혼동행렬)를 근거로 삼는다.",
+   "minutes": 6,
+   "widget": "demo",
+   "check": {
+    "type": "hasBlock",
+    "block": "demo_note"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "'텍스트 코드 보기'를 붙여 블록과 코드 줄을 짝지어 본다. 발표에서 설명할 줄 세 개에 표시한다.",
+   "minutes": 5,
+   "widget": "code",
+   "check": {
+    "type": "hasBlock",
+    "block": "view_code"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "보고서를 내보내고, 3분 발표를 준비한다: 질문 → 데이터 → 결과와 데모 → 한계.",
+   "minutes": 6,
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "export_report"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "모둠에서 돌아가며 발표하고, 친구의 데모를 직접 써 본다. 친구 모델이 틀리는 입력을 하나 찾아 알려 준다.",
+   "minutes": 15,
+   "widget": "demo",
+   "check": null,
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H44-q1",
+   "text": "데모에 '잘 못하는 것'을 적는 이유는?",
+   "choices": [
+    "점수를 깎으려고",
+    "사용자가 결과를 맹신하지 않고 알맞은 곳에만 쓰게 하려고",
+    "글자 수를 채우려고",
+    "필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H44-q2",
+   "text": "블록 '훈련용 80%로 나누기'에 해당하는 코드 줄이 하는 일은?",
+   "choices": [
+    "모델 만들기",
+    "데이터를 학습용과 시험용으로 나누기",
+    "정확도 재기",
+    "그림 그리기"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H44-q3",
+   "text": "발표에서 결과 숫자를 말할 때 함께 말하면 좋은 것은?",
+   "choices": [
+    "모델 이름만",
+    "기준선과 비교, 시험 데이터 크기, 흔들림",
+    "글꼴",
+    "색"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H44-c1",
+   "title": "친절한 데모",
+   "text": "모델, 평가, 데모 안내 문구, 데모 모드, 보고서 내보내기를 모두 넣자.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": ">=",
+     "value": 7
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "demo_mode",
+     "demo_note",
+     "export_report"
+    ]
+   },
+   "basis": "블록 구성만 채점"
+  }
+ ],
+ "ethics": "멋진 데모만 보고 AI를 바로 도입했다가 문제가 생긴 사례가 많다. 데모를 볼 때 우리가 던져야 할 질문은 무엇일까?",
+ "showCode": true,
+ "ethicsTeacherNote": "데모와 실제 성능의 차이, 모델 카드(Model Cards) 개념, 과장 광고.",
+ "solutionExpect": {
+  "note": "demo_mode = 작업대를 숨기고 입력 칸과 예측만 보이는 화면(마지막 학습한 모델 사용). demo_note TEXT = 데모 화면 아래 안내 문구. view_code = 텍스트 코드 보기(N12). export_report = HTML/PDF 보고서(문제 정의 카드, 평가, 결과 표, 안내 문구 포함)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "데모 모드를 학습 블록 앞에 둠",
+   "message": "데모는 학습이 끝난 모델을 써요. 학습·평가 블록 뒤에 두세요."
+  }
+ ],
+ "glossary": [
+  "demo",
+  "model_card",
+  "communication",
+  "limitations"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}
