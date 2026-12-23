@@ -5,6 +5,7 @@ import { Boundary, Confusion, Contour, KHistory, LossCurve, Network, Scatter } f
 import { WebcamPanel } from './WebcamPanel';
 import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
 import { ArithView, CompareView, FillView, GenImagesView, LatentGridView, LatentScatter, ParamsView, PatchesView, PrefCards, ProbeView, ReconView, RewardView, RouterView, SizesView, StyleView, VitAttnView } from './charts4';
+import { RLStageView } from './charts7';
 import { AdversarialView, ClientsView, GroupCountsView, GroupScoresView, ImportanceView, SaliencyView } from './charts6';
 import { HfLoadView, LlmTextView, NextTokensView, TranscriptsView, CaptionsView, CostView, MelView, MicRecorder, QueriesView, RagEvalView, RagView, RetrievedView, SegScoreView, SegView, SpacetimeView, VideoView } from './charts5';
 import { AttentionMap, DiffusionView, EmbeddingMap, HeadsView, PairsPreview, SamplesView, ScalingView, TimingView, TokensView, WordCounts, WordResults } from './charts4';
@@ -53,7 +54,7 @@ function ChartTab({ r }: { r: ResultState }) {
     && !r.embedding && !r.wordResults?.length && !r.attention && !r.translations?.length && !r.heads && !r.tokens && !r.scaling && !r.samples && !r.diffusion && !r.timing
     && !r.patches && !r.vitAttn && !r.fills && !r.recon && !r.latent && !r.latentGrid && !r.genImages && !r.params && !r.style && !r.prefs && !r.compare && !r.router && !r.arith && !r.sizes && !r.probe && !r.rlRewards
     && !r.seg && !r.segScore && !r.captions && !r.retrieved && !r.video && !r.spacetime && !r.rag && !r.ragEval && !r.cost?.length && !r.queries && !r.mel?.length && !r.hfLoad && !r.llmText && !r.nextTokens && !r.transcripts?.length
-    && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients;
+    && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients && !r.rl;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -70,6 +71,7 @@ function ChartTab({ r }: { r: ResultState }) {
       {r.saliency && <SaliencyView s={r.saliency} />}
       {r.importance && <ImportanceView m={r.importance} />}
       {r.clients && <ClientsView c={r.clients} />}
+      {r.rl && <RLStageView v={r.rl} />}
       {r.hfLoad && <HfLoadView l={r.hfLoad} />}
       {r.nextTokens && <NextTokensView n={r.nextTokens} />}
       {r.llmText && <LlmTextView l={r.llmText} />}

@@ -6,9 +6,11 @@ import type { ModelHandle, PixelDataset, TabularDataset } from '../engine/types'
 import { rawEngine } from '../engine';
 import type { PlanStep } from './plan';
 import type { TrackCtx, TrackHooks } from './track';
+import { execRL, type RLView } from './units5';
 
 /** 결과 패널에 더하는 칸 */
 export interface UnitsResult {
+  rl?: RLView;
   groupCounts?: { group: string; rows: { name: string; count: number; positive: number }[]; classes?: string[] };
   groupScores?: { group: string; rows: { name: string; count: number; accuracy: number; recall?: number; positiveRate?: number }[]; gap: number; min: number };
   adversarial?: { eps: number[]; items: { label: string; byEps: { original: number[]; noise: number[]; adversarial: number[]; before: Pred; after: Pred; fooled: boolean }[] }[]; w: number; h: number; curve?: { eps: number; accuracy: number }[]; chosen: number };
@@ -62,6 +64,7 @@ function groupInfo(h: TrackHooks, s: PlanStep, d: TabularDataset, group: string)
 export async function execUnits(s: PlanStep, t: TrackCtx & { u?: UnitsCtx }, h: TrackHooks): Promise<boolean> {
   const a = s.args;
   const u = (t.u ??= {});
+  if (await execRL(s, t, h)) return true;
   switch (s.op) {
     // ================= 4단원 =================
     case 'model_nn': {

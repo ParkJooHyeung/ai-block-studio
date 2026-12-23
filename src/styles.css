@@ -327,3 +327,30 @@ table.mini tr.on td { font-weight: 600; }
 .mini-hist i { display: block; width: 5px; background: #9ab; }
 .line-chart { width: 100%; height: auto; }
 figure .ok { color: #1e7d3c; } figure .bad { color: #c0392b; }
+/* 5단원 강화학습 무대 */
+.rl-stage h4 { margin: 12px 0 6px; font-size: 14px; }
+.replay-bar { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.replay-bar input[type=range] { flex: 1; }
+.bandit-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.slot { display: flex; flex-direction: column; align-items: center; width: 66px; white-space: nowrap; font-size: 11px; padding: 4px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 12px; transition: border-color .1s; }
+.slot.pull { border-color: #d97706; background: #fffbeb; }
+.slot-icon { font-size: 22px; }
+.slot-bar { width: 14px; height: 50px; background: #f1f5f9; border-radius: 3px; display: flex; align-items: flex-end; margin: 3px 0; }
+.slot-bar > div { width: 100%; background: #2563eb; border-radius: 3px; }
+.grid-stage { display: grid; gap: 2px; margin: 4px 0; }
+.gcell { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 18px; color: #64748b; }
+.gcell.seen { outline: 2px solid #fbbf24; outline-offset: -2px; }
+.gcell .qarrow { font-size: 18px; color: #14532d; font-weight: 700; }
+.gcell .agent { font-size: 24px; }
+.pole-stage { background: #f8fafc; border-radius: 8px; }
+.ttt { display: grid; grid-template-columns: repeat(3, 52px); gap: 4px; margin: 6px 0; }
+.ttt-cell { position: relative; width: 52px; height: 52px; font-size: 26px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+.ttt-cell:disabled { cursor: default; color: inherit; }
+.ttt-cell.p1 { color: #2563eb; } .ttt-cell.p2 { color: #dc2626; }
+.ttt-cell.last { background: #fef3c7; }
+.ttt-score { position: absolute; right: 3px; bottom: 1px; font-size: 10px; color: #64748b; }
+.rate-bars { display: flex; flex-direction: column; gap: 4px; }
+.rate-row { display: grid; grid-template-columns: 36px 1fr 52px; align-items: center; gap: 6px; font-size: 13px; }
+.rate-track { height: 12px; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
+.rate-track > div { height: 100%; }
+.row-gap { display: flex; gap: 6px; }

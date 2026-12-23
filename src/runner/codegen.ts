@@ -156,6 +156,34 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'aug_pair': out.push(`${ind}augment = RandomShift(${a.SHIFT}) + Noise(${a.NOISE})`); return;
     case 'model_contrastive': out.push(`${ind}model = SimCLR(dim=${a.DIM}, augment=augment)`); return;
     case 'eval_linear_probe': out.push(`${ind}print(linear_probe(model, train, test, labels=${a.N}))`); return;
+    // 4단원
+    case 'vis_group_counts': out.push(`${ind}show(data.groupby(${q(a.GROUP)}).size())`); return;
+    case 'data_drop_feature': out.push(`${ind}data = data.drop(columns=[${q(a.NAME ?? a.FEATURE)}])`); return;
+    case 'data_rebalance': out.push(`${ind}train = rebalance_groups(train, ratio=${Number(a.RATIO) / 100})`); return;
+    case 'eval_group': out.push(`${ind}print(accuracy_by_group(model, test, group=${q(a.GROUP)}))`); return;
+    case 'train_adversarial': out.push(`${ind}model.adversarial_training(eps=${a.EPS})   # 공격 그림도 섞어 학습`); return;
+    case 'attack_fgsm': out.push(`${ind}x_attack = x + ${a.EPS} * sign(grad(loss, x))   # FGSM`, `${ind}print(accuracy(model, x_attack))`); return;
+    case 'data_watermark': out.push(`${ind}data = add_watermark(data, cls=${q(a.CLASS)}, ratio=${Number(a.RATIO ?? 100) / 100})`); return;
+    case 'vis_saliency': out.push(`${ind}show(saliency(model, test[:6]))   # |d 점수 / d 픽셀|`); return;
+    case 'eval_importance': out.push(`${ind}print(permutation_importance(model, test))`); return;
+    case 'data_clients': out.push(`${ind}clients = split_clients(train, n=${a.N ?? a.CLIENTS}, mode=${q(a.MODE)})`); return;
+    case 'train_dp': out.push(`${ind}privacy = DPSGD(noise=${a.NOISE}, clip=${a.CLIP})`); return;
+    case 'train_federated': out.push(`${ind}for round in range(${a.ROUNDS}):`, `${ind}    local = [train_copy(model, c, epochs=${a.EPOCHS}) for c in clients]`, `${ind}    model = average_weights(local)   # FedAvg`); return;
+    // 5단원
+    case 'env_bandit': out.push(`${ind}env = Bandit(arms=${a.ARMS})`); return;
+    case 'agent_epsilon': out.push(`${ind}agent = EpsilonGreedy(eps=${a.EPS}, init=${a.INIT})`); return;
+    case 'run_steps': out.push(`${ind}for t in range(${a.STEPS}):`, `${ind}    arm = agent.choose()`, `${ind}    reward = env.pull(arm)`, `${ind}    agent.value[arm] += (reward - agent.value[arm]) / agent.count[arm]`); return;
+    case 'env_grid': out.push(`${ind}env = GridMaze(${q(a.MAP)}, step=${a.STEP}, goal=${a.GOAL}, coin=${a.COIN})`); return;
+    case 'agent_q': out.push(`${ind}Q = zeros(rows, cols, 4); alpha, gamma, eps = ${a.ALPHA}, ${a.GAMMA}, ${a.EPS}`); return;
+    case 'train_episodes': out.push(`${ind}for episode in range(${a.EPISODES}):`, `${ind}    s = env.reset()`, `${ind}    while not done:`, `${ind}        a = random_action() if rand() < eps else argmax(Q[s])`, `${ind}        s2, r, done = env.step(a)`, `${ind}        Q[s][a] += alpha * (r + gamma * max(Q[s2]) - Q[s][a])`, `${ind}        s = s2`); return;
+    case 'eval_policy': out.push(`${ind}print(test_policy(env, agent, explore=False))`); return;
+    case 'env_cartpole': out.push(`${ind}env = CartPole()   # 버틴 걸음마다 1점, 최대 200`); return;
+    case 'agent_policy': out.push(`${ind}policy = NeuralNet([Dense(${a.UNITS}, "tanh"), Softmax(2)])`); return;
+    case 'train_policy_gradient': out.push(`${ind}for episode in range(${a.EPISODES}):`, `${ind}    states, actions, G = play_episode(env, policy)`, `${ind}    advantage = G${a.BASELINE === 'on' ? ' - mean(G)   # 기준선' : ''}`, `${ind}    policy.weights += ${a.LR} * sum(advantage * grad(log policy(actions | states)))`); return;
+    case 'env_tictactoe': out.push(`${ind}env = TicTacToe()`); return;
+    case 'agent_value': out.push(`${ind}V = {}   # 판 모양 → 이길 가능성 (처음 0.5); alpha=${a.ALPHA}, eps=${a.EPS}`); return;
+    case 'train_selfplay': out.push(`${ind}for game in range(${a.GAMES}):`, `${ind}    history = self_play(V, eps)`, `${ind}    for s in reversed(history): V[s] += alpha * (target - V[s]); target = V[s]`); return;
+    case 'eval_vs': out.push(`${ind}print(play_against(${q(a.OPP)}, V, side=${q(a.SIDE)}, games=${a.GAMES}))`); return;
     default: out.push(`${ind}# ${s.op}`);
   }
 }
