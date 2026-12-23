@@ -195,6 +195,22 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
 U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
 
+## v0.9 4단원 책임 있는 AI (H11, H20, H23, H24)
+
+모두 브라우저에서 바로 학습하는 원리판이고 데이터는 직접 합성한다.
+
+| 블록 | 함수 | 돌려주는 값 |
+|---|---|---|
+| H23 공격 한 장 | `model.attack(x, { eps, label })` (mlp·cnn) | original, adversarial, noise(±eps), before/after 예측·확률, fooled, width/height |
+| H23 eps 별 정확도 | `model.attackCurve(test, { eps: [...], n })` | [{ eps, accuracy, attackSuccess }] |
+| H23 보호(적대적 학습) | `model.attackData(train, { eps, include: true })` 를 에폭마다 새로 만들어 `step` | 원래 + 공격 예제 데이터 |
+| H20 강조 지도 | `model.saliency(x)` | map(그림 h×w 또는 특징별, 0~1), signed, prediction |
+| H20 특징 중요도 | `engine.permutationImportance(model, test, { repeats })` (모든 표 모델) | { metric, baseline, features: [{ name, importance, std }] } |
+| H11 집단 데이터 | `engine.generateGroupData({ n, minority, shift, includeGroup })`, `engine.resampleGroups(d, { A: 0.25 })` | 행마다 group A/B |
+| H11 집단별 지표 | `model.evaluate(test).groups` | [{ name, count, share, accuracy, recall, positiveRate }] |
+| H24 차분 프라이버시 | `engine.trainPrivate(train, test, { noise, clip, epochs })`, `engine.privacySweep(train, test, [0, 1, 4])` | accuracy, trainAccuracy, gap, lossGap, epsilon(대략, 노이즈 0 이면 null), history |
+| H24 연합학습 | `engine.generateClassRecords({ classes, perClass, skew })`, `engine.federatedTrain(train, test, { rounds, localEpochs })` | clients, history[{ round, clients[{ name, accuracy }], average }], localOnly, central |
+
 ## v0.8 사전학습 모델 시연 (Transformers.js v4)
 
 `import { loadLLM, loadSAM, loadASR, loadVLM, HF_MODELS, configureHf } from 'engine'` — 처음 부를 때 Hugging Face 에서 내려받는다 (huggingface.co, us.aws.cdn.hf.co 가 열려 있어야 함). `device` 기본: WebGPU 가 있으면 webgpu, 아니면 wasm.

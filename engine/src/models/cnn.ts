@@ -6,6 +6,7 @@ import { buildEval } from '../eval/metrics';
 import type { Box, Dataset, EvalResult, ImageInput, InspectRequest, Inspection, LayerBlock, ModelConfig, PixelDataset, Prediction, StepInfo, TabularDataset } from '../types';
 import { BaseModel, needNumber } from './base';
 import { validateTraining } from './mlp';
+import { fgsmAttack, fgsmCurve, fgsmDataset, saliency, type GradSource } from '../eval/trust';
 
 let tfp: Promise<typeof TF> | undefined;
 /** TF.js 는 그림 모델을 처음 만들 때만 불러온다 */
@@ -403,6 +404,53 @@ export class CNNModel extends BaseModel {
       for (let k = 1; k < probs.length; k++) if (probs[k] > probs[b]) b = k;
       return { value: b, probs, label: this.classNames[b] };
     });
+  }
+
+  // ----- v0.9 4단원: 공격과 설명 (N33, N15) -----
+  protected gradSource(): GradSource {
+    this.ready();
+    if (this.type !== 'cnn') throw new EngineError('BAD_CONFIG', '공격·강조 지도는 그림 분류 모델(cnn)에서만 쓸 수 있어요.');
+    const tf = this.tf!;
+    const [height, width, channels] = this.shape!;
+    const k = this.classNames.length;
+    const rowsOf = (xs: ArrayLike<number>[]) => xs.map((x) => ({ x: x as number[], y: 0 }));
+    return {
+      classNames: this.classNames.slice(),
+      image: { width, height, channels },
+      probs: async (xs) => (await this.forwardAll(rowsOf(xs))).map((p) => Array.from(p)),
+      grads: async (xs, ys) => {
+        const out: Float32Array[] = [];
+        const size = height * width * channels;
+        for (let s = 0; s < xs.length; s += 64) {
+          const rows = rowsOf(xs.slice(s, s + 64));
+          const xb = this.toX(rows);
+          const yb = tf.oneHot(tf.tensor1d(ys.slice(s, s + 64), 'int32'), k);
+          const g = tf.grad((x: TF.Tensor) => tf.neg(tf.sum(tf.mul(yb, tf.log(tf.clipByValue(this.model!.apply(x) as TF.Tensor, 1e-7, 1))))))(xb);
+          const arr = (await g.data()) as Float32Array;
+          for (let i = 0; i < rows.length; i++) out.push(arr.slice(i * size, (i + 1) * size));
+          tf.dispose([xb, yb, g]);
+        }
+        return out;
+      },
+    };
+  }
+
+  /** N33 FGSM 한 장: 픽셀마다 eps 만큼 (0~1 로 잘라서) */
+  async attack(x: number[] | Float32Array | ImageInput, opts?: { eps?: number; label?: number }) {
+    return fgsmAttack(this.gradSource(), this.pixelsOf(x), opts);
+  }
+
+  async attackCurve(data: Dataset, opts?: { eps?: number[]; n?: number; seed?: number }) {
+    return fgsmCurve(this.gradSource(), requirePixels(data, '공격 곡선'), opts);
+  }
+
+  async attackData(data: Dataset, opts?: { eps?: number; include?: boolean; n?: number; seed?: number }) {
+    return fgsmDataset(this.gradSource(), requirePixels(data, '공격 데이터'), opts);
+  }
+
+  /** N15 강조 지도: 그림과 같은 크기(h×w), 0~1 */
+  async saliency(x: number[] | Float32Array | ImageInput, opts?: { label?: number }) {
+    return saliency(this.gradSource(), this.pixelsOf(x), opts);
   }
 
   async evaluate(data: Dataset): Promise<EvalResult & { mistakeIndices?: number[] }> {

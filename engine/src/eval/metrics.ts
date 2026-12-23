@@ -53,17 +53,28 @@ export function buildEval(d: TabularDataset, preds: Prediction[], task: 'classif
     res.recall = tp + fn ? tp / (tp + fn) : 0;
   }
   if (d.rows.some((r) => r.group !== undefined)) {
-    const g = new Map<string, { count: number; correct: number }>();
+    const g = new Map<string, { count: number; correct: number; pos: number; tp: number; predPos: number }>();
     d.rows.forEach((r, i) => {
       const k = r.group ?? '(없음)';
-      const e = g.get(k) ?? { count: 0, correct: 0 };
+      const e = g.get(k) ?? { count: 0, correct: 0, pos: 0, tp: 0, predPos: 0 };
       e.count++;
       if (actual[i] === predicted[i]) e.correct++;
+      if (actual[i] === 1) e.pos++;
+      if (predicted[i] === 1) e.predPos++;
+      if (actual[i] === 1 && predicted[i] === 1) e.tp++;
       g.set(k, e);
     });
+    const binary = classNames.length === 2;
     res.groups = [...g.entries()]
       .sort((a, b) => a[0].localeCompare(b[0], 'ko'))
-      .map(([name, v]) => ({ name, count: v.count, accuracy: v.correct / v.count }));
+      .map(([name, v]) => ({
+        name,
+        count: v.count,
+        share: v.count / actual.length,
+        accuracy: v.correct / v.count,
+        // v0.9 H11: 두 클래스일 때 집단별 재현율(진짜 양성 중 맞힌 비율)과 양성으로 고른 비율
+        ...(binary ? { recall: v.pos ? v.tp / v.pos : 0, positiveRate: v.predPos / v.count } : {}),
+      }));
   }
   return res;
 }

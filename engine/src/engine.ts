@@ -39,6 +39,9 @@ import { Seq2SeqModel } from './models/seq2seq';
 import { UNetModel } from './models/unet';
 import { ContrastiveModel, DiffusionModel, FlowModel, GANModel, VAEModel } from './models/generative';
 import { getTf } from './models/cnn';
+import { permutationImportance } from './eval/trust';
+import { federatedTrain, generateClassRecords, generateGroupData, privacySweep, splitClients, trainPrivate } from './models/private';
+import { resampleGroups } from './data/preprocess';
 
 export interface EngineOptions {
   /** 예제 데이터 불러오기 함수. id 는 'fruit', 'study_score', 'spiral_300' 처럼 콘텐츠 파일 이름 */
@@ -117,7 +120,7 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
   if (opts.mobilenet) configureMobileNet(opts.mobilenet);
   if (opts.yolox) configureYolox(opts.yolox);
   return {
-    name: 'ml-engine 0.8',
+    name: 'ml-engine 0.9',
     async loadSample(name) {
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
@@ -283,6 +286,29 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async configurePretrained(o) {
       configurePretrained(o);
+    },
+    // ----- v0.9 4단원 -----
+    permutationImportance: (m, d, o) => permutationImportance(m, d, o),
+    async trainPrivate(tr, te, o) {
+      return trainPrivate(tr, te, o);
+    },
+    async privacySweep(tr, te, n, o) {
+      return privacySweep(tr, te, n, o);
+    },
+    async federatedTrain(tr, te, o) {
+      return federatedTrain(tr, te, o);
+    },
+    async splitClients(d, k) {
+      return splitClients(d, k);
+    },
+    async generateClassRecords(o) {
+      return generateClassRecords(o);
+    },
+    async generateGroupData(o) {
+      return generateGroupData(o);
+    },
+    async resampleGroups(d, r, seed) {
+      return resampleGroups(d, r, seed);
     },
     async bpe(text, o) {
       return bpe(text, o);
