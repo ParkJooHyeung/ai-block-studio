@@ -217,6 +217,14 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     // 분류기는 이 쪽(메인)의 손잡이로 부른다: 후보마다 자르기는 여기서, 분류는 predictMany 한 번
     classifyRegions: (m, img, boxes, o) => classifyRegions(m, img, boxes, o),
     bpe: (t, o) => engineCall('bpe', t, o),
+    rlBandit: (o) => engineCall('rlBandit', o),
+    rlGridTrain: (o) => engineCall('rlGridTrain', o),
+    rlGridEval: (o) => engineCall('rlGridEval', o),
+    rlCartpoleTrain: (o) => engineCall('rlCartpoleTrain', o),
+    rlCartpoleEval: (o) => engineCall('rlCartpoleEval', o),
+    rlTicTacToeTrain: (o) => engineCall('rlTicTacToeTrain', o),
+    rlTicTacToeEval: (o) => engineCall('rlTicTacToeEval', o),
+    rlTicTacToeMove: (o) => engineCall('rlTicTacToeMove', o),
     // 모델 손잡이는 이 쪽(메인)에서: 섞은 데이터마다 evaluate 를 부른다
     permutationImportance: (m, d, o) => permutationImportance(m, d, o),
     trainPrivate: (tr, te, o) => engineCall('trainPrivate', tr, te, o),
