@@ -55,13 +55,23 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
             ? 'w' + d.sentences.length + ':' + d.vocab.length
             : d.kind === 'seq2seq'
               ? 'q' + d.pairs.length
-              : d.kind === 'timeseries'
-                ? 'ts' + d.rows.length + ':' + (d.history?.length ?? 0)
-                : 't' + d.rows.length + ':' + (d.features?.length ?? 0);
+              : d.kind === 'ratings'
+                ? 'r' + d.ratings.length
+                : d.kind === 'labels'
+                  ? 'l' + d.rows.length
+                  : d.kind === 'timeseries'
+                    ? 'ts' + d.rows.length + ':' + (d.history?.length ?? 0)
+                    : 't' + d.rows.length + ':' + (d.features?.length ?? 0);
 
   /** 데이터셋이면 참조로 바꾼다 (처음이면 먼저 보낸다) */
   async function ref(v: unknown): Promise<unknown> {
-    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence', 'segmentation', 'words', 'seq2seq', 'captions', 'video', 'timeseries'].includes((v as any).kind)) return v;
+    if (
+      !v ||
+      typeof v !== 'object' ||
+      !('kind' in v) ||
+      !['table', 'image', 'pixels', 'sequence', 'segmentation', 'words', 'seq2seq', 'captions', 'video', 'timeseries', 'ratings', 'labels'].includes((v as any).kind)
+    )
+      return v;
     const s = sig(v);
     let e = sent.get(v as object);
     if (!e || e.sig !== s) {
@@ -72,8 +82,7 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     return { __dataRef: e.id };
   }
 
-  const engineCall = async (method: string, ...args: unknown[]) =>
-    call<any>({ op: 'engine', method, args: await Promise.all(args.map(ref)) } as Omit<Req, 'id'>);
+  const engineCall = async (method: string, ...args: unknown[]) => call<any>({ op: 'engine', method, args: await Promise.all(args.map(ref)) } as Omit<Req, 'id'>);
 
   function proxy(handle: number, type: ModelType, config: ModelConfig): ModelHandle {
     let cfg = { ...config };
@@ -87,7 +96,10 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
       configure(patch) {
         cfg = { ...cfg, ...patch };
         // 계약상 동기 함수라 결과를 기다리지 않는다. 잘못된 값이면 다음 호출에서 오류가 난다
-        mcall('configure', [patch]).then((c) => (cfg = c), () => {});
+        mcall('configure', [patch]).then(
+          (c) => (cfg = c),
+          () => {},
+        );
       },
       async fit(data: Dataset, opts: FitOptions = {}) {
         const id = nextId++;
@@ -238,6 +250,31 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     anomalyAutoencoder: (...a: unknown[]) => engineCall('anomalyAutoencoder', ...a),
     anomalyEval: (...a: unknown[]) => engineCall('anomalyEval', ...a),
     anomalyCombine: (...a: unknown[]) => engineCall('anomalyCombine', ...a),
+    ratingsFromJSON: (...a: unknown[]) => engineCall('ratingsFromJSON', ...a),
+    ratingsSplit: (...a: unknown[]) => engineCall('ratingsSplit', ...a),
+    ratingsNewItems: (...a: unknown[]) => engineCall('ratingsNewItems', ...a),
+    recPopular: (...a: unknown[]) => engineCall('recPopular', ...a),
+    recUserCF: (...a: unknown[]) => engineCall('recUserCF', ...a),
+    recNeighbors: (...a: unknown[]) => engineCall('recNeighbors', ...a),
+    recContent: (...a: unknown[]) => engineCall('recContent', ...a),
+    recProfile: (...a: unknown[]) => engineCall('recProfile', ...a),
+    recMF: (...a: unknown[]) => engineCall('recMF', ...a),
+    recRecommend: (...a: unknown[]) => engineCall('recRecommend', ...a),
+    recEval: (...a: unknown[]) => engineCall('recEval', ...a),
+    userSimilarity: (...a: unknown[]) => engineCall('userSimilarity', ...a),
+    labelsFromJSON: (...a: unknown[]) => engineCall('labelsFromJSON', ...a),
+    labelAgreement: (...a: unknown[]) => engineCall('labelAgreement', ...a),
+    labelVote: (...a: unknown[]) => engineCall('labelVote', ...a),
+    useLabels: (...a: unknown[]) => engineCall('useLabels', ...a),
+    labelNoise: (...a: unknown[]) => engineCall('labelNoise', ...a),
+    dirtyTableFromJSON: (...a: unknown[]) => engineCall('dirtyTableFromJSON', ...a),
+    dataIssues: (...a: unknown[]) => engineCall('dataIssues', ...a),
+    cleanDuplicates: (...a: unknown[]) => engineCall('cleanDuplicates', ...a),
+    cleanMissing: (...a: unknown[]) => engineCall('cleanMissing', ...a),
+    cleanUnits: (...a: unknown[]) => engineCall('cleanUnits', ...a),
+    cleanLabels: (...a: unknown[]) => engineCall('cleanLabels', ...a),
+    cleaningEval: (...a: unknown[]) => engineCall('cleaningEval', ...a),
+    activeLearning: (...a: unknown[]) => engineCall('activeLearning', ...a),
     // 모델 손잡이는 이 쪽(메인)에서: 섞은 데이터마다 evaluate 를 부른다
     permutationImportance: (m, d, o) => permutationImportance(m, d, o),
     trainPrivate: (tr, te, o) => engineCall('trainPrivate', tr, te, o),

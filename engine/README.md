@@ -195,6 +195,20 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
 U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
 
+## v0.9 7단원 추천, 8단원 라벨링 (H34~H41)
+
+| 블록 | 함수 |
+|---|---|
+| data_ratings · ratings_split | `ratingsFromJSON(json)`, `engine.ratingsSplit(d, 80)` (rating 에 test 표시가 있으면 그대로) |
+| rec_popular · rec_user_cf · rec_content · rec_mf | `engine.recPopular(train)`, `recUserCF(train, { k })`, `recContent(train)`, `recMF(train, { dim, epochs, lr, reg, seed })` → RecModel { pred[u][i], itemMap, genrePurity, history } |
+| rec_rerank · eval_rec | `engine.recEval(model, train, test, { lambda })` → { rmse, hitAt5, genreDiversity, coverage } |
+| vis_recommend · vis_neighbors · vis_profile | `recRecommend(model, train, { user, n, lambda })`, `recNeighbors(train, { user, k })`, `recProfile(train, { user })` |
+| data_new_items | `engine.ratingsNewItems(train, test, { n })` |
+| data_labels · eval_agreement · label_vote · label_use | `labelsFromJSON(json)`, `labelAgreement(L, a, b)` (kappa), `labelVote(L)`, `useLabels(fruit, L, who)` |
+| data_label_noise | `labelNoise(train, { rate })` |
+| vis_issues · clean_* | `dirtyTableFromJSON(json)`, `dataIssues`, `cleanDuplicates`, `cleanMissing(d, 'zero'|'mean'|'drop')`, `cleanUnits(d, { feature, below, times })`, `cleanLabels`, 채점 `cleaningEval(cleaned, fruit)` |
+| al_pool · al_loop | `activeLearning(d, { strategy, start, step, budget, test, k, seed })` → { accuracy, curve, queries } |
+
 ## v0.9 6단원 시계열 예측과 이상 탐지 (H30~H33)
 
 | 블록 | 함수 | 돌려주는 값 |
