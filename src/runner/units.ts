@@ -7,9 +7,10 @@ import { rawEngine } from '../engine';
 import type { PlanStep } from './plan';
 import type { TrackCtx, TrackHooks } from './track';
 import { execRL, type RLView } from './units5';
+import { execU9, type Units9Result } from './units9';
 
 /** 결과 패널에 더하는 칸 */
-export interface UnitsResult {
+export interface UnitsResult extends Units9Result {
   rl?: RLView;
   groupCounts?: { group: string; rows: { name: string; count: number; positive: number }[]; classes?: string[] };
   groupScores?: { group: string; rows: { name: string; count: number; accuracy: number; recall?: number; positiveRate?: number }[]; gap: number; min: number };
@@ -65,6 +66,7 @@ export async function execUnits(s: PlanStep, t: TrackCtx & { u?: UnitsCtx }, h: 
   const a = s.args;
   const u = (t.u ??= {});
   if (await execRL(s, t, h)) return true;
+  if (await execU9(s, t as never, h)) return true;
   switch (s.op) {
     // ================= 4단원 =================
     case 'model_nn': {

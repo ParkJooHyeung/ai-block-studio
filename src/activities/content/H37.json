@@ -1,0 +1,289 @@
+{
+ "id": "H37",
+ "level": "high",
+ "unit": 7,
+ "tier": "advanced",
+ "title": "추천의 다양성과 필터 버블",
+ "minutes": 50,
+ "summary": "점수 높은 책만 늘어놓으면 추천 목록이 한두 장르로 쏠린다. 이미 고른 책과 같은 장르면 점수를 깎는 재정렬로 다양성을 높이고, 적중률·장르 수·추천된 책 비율이 어떻게 바뀌는지 본다. 필터 버블과 추천의 책임을 토론한다.",
+ "goals": [
+  "추천 목록의 다양성과 커버리지 지표를 계산할 수 있다.",
+  "재정렬로 정확도와 다양성의 균형을 조절할 수 있다.",
+  "필터 버블이 개인과 사회에 주는 영향을 설명할 수 있다."
+ ],
+ "concepts": [
+  "filter_bubble",
+  "diversity",
+  "catalog_coverage",
+  "reranking",
+  "recommender_system"
+ ],
+ "dataset": "books",
+ "engine": {
+  "type": "recommend",
+  "config": {
+   "model": "mf"
+  }
+ },
+ "explanation": {
+  "title": "정확한 추천이 좋은 추천일까",
+  "body": [
+   "추천은 점수가 높은 책부터 고른다. 추리를 좋아하는 학생에게는 추리 책 다섯 권이 나온다. 정확할 수는 있지만, 다른 장르를 만날 기회가 사라진다. 이것이 쌓이면 보고 싶은 것만 보는 필터 버블이 된다.",
+   "재정렬은 목록을 한 권씩 고르면서, 이미 고른 책과 같은 장르면 점수에서 λ × (같은 장르 수)를 뺀다. λ가 0이면 원래 순서, 클수록 장르가 고르게 섞인다.",
+   "장르 수는 상위 5권에 든 서로 다른 장르의 평균 개수(1~5), 추천된 책 비율은 모든 학생 목록에 한 번이라도 나온 책의 비율이다. 비율이 낮으면 일부 책만 계속 추천된다.",
+   "다양성을 높이면 보통 적중률이 조금 내려가지만, 데이터에 따라 오히려 오르기도 한다. 학생이 실제로 여러 장르를 읽는다면 다양한 목록이 더 잘 맞는다."
+  ],
+  "formula": "\\text{score}'(i)=\\hat r_{u,i}-\\lambda\\cdot\\#\\{j\\in\\text{고른 책}:\\text{장르}(j)=\\text{장르}(i)\\}"
+ },
+ "toolbox": [
+  "data_ratings",
+  "ratings_split",
+  "rec_user_cf",
+  "rec_content",
+  "rec_mf",
+  "rec_rerank",
+  "eval_rec",
+  "vis_recommend",
+  "vis_rec_coverage"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "rec_mf",
+   "fields": {
+    "DIM": 4,
+    "EPOCHS": 30,
+    "LR": 0.02,
+    "REG": 0.05
+   }
+  },
+  {
+   "type": "rec_rerank",
+   "fields": {
+    "LAMBDA": 1.0
+   }
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_recommend",
+   "fields": {
+    "USER": 1
+   }
+  },
+  {
+   "type": "vis_rec_coverage"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "동영상 앱에서 한 번 본 주제의 영상만 계속 나온 적이 있나? 그게 편했나, 답답했나?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 H36의 행렬 분해 추천을 조립하고, '추천 목록 보기'와 '추천된 책 분포 보기'를 붙여 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_rec_coverage"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "상위 5권의 평균 장르 수와 추천된 책 비율은?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "장르 수 3.07, 추천된 책 비율 0.643, hit@5 0.541(직접 계산). 학생 목록마다 같은 장르가 두세 권씩 겹친다."
+  },
+  {
+   "kind": "task",
+   "text": "'다양성 재정렬 λ [0.3]'을 넣고, λ를 0.6, 1, 2로 바꿔 세 지표를 표에 적는다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "λ를 키우면 세 지표가 어떻게 바뀌나? 예상과 같았나?",
+   "minutes": 6,
+   "widget": "chart",
+   "check": null,
+   "answer": "장르 수 3.07 → 4.25 → 4.74 → 4.98로 늘고, hit@5도 0.541 → 0.607로 조금 올랐다. 이 데이터의 학생들은 좋아하는 장르 밖의 책도 읽어서, 다양한 목록이 숨긴 '좋아한 책'을 더 잘 포함했다. 추천된 책 비율은 0.643 → 0.69로 거의 그대로라, 장르 안에서 늘 같은 인기 책이 뽑힌다는 문제는 남는다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "추천된 책 비율을 더 높이려면 어떤 방법이 있을까? 모둠에서 아이디어를 하나 내 보자.",
+   "minutes": 5,
+   "widget": null,
+   "check": null,
+   "answer": "예: 같은 책이 여러 학생에게 너무 많이 나오면 점수를 깎기, 새 책·덜 알려진 책에 작은 가산점 주기, 목록 한 칸은 무작위 탐험(5단원의 ε-탐욕과 같은 생각)으로 쓰기.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H37-q1",
+   "text": "상위 5권의 장르가 (추리, 추리, 과학, 추리, 만화)이면 장르 수는?",
+   "choices": [
+    "5",
+    "3",
+    "2",
+    "1"
+   ],
+   "answer": 1,
+   "explain": "추리·과학·만화 3개.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H37-q2",
+   "text": "책 42권 중 학생 모두의 목록에 한 번이라도 나온 책이 21권이면 추천된 책 비율은?",
+   "choices": [
+    "0.21",
+    "0.5",
+    "2",
+    "1"
+   ],
+   "answer": 1,
+   "explain": "21 ÷ 42 = 0.5.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H37-q3",
+   "text": "λ = 1일 때, 점수 4.5인 추리 책과 4.0인 과학 책 중 무엇을 먼저 고르나? (이미 추리 책 1권을 골랐다)",
+   "choices": [
+    "추리 (4.5)",
+    "과학 (4.0 > 4.5 − 1 = 3.5)",
+    "둘 다 안 고른다",
+    "같다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H37-q4",
+   "text": "뉴스 추천이 한쪽 정치 성향 기사만 보여 준다면 사회에 어떤 일이 생길 수 있을까?",
+   "choices": [
+    "아무 일 없다",
+    "서로 다른 의견을 접할 기회가 줄어 갈등이 깊어질 수 있다",
+    "모두 같은 생각이 된다",
+    "뉴스가 더 정확해진다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H37-c1",
+   "title": "고르게 권하기",
+   "text": "상위 5권 평균 장르 수(genreDiversity) 4.5 이상, hit@5 0.55 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "genreDiversity",
+     "op": ">=",
+     "value": 4.5
+    },
+    {
+     "metric": "hitAt5",
+     "op": ">=",
+     "value": 0.55
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rec_rerank"
+    ]
+   },
+   "basis": "직접 계산(행렬 분해 시드 0): λ 0.6 → 4.74/0.59, λ 1 → 4.98/0.607. 엔진 실측 필요",
+   "hint": "λ"
+  },
+  {
+   "id": "H37-c2",
+   "title": "다섯 장르 모두",
+   "text": "모든 목록이 장르 5개(genreDiversity 4.95 이상)이면서 hit@5 0.6 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "genreDiversity",
+     "op": ">=",
+     "value": 4.95
+    },
+    {
+     "metric": "hitAt5",
+     "op": ">=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rec_rerank"
+    ]
+   },
+   "basis": "직접 계산: λ 1 → 4.98/0.607, λ 2 → 5.0/0.607. 엔진 실측 필요"
+  }
+ ],
+ "ethics": "유럽연합 디지털서비스법은 큰 플랫폼이 '개인 맞춤이 아닌 추천'을 고를 수 있게 하라고 정했다. 우리 반이 쓰는 앱에 이런 선택지가 있다면 쓸까?",
+ "showCode": true,
+ "ethicsTeacherNote": "필터 버블·에코 체임버, EU DSA 제38조(프로파일링 없는 추천 옵션), 추천의 사회적 책임.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H37",
+  "genreDiversity": 4.98,
+  "hitAt5": 0.607,
+  "note": "rec_rerank LAMBDA: 안 읽은 책 중 한 권씩 5권을 고르며 점수 − λ × (이미 고른 같은 장르 책 수)가 가장 큰 책을 고름. genreDiversity = hitAt5 계산 대상 학생들의 상위 5권 장르 수 평균, catalogCoverage = 그 목록들에 나온 책 수 ÷ 42. vis_rec_coverage = 책마다 추천된 횟수 막대"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "λ를 아주 크게",
+   "message": "λ가 크면 장르는 고르게 섞이지만 점수가 낮은 책도 올라와요. 적중률을 함께 봐요."
+  }
+ ],
+ "glossary": [
+  "filter_bubble",
+  "diversity",
+  "catalog_coverage",
+  "reranking",
+  "recommender_system"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

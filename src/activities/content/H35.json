@@ -1,0 +1,352 @@
+{
+ "id": "H35",
+ "level": "high",
+ "unit": 7,
+ "tier": "basic",
+ "title": "새로 들어온 책 추천하기",
+ "minutes": 55,
+ "summary": "아무도 별점을 주지 않은 새 책은 협업 필터링으로 추천할 수 없다(차가운 시작 문제). 책의 장르 정보와 학생의 장르 취향으로 추천하는 콘텐츠 기반 방법을 만들어 새 책 6권의 별점을 예측하고, 협업 필터링과 비교한다.",
+ "goals": [
+  "차가운 시작 문제를 설명할 수 있다.",
+  "콘텐츠 기반 추천의 원리를 설명할 수 있다.",
+  "콘텐츠 기반과 협업 필터링의 장단점을 비교할 수 있다."
+ ],
+ "concepts": [
+  "cold_start",
+  "content_based_filtering",
+  "collaborative_filtering",
+  "user_profile"
+ ],
+ "dataset": "books",
+ "engine": {
+  "type": "recommend",
+  "config": {}
+ },
+ "explanation": {
+  "title": "책 내용을 보고 추천하기",
+  "body": [
+   "협업 필터링은 '누가 무엇을 좋아했나'만 본다. 새로 들어온 책은 아무도 별점을 안 줬으니 추천할 근거가 없다. 새로 가입한 학생도 마찬가지다. 이것을 차가운 시작 문제라고 한다.",
+   "콘텐츠 기반 추천은 책의 특징(장르, 작가, 주제어)을 본다. 학생이 지금까지 준 별점으로 '장르 취향'(사용자 프로필)을 만들고, 새 책의 장르와 맞춰 별점을 예측한다.",
+   "이 활동의 예측: 학생 평균 + 0.8 × (그 장르에 준 평균 − 학생 평균). 추리를 평소보다 좋게 보는 학생은 새 추리 책도 좋게 볼 것이라고 예측한다.",
+   "콘텐츠 기반은 새 책에 강하지만 학생이 이미 좋아한 장르만 계속 권하기 쉽다. 실제 서비스는 두 방법을 섞어 쓴다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_ratings",
+  "vis_ratings",
+  "ratings_split",
+  "data_new_items",
+  "rec_popular",
+  "rec_user_cf",
+  "rec_content",
+  "eval_rec",
+  "vis_profile",
+  "vis_recommend"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "data_new_items",
+   "fields": {
+    "N": 6
+   }
+  },
+  {
+   "type": "rec_user_cf",
+   "fields": {
+    "K": 10
+   }
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_recommend",
+   "fields": {
+    "USER": 1
+   }
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "data_new_items",
+   "fields": {
+    "N": 6
+   }
+  },
+  {
+   "type": "rec_content"
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_profile",
+   "fields": {
+    "USER": 1
+   }
+  },
+  {
+   "type": "vis_recommend",
+   "fields": {
+    "USER": 1
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "학교 도서관에 새 책이 들어왔다. 아직 아무도 읽지 않았는데, 누구에게 먼저 권하면 좋을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: 'data_ratings' → 'ratings_split' → 'data_new_items' → 'rec_user_cf' → 'eval_rec' → 'vis_recommend'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_recommend"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. '새 책 [6]권 넣기'는 장르마다 한 권씩, 학습 별점을 모두 지운 책을 만든다. 1번 학생의 추천 목록에 새 책이 나오나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "협업 필터링은 새 책을 읽은 이웃이 없어서 그 책의 예측이 학생 평균에 머문다. 새 책은 목록 위로 거의 올라오지 못한다."
+  },
+  {
+   "kind": "task",
+   "text": "추천 방법을 '장르 취향으로 추천'으로 바꾸고 '1번 학생의 취향 보기'를 붙여 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "rec_content"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "새 책에 대한 RMSE를 비교하자. 전체 평균, 학생 평균, 장르 취향 중 어느 것이 가장 낫나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "새 책 RMSE: 전체 평균 1.046, 학생 평균 1.004, 장르 취향 0.811. 장르 정보 덕분에 아무도 안 읽은 책도 꽤 잘 예측한다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'새 책 넣기'를 빼고 장르 취향 추천과 이웃 10명 추천을 각각 실행해 RMSE와 hit@5를 적는다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "새 책이 아닐 때도 장르 취향 추천이 이웃 추천보다 좋았나? 이 데이터에서 왜 그럴까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "장르 취향 RMSE 0.891, hit@5 0.787로 이웃 10명(0.946, 0.639)보다 좋다. 이 가상 데이터는 학생 취향을 장르로 만들어서 장르 정보가 아주 강하다. 실제 데이터에서는 장르 말고도 작가·문체·친구 영향이 있어 협업 필터링이 찾는 숨은 무늬가 더 중요할 때가 많다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H35-q1",
+   "text": "가입한 지 1분 된 새 회원에게 쓸 수 있는 추천은?",
+   "choices": [
+    "사용자 기반 협업 필터링",
+    "인기 추천, 또는 가입할 때 고른 관심 장르로 하는 콘텐츠 기반 추천",
+    "아무것도",
+    "행렬 분해"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H35-q2",
+   "text": "학생 평균 3.0, 추리에 준 평균 4.0이면 새 추리 책 예측은? (예측 = 학생 평균 + 0.8 × 차이)",
+   "choices": [
+    "3.0",
+    "3.8",
+    "4.0",
+    "4.8"
+   ],
+   "answer": 1,
+   "explain": "3.0 + 0.8 × 1.0 = 3.8.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H35-q3",
+   "text": "콘텐츠 기반 추천의 약점은?",
+   "choices": [
+    "새 책을 추천 못 한다",
+    "좋아하던 장르만 계속 권해 새로운 취향을 발견하기 어렵다",
+    "계산이 불가능하다",
+    "장르가 필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H35-q4",
+   "text": "쇼핑몰이 상품 정보 대신 '사람들이 많이 산 것'만으로 추천하면 생기는 일은?",
+   "choices": [
+    "새 상품과 작은 가게 상품이 추천에 잘 안 나와 더 안 팔린다",
+    "모두 공평하다",
+    "새 상품이 더 잘 팔린다",
+    "변화 없다"
+   ],
+   "answer": 0,
+   "explain": "인기가 인기를 부르는 현상(부익부).",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H35-c1",
+   "title": "새 책도 정확하게",
+   "text": "새 책 6권을 넣고, 새 책 별점 RMSE 0.85 이하를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "rmse",
+     "op": "<=",
+     "value": 0.85
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_new_items"
+    ]
+   },
+   "basis": "직접 계산: 장르 취향 0.811, 학생 평균 1.004, 전체 평균 1.046",
+   "hint": "협업 필터링은 새 책을 모른다."
+  },
+  {
+   "id": "H35-c2",
+   "title": "상위 5권 적중",
+   "text": "hit@5 0.75 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "hitAt5",
+     "op": ">=",
+     "value": 0.75
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_rec"
+    ]
+   },
+   "basis": "직접 계산: 장르 취향 0.787, 이웃 10명 0.639"
+  }
+ ],
+ "ethics": "추천 시스템이 학생에게 같은 장르만 계속 권한다면, 학생의 독서는 넓어질까 좁아질까? 추천을 만든 사람은 무엇을 더 생각해야 할까?",
+ "showCode": false,
+ "ethicsTeacherNote": "필터 버블은 H37에서 다룸. 여기서는 문제 제기만.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H35",
+  "rmse": 0.811,
+  "note": "data_new_items N: 장르마다 책 하나(id 0, 7, 14, 21, 28, 35)의 학습 별점을 모두 지움. 이 블록이 있으면 eval_rec의 rmse는 새 책 칸(전체 별점 중 그 책 칸)만으로 계산, hitAt5는 그대로. rec_content: 학생 평균 + 0.8 × (그 장르 학습 별점 평균 − 학생 평균), 그 장르 별점이 없으면 학생 평균"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "새 책에 협업 필터링",
+   "message": "아무도 안 읽은 책은 이웃 정보가 없어요. 책의 장르를 쓰는 추천을 써 보세요."
+  }
+ ],
+ "glossary": [
+  "cold_start",
+  "content_based_filtering",
+  "collaborative_filtering",
+  "user_profile"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "data_new_items",
+   "fields": {
+    "N": 6
+   }
+  },
+  {
+   "type": "rec_user_cf",
+   "fields": {
+    "K": 10
+   }
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_recommend",
+   "fields": {
+    "USER": 1
+   }
+  }
+ ]
+}

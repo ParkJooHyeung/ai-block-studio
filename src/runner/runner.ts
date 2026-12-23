@@ -273,6 +273,7 @@ export class Runner {
       table: () => ({ train: this.trainSet(ctx), eval: ctx.test ?? ctx.val ?? this.trainSet(ctx) }),
       setTable: (p) => { for (const k of ['data', 'train', 'test'] as const) if (p[k]) ctx[k] = p[k]; },
       tables: () => ({ data: ctx.data, train: ctx.train, test: ctx.test }),
+      runBody: (steps) => this.runSteps(steps, ctx, 1),
     };
   }
 

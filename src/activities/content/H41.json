@@ -1,0 +1,301 @@
+{
+ "id": "H41",
+ "level": "high",
+ "unit": 8,
+ "tier": "advanced",
+ "title": "라벨 잡음과 데이터 카드",
+ "minutes": 50,
+ "summary": "훈련 라벨의 10~40%를 일부러 틀리게 바꿔 모델이 얼마나 버티는지 실험하고, 이웃 수 같은 설정으로 잡음에 강한 모델을 만든다. 마지막으로 데이터의 목적·출처·라벨링 방법·한계를 적은 데이터 카드를 작성해 활동 결과와 함께 내보낸다.",
+ "goals": [
+  "라벨 잡음이 모델에 주는 영향을 실험으로 보일 수 있다.",
+  "잡음에 강한 설정을 찾고 이유를 설명할 수 있다.",
+  "데이터 카드의 항목을 채워 데이터의 한계를 알릴 수 있다."
+ ],
+ "concepts": [
+  "label_noise",
+  "robustness",
+  "data_card",
+  "data_documentation"
+ ],
+ "dataset": "fruit",
+ "engine": {
+  "type": "knn",
+  "config": {}
+ },
+ "explanation": {
+  "title": "틀린 정답에 버티기, 그리고 기록하기",
+  "body": [
+   "H38에서 사람이 붙인 라벨은 틀릴 수 있음을 보았다. 훈련 라벨의 일부가 틀리면 모델은 틀린 것도 배운다. 얼마나 틀려야 모델이 무너질까?",
+   "KNN에서 K = 1이면 가장 가까운 한 점의 라벨을 그대로 따른다. 그 점이 틀린 라벨이면 바로 틀린다. K가 크면 여러 이웃이 투표해서 틀린 라벨 몇 개는 묻힌다.",
+   "데이터 카드는 데이터의 설명서다. 무엇을 위해 모았나(목적), 어디서 왔나(출처), 누가 어떻게 라벨을 붙였나(라벨링), 무엇을 대표하지 못하나(한계), 어떻게 써야 하나(권장 사용)를 적는다. 구글과 허깅페이스 같은 곳에서 데이터를 공개할 때 쓴다.",
+   "이 활동의 데이터 카드는 모두 가상 데이터라는 것과, 잡음 실험 결과를 함께 적는다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "data_label_noise",
+  "data_normalize",
+  "model_knn",
+  "train_fit",
+  "eval_accuracy",
+  "flow_seeds",
+  "exp_record",
+  "vis_results_table",
+  "data_card",
+  "export_report"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_label_noise",
+   "fields": {
+    "RATE": 20
+   }
+  },
+  {
+   "type": "data_normalize"
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 15
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "data_card",
+   "fields": {
+    "PURPOSE": "과일 종류 분류 실습",
+    "SOURCE": "가상으로 만든 데이터 150개",
+    "LABELING": "생성 규칙으로 붙인 라벨, 실험에서 일부를 일부러 틀리게 바꿈",
+    "LIMITS": "세 종류·세 특징뿐이라 실제 과일 다양성을 대표하지 못함"
+   }
+  },
+  {
+   "type": "export_report",
+   "fields": {
+    "FORMAT": "html"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "시험 공부용 정답지에 틀린 답이 10% 섞여 있다면 공부한 결과는 어떻게 될까? 40%라면?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 과일 → 나누기 → '훈련 라벨 [20]% 틀리게 바꾸기' → 정규화 → KNN K = 1 → 학습 → 정확도를 조립해 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "data_label_noise"
+   },
+   "answer": "K = 1의 정확도는 약 0.75(시드 20개 평균)로, 잡음 없을 때(0.958)보다 크게 떨어진다."
+  },
+  {
+   "kind": "task",
+   "text": "K를 5와 15로, 잡음을 0, 10, 40%로 바꿔 결과 표를 채운다. 시드 반복과 기록 블록을 써도 좋다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 6
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "잡음이 늘 때 K = 1, 5, 15의 정확도는 어떻게 변하나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "잡음 40%에서 K = 1 0.638, K = 5 0.765, K = 15 0.908. K가 클수록 잡음에 강하다. 이웃 열다섯 중 틀린 라벨은 평균 여섯이라 맞는 라벨이 투표에서 이긴다. 대신 잡음이 없을 때도 K가 너무 크면 경계가 뭉개질 수 있다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'데이터 카드' 블록을 붙여 목적, 출처, 라벨링 방법, 한계 칸을 채우고 보고서로 내보낸다. 잡음 실험 결과 한 줄도 한계 칸에 쓴다.",
+   "minutes": 8,
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "data_card"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "친구의 데이터 카드를 읽고, 이 데이터를 쓰면 안 되는 곳을 하나 찾아 알려 주자.",
+   "minutes": 4,
+   "widget": null,
+   "check": null,
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H41-q1",
+   "text": "K = 5, 이웃 다섯 중 라벨 둘이 틀렸다(둘 다 같은 틀린 클래스). 나머지 셋이 맞으면 예측은?",
+   "choices": [
+    "틀림",
+    "맞음",
+    "비김",
+    "알 수 없음"
+   ],
+   "answer": 1,
+   "explain": "3 : 2로 맞는 라벨이 이긴다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H41-q2",
+   "text": "훈련 120개의 20%를 틀리게 바꾸면 틀린 라벨은 몇 개인가?",
+   "choices": [
+    "12",
+    "20",
+    "24",
+    "96"
+   ],
+   "answer": 2,
+   "explain": "120 × 0.2 = 24.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H41-q3",
+   "text": "데이터 카드에 꼭 들어가야 하는 것이 아닌 것은?",
+   "choices": [
+    "수집 목적",
+    "라벨을 붙인 방법",
+    "알려진 한계와 편향",
+    "데이터를 만든 사람의 취미"
+   ],
+   "answer": 3,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H41-q4",
+   "text": "얼굴 사진 데이터의 카드에 '대부분 20~30대'라고 적혀 있다면, 이 데이터로 만든 AI를 어디에 쓰면 조심해야 할까?",
+   "choices": [
+    "20대 서비스",
+    "어린이나 노인이 많은 곳(예: 요양원 출입)",
+    "어디든 괜찮다",
+    "사진 앱 필터"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H41-c1",
+   "title": "20% 잡음에 버티기",
+   "text": "훈련 라벨 20% 잡음에서 테스트 정확도 95% 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    },
+    {
+     "metric": "labelNoise",
+     "op": ">=",
+     "value": 20
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_label_noise"
+    ]
+   },
+   "basis": "직접 계산(시드 20개 평균): K = 15 0.962, K = 5 0.917, K = 1 0.75",
+   "hint": "K"
+  },
+  {
+   "id": "H41-c2",
+   "title": "절반 가까이 틀려도",
+   "text": "훈련 라벨 40% 잡음에서 테스트 정확도 88% 이상을 만들고, 데이터 카드를 채워 보고서로 내보내자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.88
+    },
+    {
+     "metric": "labelNoise",
+     "op": ">=",
+     "value": 40
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_label_noise",
+     "data_card",
+     "export_report"
+    ]
+   },
+   "basis": "직접 계산: K = 15 0.908, K = 5 0.765. 시험 30개라 한 번 실행은 흔들림"
+  }
+ ],
+ "ethics": "많은 AI가 인터넷에서 모은 데이터로 학습하지만, 데이터 카드 없이 공개되기도 한다. 데이터의 출처와 한계를 알리지 않는 것은 누구에게 어떤 피해를 줄까?",
+ "showCode": true,
+ "ethicsTeacherNote": "Datasheets for Datasets(Gebru 외), 데이터 출처 투명성, 저작권·동의 문제.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H41",
+  "testAccuracy": 0.962,
+  "note": "data_label_noise RATE(%): 훈련 줄 중 RATE%를 골라 다른 클래스로 무작위로 바꿈(시험 라벨은 그대로). labelNoise = RATE 값. data_card PURPOSE SOURCE LABELING LIMITS: 글자 칸, 보고서와 활동 기록에 들어감"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "잡음 블록을 나누기 앞에",
+   "message": "잡음은 훈련 라벨에만 넣어요. 나누기 뒤에 두어야 시험 라벨이 깨끗하게 남아요."
+  }
+ ],
+ "glossary": [
+  "label_noise",
+  "robustness",
+  "data_card",
+  "data_documentation"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

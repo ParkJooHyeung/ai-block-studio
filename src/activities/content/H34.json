@@ -1,0 +1,349 @@
+{
+ "id": "H34",
+ "level": "high",
+ "unit": 7,
+ "tier": "basic",
+ "title": "비슷한 친구가 좋아한 책",
+ "minutes": 55,
+ "summary": "도서관 책 42권에 학생 90명이 준 별점표로 추천 시스템을 만든다. 모두에게 인기 책을 권하는 방법과, 나와 별점이 비슷한 친구들이 좋아한 책을 권하는 방법(사용자 기반 협업 필터링)을 별점 오차와 '좋아할 책을 상위 5권에 넣었나'로 비교한다.",
+ "goals": [
+  "별점 행렬과 빈칸의 의미를 설명할 수 있다.",
+  "사용자 사이의 유사도로 별점을 예측하는 과정을 설명할 수 있다.",
+  "인기 추천과 개인화 추천을 지표로 비교할 수 있다."
+ ],
+ "concepts": [
+  "recommender_system",
+  "rating_matrix",
+  "collaborative_filtering",
+  "cosine_similarity",
+  "rmse"
+ ],
+ "dataset": "books",
+ "engine": {
+  "type": "recommend",
+  "config": {}
+ },
+ "explanation": {
+  "title": "나와 취향이 비슷한 사람",
+  "body": [
+   "별점 행렬은 줄이 학생, 칸이 책인 표다. 학생마다 8~16권만 읽어서 표의 대부분은 빈칸이다. 추천은 이 빈칸을 예측하는 일이다.",
+   "인기 추천은 모든 학생에게 평균 별점이 높은 책을 권한다. 간단하지만 모두에게 같은 목록이 나온다.",
+   "사용자 기반 협업 필터링은 나와 함께 읽은 책의 별점이 비슷한 학생(이웃)을 찾는다. 이웃들이 그 책을 자기 평균보다 얼마나 좋게 봤는지를 유사도만큼 가중 평균해 내 별점을 예측한다.",
+   "평가는 두 가지로 한다. RMSE는 숨긴 별점을 얼마나 가깝게 맞혔는지(작을수록 좋음), hit@5는 숨겨 둔 '좋아한 책(4점 이상)'이 안 읽은 책 추천 상위 5권에 든 학생 비율이다."
+  ],
+  "formula": "\\hat r_{u,i}=\\bar r_u+\\frac{\\sum_{v} s_{u,v}(r_{v,i}-\\bar r_v)}{\\sum_v |s_{u,v}|}"
+ },
+ "toolbox": [
+  "data_ratings",
+  "vis_ratings",
+  "ratings_split",
+  "rec_popular",
+  "rec_user_cf",
+  "eval_rec",
+  "vis_neighbors",
+  "vis_recommend"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "vis_ratings"
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "rec_popular"
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_recommend",
+   "fields": {
+    "USER": 1
+   }
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "vis_ratings"
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "rec_user_cf",
+   "fields": {
+    "K": 10
+   }
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_neighbors",
+   "fields": {
+    "USER": 1
+   }
+  },
+  {
+   "type": "vis_recommend",
+   "fields": {
+    "USER": 1
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "친구에게 책을 추천받을 때, 아무 친구보다 '나랑 취향이 비슷한 친구'의 추천을 더 믿는 이유는 뭘까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: 'data_ratings' → 'vis_ratings' → 'ratings_split' → 'rec_popular' → 'eval_rec' → 'vis_recommend'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_recommend"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 별점표를 본다. 빈칸이 얼마나 많은가?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "별점은 1,074개로, 90 × 42 = 3,780칸 중 약 28%만 차 있다. 나머지 72%가 빈칸이다."
+  },
+  {
+   "kind": "observe",
+   "text": "인기 추천의 RMSE와 hit@5는? 1번 학생과 다른 학생의 추천 목록을 비교해 보자.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "RMSE 1.044, hit@5 0.459. 학생이 이미 읽은 책만 빼고 모두 거의 같은 목록을 받는다."
+  },
+  {
+   "kind": "task",
+   "text": "추천 방법을 '비슷한 친구 [10]명으로 추천'으로 바꾸고 '1번 학생의 이웃 보기'를 붙여 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "rec_user_cf"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "1번 학생의 이웃들은 어떤 장르를 좋아하나? RMSE와 hit@5는 얼마나 좋아졌나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "이웃들은 1번 학생이 좋아한 장르를 함께 좋아하는 학생이 많다. RMSE 1.044 → 0.946, hit@5 0.459 → 0.639로 좋아진다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "이웃 수를 3, 30, 89(전원)로 바꿔 RMSE를 표에 적는다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "이웃이 너무 적거나 많으면 왜 나빠질까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "3명 0.978, 10명 0.946, 30명 0.98, 전원 0.98. 적으면 몇 명의 우연한 별점에 흔들리고, 많으면 취향이 다른 학생까지 섞여 인기 추천에 가까워진다. KNN(1단원)의 K와 같은 맞바꿈이다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H34-q1",
+   "text": "나와 친구가 같이 읽은 책 세 권의 별점이 나 (5, 1, 4), 친구 (4, 2, 5)이다. 두 사람은 비슷한 편인가?",
+   "choices": [
+    "비슷하다: 좋아하고 싫어하는 책이 같다",
+    "정반대다",
+    "알 수 없다",
+    "별점이 달라서 남이다"
+   ],
+   "answer": 0,
+   "explain": "높낮이 방향이 같으면 유사도가 높다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H34-q2",
+   "text": "숨긴 별점 4, 2에 예측 3, 3이면 RMSE는?",
+   "choices": [
+    "0",
+    "1",
+    "2",
+    "0.5"
+   ],
+   "answer": 1,
+   "explain": "√((1² + 1²) ÷ 2) = 1.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H34-q3",
+   "text": "인기 추천의 장점은?",
+   "choices": [
+    "개인 취향을 잘 맞힌다",
+    "처음 온 사용자에게도 바로 쓸 수 있고 계산이 간단하다",
+    "빈칸이 없다",
+    "항상 가장 정확하다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H34-q4",
+   "text": "동영상 앱이 '비슷한 사람들이 본 영상'을 추천하려면 무엇이 필요할까? 그것의 걱정거리는?",
+   "choices": [
+    "아무것도",
+    "많은 사람의 시청 기록. 기록을 어디까지 모으고 어떻게 지키는지가 문제다",
+    "영상 길이",
+    "화면 크기"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H34-c1",
+   "title": "더 가깝게",
+   "text": "추천 RMSE 0.96 이하를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "rmse",
+     "op": "<=",
+     "value": 0.96
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rec_user_cf"
+    ]
+   },
+   "basis": "직접 계산: 이웃 10명 0.946, 3명 0.978, 30명 0.98",
+   "hint": "이웃 수"
+  },
+  {
+   "id": "H34-c2",
+   "title": "좋아할 책 찾기",
+   "text": "hit@5 0.6 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "hitAt5",
+     "op": ">=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rec_user_cf"
+    ]
+   },
+   "basis": "직접 계산: 이웃 10명 0.639, 30명 0.59, 인기 0.459"
+  }
+ ],
+ "ethics": "도서관 대출 기록으로 '이 학생은 이런 책을 좋아한다'를 선생님이나 친구가 볼 수 있다면 어떤 문제가 생길까? 도서관은 왜 대출 기록을 비밀로 할까?",
+ "showCode": false,
+ "ethicsTeacherNote": "도서관 이용 기록의 비밀 보장(도서관법·사서 윤리), 추천 데이터의 민감성.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H34",
+  "rmse": 0.946,
+  "hitAt5": 0.639,
+  "note": "ratings_split RATIO = 별점 칸 중 학습 비율(섞는 시드 70). rec_user_cf K: 평균을 뺀 별점의 코사인 유사도, 그 책을 읽은 학생 중 유사도 상위 K명 가중 평균, 1~5로 자름. hitAt5: 시험 칸에 4점 이상 책이 있는 학생마다, 학습에서 안 읽은 책 중 예측 상위 5권에 그 책이 하나라도 들면 적중"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "이웃 수를 1로",
+   "message": "이웃이 한 명이면 그 친구의 우연한 별점에 크게 흔들려요."
+  }
+ ],
+ "glossary": [
+  "recommender_system",
+  "rating_matrix",
+  "collaborative_filtering",
+  "cosine_similarity",
+  "rmse"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "vis_ratings"
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "rec_popular"
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_recommend",
+   "fields": {
+    "USER": 1
+   }
+  }
+ ]
+}

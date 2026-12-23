@@ -1,0 +1,393 @@
+{
+ "id": "H38",
+ "level": "high",
+ "unit": 8,
+ "tier": "basic",
+ "title": "라벨은 누가 붙이나",
+ "minutes": 55,
+ "summary": "과일 150개에 세 사람(가·나·다)이 붙인 라벨을 비교한다. 두 사람이 얼마나 같은 라벨을 붙였는지를 우연 일치까지 고려한 카파(κ)로 재고, 다수결로 라벨을 합친다. 누구의 라벨로 학습하느냐에 따라 모델 정확도가 어떻게 바뀌는지 확인한다.",
+ "goals": [
+  "라벨링이 사람의 판단이라 틀릴 수 있음을 설명할 수 있다.",
+  "일치율과 카파를 계산할 수 있다.",
+  "다수결로 라벨 품질을 높이는 방법과 한계를 설명할 수 있다."
+ ],
+ "concepts": [
+  "labeling",
+  "inter_annotator_agreement",
+  "cohen_kappa",
+  "majority_vote",
+  "label_noise"
+ ],
+ "dataset": "fruit_labels",
+ "engine": {
+  "type": "knn",
+  "config": {}
+ },
+ "explanation": {
+  "title": "정답도 사람이 만든다",
+  "body": [
+   "지도학습의 정답(라벨)은 사람이 붙인다. 사람은 피곤하거나 서두르거나 헷갈려서 틀린다. 그래서 같은 데이터에 여러 사람이 라벨을 붙이고 서로 얼마나 같은지 본다.",
+   "일치율은 두 사람이 같은 라벨을 붙인 비율이다. 그런데 아무렇게나 붙여도 어느 정도는 우연히 같다. 카파는 우연 일치를 빼고 본 일치 정도다. 1이면 완전 일치, 0이면 우연 수준이다. 보통 0.6~0.8이면 상당한 일치로 본다.",
+   "다수결은 세 사람 중 두 사람 이상이 붙인 라벨을 고른다. 한 사람이 틀려도 나머지 둘이 맞으면 바로잡힌다. 그러나 여러 사람이 같은 방향으로 틀리면(모두 귤과 오렌지를 헷갈림) 다수결도 틀린다.",
+   "이 활동에는 채점용 '진짜 라벨'이 있지만, 실제로는 진짜 라벨을 모른다. 그래서 일치도로 라벨 품질을 짐작한다."
+  ],
+  "formula": "\\kappa=\\frac{p_o-p_e}{1-p_e}"
+ },
+ "toolbox": [
+  "data_labels",
+  "vis_label_compare",
+  "eval_agreement",
+  "label_vote",
+  "label_use",
+  "data_split",
+  "data_normalize",
+  "model_knn",
+  "train_fit",
+  "eval_accuracy"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_labels",
+   "fields": {
+    "NAME": "fruit_labels"
+   }
+  },
+  {
+   "type": "vis_label_compare"
+  },
+  {
+   "type": "eval_agreement",
+   "fields": {
+    "A": "가",
+    "B": "나"
+   }
+  },
+  {
+   "type": "label_use",
+   "fields": {
+    "WHO": "다"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_normalize"
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_labels",
+   "fields": {
+    "NAME": "fruit_labels"
+   }
+  },
+  {
+   "type": "vis_label_compare"
+  },
+  {
+   "type": "eval_agreement",
+   "fields": {
+    "A": "가",
+    "B": "나"
+   }
+  },
+  {
+   "type": "label_vote"
+  },
+  {
+   "type": "label_use",
+   "fields": {
+    "WHO": "다수결"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_normalize"
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "친구 셋이 사진 150장에 '사과·귤·배'를 붙인다. 셋의 라벨이 다르면 누구 말을 믿어야 할까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: 'data_labels' → 'vis_label_compare' → 'eval_agreement' → 'label_use' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '특징 크기 맞추기 (표준화)' → '이웃 찾기 모델 K = [5]' → '학습하기' → '정확도 보기'. 칸의 값도 똑같이 맞춘다. 흩어진 블록에 없는 '정확도 보기'은(는) 블록 꾸러미에서 찾아 온다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_accuracy"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 세 사람의 라벨 비교표를 본다. 누가 가장 자주 다른 라벨을 붙였나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "다가 가장 자주 다르다. 진짜 라벨과 비교한 정확도는 가 0.947, 나 0.873, 다 0.72다. 다는 사과와 배를 귤로 잘못 붙인 것이 많다."
+  },
+  {
+   "kind": "task",
+   "text": "'일치도 재기'의 두 사람을 가-나, 가-다, 나-다로 바꿔 카파를 적는다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "카파가 가장 높은 쌍과 낮은 쌍은? 진짜 라벨을 몰라도 누가 의심스러운지 알 수 있나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "가-나 0.73, 가-다 0.512, 나-다 0.47. 다가 들어간 쌍만 낮으니, 진짜 라벨이 없어도 다의 라벨을 다시 확인해야 한다는 것을 알 수 있다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "다의 라벨로 학습한 모델의 정확도(진짜 라벨로 시험)는?",
+   "minutes": 3,
+   "widget": "chart",
+   "check": null,
+   "answer": "약 0.817(시드 20개 평균). 진짜 라벨로 학습하면 0.962이다. 틀린 정답으로 배우면 모델도 틀린다."
+  },
+  {
+   "kind": "task",
+   "text": "'다수결로 합치기'를 넣고 '[다수결] 라벨 쓰기'로 바꿔 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "label_vote"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "다수결 라벨은 얼마나 정확한가? 다수결로 학습한 모델은?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "다수결 라벨 정확도 0.98로 가장 잘한 가(0.947)보다도 높다. 다수결로 학습한 모델은 0.962로 진짜 라벨(0.962)과 같다. 서로 다른 실수는 다수결이 지워 준다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H38-q1",
+   "text": "두 사람이 100개 중 80개에 같은 라벨을 붙였고, 우연히 같을 확률이 0.5라면 카파는?",
+   "choices": [
+    "0.8",
+    "0.6",
+    "0.3",
+    "0.5"
+   ],
+   "answer": 1,
+   "explain": "(0.8 − 0.5) ÷ (1 − 0.5) = 0.6.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H38-q2",
+   "text": "세 사람 라벨이 (사과, 배, 사과)이면 다수결은?",
+   "choices": [
+    "배",
+    "사과",
+    "귤",
+    "정할 수 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H38-q3",
+   "text": "다수결이 틀리는 경우는?",
+   "choices": [
+    "한 사람만 틀릴 때",
+    "두 사람 이상이 같은 라벨로 틀릴 때",
+    "세 사람이 모두 맞을 때",
+    "틀리지 않는다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H38-q4",
+   "text": "AI 학습용 라벨을 아주 낮은 임금으로 빠르게 붙이게 하는 일의 문제는?",
+   "choices": [
+    "없다",
+    "라벨 품질이 떨어지고, 라벨러의 노동 조건과 정신 건강(유해 이미지 검수 등) 문제가 생긴다",
+    "AI가 빨라진다",
+    "데이터가 늘어난다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H38-c1",
+   "title": "믿을 만한 두 사람",
+   "text": "카파 0.7 이상인 라벨러 쌍을 찾아 일치도를 재 보자.",
+   "goals": [
+    {
+     "metric": "kappa",
+     "op": ">=",
+     "value": 0.7
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_agreement"
+    ]
+   },
+   "basis": "직접 계산: 가-나 0.73, 가-다 0.512, 나-다 0.47"
+  },
+  {
+   "id": "H38-c2",
+   "title": "진짜 라벨 없이 95%",
+   "text": "진짜 라벨을 쓰지 않고(다수결 또는 사람 라벨) 테스트 정확도 95% 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "label_use"
+    ]
+   },
+   "basis": "직접 계산(시드 20개 평균): 다수결 0.962, 가 0.97, 다 0.817. label_use WHO=진짜면 카드 실패로 처리",
+   "hint": "다수결"
+  }
+ ],
+ "ethics": "AI 회사들은 라벨 작업을 다른 나라의 저임금 노동자에게 맡기기도 한다. 우리가 쓰는 AI의 '정답'을 만든 사람들을 어떻게 대우해야 할까?",
+ "showCode": false,
+ "ethicsTeacherNote": "데이터 라벨링 노동(고스트 워크), 유해 콘텐츠 검수자의 정신 건강 문제.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H38",
+  "kappa": 0.73,
+  "testAccuracy": 0.962,
+  "note": "fruit_labels.json. eval_agreement A B → kappa(Cohen). label_vote: 두 명 이상 같으면 그 라벨, 셋 다 다르면 가. label_use WHO = 가/나/다/다수결/진짜: 학습 라벨 선택(시험 채점은 항상 진짜 라벨). c2는 WHO=진짜면 실패"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "label_vote 없이 WHO=다수결",
+   "message": "다수결 라벨은 '다수결로 합치기' 블록이 먼저 만들어요."
+  }
+ ],
+ "glossary": [
+  "labeling",
+  "inter_annotator_agreement",
+  "cohen_kappa",
+  "majority_vote",
+  "label_noise"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_labels",
+   "fields": {
+    "NAME": "fruit_labels"
+   }
+  },
+  {
+   "type": "vis_label_compare"
+  },
+  {
+   "type": "eval_agreement",
+   "fields": {
+    "A": "가",
+    "B": "나"
+   }
+  },
+  {
+   "type": "label_use",
+   "fields": {
+    "WHO": "다"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_normalize"
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ]
+}

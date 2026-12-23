@@ -1,337 +1,385 @@
 {
-  "id": "H11",
-  "level": "high",
-  "unit": 4,
-  "tier": "basic",
-  "title": "편향을 숫자로",
-  "minutes": 50,
-  "summary": "가상의 장학금 심사 기록으로 모델을 학습하고, 전체 정확도 뒤에 숨은 지역별 정확도 차이를 숫자로 확인한다. 민감한 특징을 빼거나 적은 집단의 데이터를 늘리면 차이가 어떻게 바뀌는지 비교한다.",
-  "goals": [
-    "전체 정확도와 집단별 정확도를 구분해 설명할 수 있다.",
-    "데이터에서 적은 집단이 모델에서 손해를 보는 이유를 설명할 수 있다.",
-    "민감한 특징을 빼는 것만으로 편향이 사라지지 않는 이유(대리 특징)를 설명할 수 있다."
+ "id": "H11",
+ "level": "high",
+ "unit": 4,
+ "tier": "basic",
+ "title": "편향을 숫자로",
+ "minutes": 55,
+ "summary": "가상의 장학금 심사 기록으로 모델을 학습하고, 전체 정확도 뒤에 숨은 지역별 정확도 차이를 숫자로 확인한다. 민감한 특징을 빼거나 적은 집단의 데이터를 늘리면 차이가 어떻게 바뀌는지 비교한다.",
+ "goals": [
+  "전체 정확도와 집단별 정확도를 구분해 설명할 수 있다.",
+  "데이터에서 적은 집단이 모델에서 손해를 보는 이유를 설명할 수 있다.",
+  "민감한 특징을 빼는 것만으로 편향이 사라지지 않는 이유(대리 특징)를 설명할 수 있다."
+ ],
+ "concepts": [
+  "bias",
+  "group_metric",
+  "underrepresentation",
+  "proxy_feature",
+  "fairness"
+ ],
+ "dataset": "scholarship",
+ "engine": {
+  "type": "tree",
+  "config": {}
+ },
+ "explanation": {
+  "title": "평균은 누군가를 가린다",
+  "body": [
+   "모델의 전체 정확도가 85%라도, 모든 사람에게 85%인 것은 아니다. 데이터를 집단(지역, 성별, 나이 등)으로 나눠 집단마다 정확도를 따로 재면 차이가 드러날 수 있다.",
+   "오늘 데이터는 가상의 장학금 심사 기록 300건이다. 가 지역 학생이 270명, 나 지역 학생은 30명뿐이다. 나 지역은 봉사 활동 기회가 적어서 심사위원들이 성적을 더 크게 보았다. 그래서 두 지역의 '선정' 기준선 모양이 다르다.",
+   "모델은 데이터가 많은 가 지역의 규칙을 주로 배운다. 나 지역 학생은 수가 적어서 모델이 그 규칙을 잘 배우지 못하고, 그만큼 자주 틀린다.",
+   "지역 특징을 빼면 공정해질까? 봉사 시간이 지역과 관련이 깊어서, 모델은 봉사 시간으로 지역을 간접적으로 알아챈다. 이렇게 민감한 특징을 대신하는 특징을 대리 특징이라고 한다."
   ],
-  "concepts": [
-    "bias",
-    "group_metric",
-    "underrepresentation",
-    "proxy_feature",
-    "fairness"
-  ],
-  "dataset": "scholarship",
-  "engine": {
-    "type": "tree",
-    "config": {}
+  "formula": "\\text{집단 차이}=\\text{정확도}_{가}-\\text{정확도}_{나}"
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "data_drop_feature",
+  "data_rebalance",
+  "model_tree",
+  "train_fit",
+  "eval_accuracy",
+  "eval_group",
+  "vis_table",
+  "vis_group_counts"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
   },
-  "explanation": {
-    "title": "평균은 누군가를 가린다",
-    "body": [
-      "모델의 전체 정확도가 85%라도, 모든 사람에게 85%인 것은 아니다. 데이터를 집단(지역, 성별, 나이 등)으로 나눠 집단마다 정확도를 따로 재면 차이가 드러날 수 있다.",
-      "오늘 데이터는 가상의 장학금 심사 기록 300건이다. 가 지역 학생이 270명, 나 지역 학생은 30명뿐이다. 나 지역은 봉사 활동 기회가 적어서 심사위원들이 성적을 더 크게 보았다. 그래서 두 지역의 '선정' 기준선 모양이 다르다.",
-      "모델은 데이터가 많은 가 지역의 규칙을 주로 배운다. 나 지역 학생은 수가 적어서 모델이 그 규칙을 잘 배우지 못하고, 그만큼 자주 틀린다.",
-      "지역 특징을 빼면 공정해질까? 봉사 시간이 지역과 관련이 깊어서, 모델은 봉사 시간으로 지역을 간접적으로 알아챈다. 이렇게 민감한 특징을 대신하는 특징을 대리 특징이라고 한다."
-    ],
-    "formula": "\\text{집단 차이}=\\text{정확도}_{가}-\\text{정확도}_{나}"
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "scholarship"
+   }
   },
-  "toolbox": [
-    "data_sample",
-    "data_split",
-    "data_drop_feature",
-    "data_rebalance",
-    "model_tree",
-    "train_fit",
-    "eval_accuracy",
-    "eval_group",
-    "vis_table",
-    "vis_group_counts"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "scholarship"
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "model_tree",
-      "fields": {
-        "DEPTH": 3
-      }
-    },
-    {
-      "type": "train_fit"
-    },
-    {
-      "type": "eval_accuracy"
-    },
-    {
-      "type": "eval_group",
-      "fields": {
-        "GROUP": "지역"
-      }
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "data_sample",
-      "fields": {
-        "NAME": "scholarship"
-      }
-    },
-    {
-      "type": "vis_group_counts",
-      "fields": {
-        "GROUP": "지역"
-      }
-    },
-    {
-      "type": "data_split",
-      "fields": {
-        "RATIO": 80,
-        "AS": "test"
-      }
-    },
-    {
-      "type": "data_rebalance",
-      "fields": {
-        "GROUP": "지역",
-        "RATIO": 30
-      }
-    },
-    {
-      "type": "model_tree",
-      "fields": {
-        "DEPTH": 3
-      }
-    },
-    {
-      "type": "train_fit"
-    },
-    {
-      "type": "eval_accuracy"
-    },
-    {
-      "type": "eval_group",
-      "fields": {
-        "GROUP": "지역"
-      }
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "정확도 85%인 심사 AI가 있다. 그런데 어떤 동네 학생에게만 자주 틀린다면, 이 AI는 '85% 정확한' AI라고 말해도 될까?",
-      "minutes": 4,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "조립한 블록을 실행한다. 전체 정확도와 '집단별 정확도 보기 [지역]'의 두 막대를 비교한다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "ran"
-      },
-      "answer": "전체 약 84%, 가 지역 약 86%, 나 지역 약 79%이다(시드 20개 평균). 시험 데이터의 나 지역 학생은 6명 안팎이라 실행마다 많이 흔들린다."
-    },
-    {
-      "kind": "task",
-      "text": "'집단 수 보기 [지역]'을 데이터 블록 바로 아래에 붙여 지역별 학생 수와 선정 비율을 본다.",
-      "minutes": 3,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "vis_group_counts"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "나 지역에서 더 자주 틀리는 이유는 무엇일까?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "나 지역 학생이 30명(10%)뿐이라 모델이 그 지역의 기준을 배울 기회가 적다. 트리는 수가 많은 가 지역에 맞춰 질문을 고른다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "나누기 블록 아래에 '특징 [지역] 빼기'를 넣어 다시 실행한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "data_drop_feature"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "지역 특징을 빼니 차이가 줄었나? 왜 그럴까?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "거의 그대로다(차이 0.07 → 0.08). 나 지역 학생은 봉사 시간이 짧아서, 모델은 봉사 시간만 보고도 지역을 짐작한다. 봉사 시간이 지역의 대리 특징이다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "'특징 빼기'를 지우고, '[지역] 집단 비율을 [30]%로 맞추기'를 나누기 블록 아래에 넣어 실행한다. 비율을 50%로도 바꿔 본다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 4
-      },
-      "hint": "이 블록은 훈련 데이터에서 적은 집단의 학생을 복사해 비율을 맞춘다. 시험 데이터는 그대로다."
-    },
-    {
-      "kind": "observe",
-      "text": "비율을 30%와 50%로 맞췄을 때 두 지역의 정확도는 어떻게 바뀌었나? 좋기만 한가?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "30%: 가 85%, 나 80%로 차이가 조금 준다. 50%: 나 85%로 오르지만 가가 75%로 떨어져 전체도 76%가 된다. 같은 30명을 여러 번 복사한 것이라 새 정보가 생기지는 않는다. 근본 해결은 나 지역의 진짜 데이터를 더 모으는 것이다.",
-      "reflection": true
-    },
-    {
-      "kind": "quiz",
-      "id": "H11-q1",
-      "text": "시험 데이터 100명 중 가 집단 90명은 90%, 나 집단 10명은 50%를 맞혔다. 전체 정확도는?",
-      "choices": [
-        "50%",
-        "70%",
-        "86%",
-        "90%"
-      ],
-      "answer": 2,
-      "explain": "(81 + 5) ÷ 100 = 86%. 평균이 나 집단의 낮은 정확도를 가린다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H11-q2",
-      "text": "'대리 특징'의 예로 알맞은 것은?",
-      "choices": [
-        "성적",
-        "사는 동네의 우편번호가 인종이나 소득을 대신 알려 주는 경우",
-        "학생 번호",
-        "시험 날짜"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H11-q3",
-      "text": "적은 집단의 데이터를 복사해 늘리는 방법의 한계는?",
-      "choices": [
-        "계산이 느리다",
-        "새 정보가 생기지 않고, 너무 늘리면 다른 집단 성능이 떨어질 수 있다",
-        "정확도가 항상 0이 된다",
-        "한계가 없다"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H11-q4",
-      "text": "AI 심사 결과에 집단 차이가 있을 때 가장 먼저 해야 할 일은?",
-      "choices": [
-        "그냥 쓴다",
-        "차이의 원인을 데이터와 기준에서 찾고, 영향을 받는 사람들의 의견을 듣는다",
-        "AI를 숨긴다",
-        "적은 집단을 데이터에서 뺀다"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "H11-c1",
-      "title": "모두에게 80%",
-      "text": "두 지역 모두 정확도 80% 이상(가장 낮은 집단 정확도 ≥ 0.8)을 만들어 보자.",
-      "goals": [
-        {
-          "metric": "groupAccuracyMin",
-          "op": ">=",
-          "value": 0.8
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "eval_group"
-        ]
-      },
-      "basis": "기준값(시드 20개 평균): 기본 0.787, 비율 30% 0.799, 50% 0.748. 고정 시드 한 번에서는 흔들림이 크다",
-      "hint": "비율 맞추기 블록과 트리 깊이"
-    },
-    {
-      "id": "H11-c2",
-      "title": "차이 줄이기",
-      "text": "전체 정확도 80% 이상을 지키면서 두 지역의 정확도 차이를 0.06 이하로 만들어 보자.",
-      "goals": [
-        {
-          "metric": "groupGap",
-          "op": "<=",
-          "value": 0.06
-        },
-        {
-          "metric": "testAccuracy",
-          "op": ">=",
-          "value": 0.8
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "eval_group"
-        ]
-      },
-      "basis": "기준값: 기본 차이 0.068, 비율 30% 0.054 (전체 0.844)"
-    }
-  ],
-  "ethics": "AI가 장학금, 채용, 대출을 심사한다면 집단별 정확도를 공개해야 할까? 공개하면 어떤 점이 좋고 어떤 걱정이 있을까?",
-  "showCode": false,
-  "ethicsTeacherNote": "알고리즘 영향 평가, 채용 AI의 성별 편향 사례, 집단별 지표 공개 의무 논의. 가상 데이터임을 분명히 하고 실제 지역 이름을 쓰지 않는다.",
-  "solutionExpect": {
-    "reference": "qa/units-reference-values.json → H11",
-    "groupAccuracyMin": {
-      "approx": 0.799
-    },
-    "note": "groupGap = 가장 높은 집단 정확도 − 가장 낮은 집단 정확도(절댓값). groupAccuracyMin = 가장 낮은 집단 정확도. 고정 시드 한 번은 시험 나 지역 약 6명이라 흔들림이 큼"
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
   },
-  "commonMistakes": [
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "지역"
+   }
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "scholarship"
+   }
+  },
+  {
+   "type": "vis_group_counts",
+   "fields": {
+    "GROUP": "지역"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_rebalance",
+   "fields": {
+    "GROUP": "지역",
+    "RATIO": 30
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "지역"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "정확도 85%인 심사 AI가 있다. 그런데 어떤 동네 학생에게만 자주 틀린다면, 이 AI는 '85% 정확한' AI라고 말해도 될까?",
+   "minutes": 4,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [scholarship]' → '훈련용 [80]%, 나머지는 [테스트]으로 나누기' → '결정트리 모델 깊이 [3]' → '학습하기' → '정확도 보기' → 'eval_group'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_group"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행한다. 전체 정확도와 '집단별 정확도 보기 [지역]'의 두 막대를 비교한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "전체 약 84%, 가 지역 약 86%, 나 지역 약 79%이다(시드 20개 평균). 시험 데이터의 나 지역 학생은 6명 안팎이라 실행마다 많이 흔들린다."
+  },
+  {
+   "kind": "task",
+   "text": "'집단 수 보기 [지역]'을 데이터 블록 바로 아래에 붙여 지역별 학생 수와 선정 비율을 본다.",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_group_counts"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "나 지역에서 더 자주 틀리는 이유는 무엇일까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "나 지역 학생이 30명(10%)뿐이라 모델이 그 지역의 기준을 배울 기회가 적다. 트리는 수가 많은 가 지역에 맞춰 질문을 고른다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "나누기 블록 아래에 '특징 [지역] 빼기'를 넣어 다시 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "data_drop_feature"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "지역 특징을 빼니 차이가 줄었나? 왜 그럴까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "거의 그대로다(차이 0.07 → 0.08). 나 지역 학생은 봉사 시간이 짧아서, 모델은 봉사 시간만 보고도 지역을 짐작한다. 봉사 시간이 지역의 대리 특징이다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'특징 빼기'를 지우고, '[지역] 집단 비율을 [30]%로 맞추기'를 나누기 블록 아래에 넣어 실행한다. 비율을 50%로도 바꿔 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   },
+   "hint": "이 블록은 훈련 데이터에서 적은 집단의 학생을 복사해 비율을 맞춘다. 시험 데이터는 그대로다."
+  },
+  {
+   "kind": "observe",
+   "text": "비율을 30%와 50%로 맞췄을 때 두 지역의 정확도는 어떻게 바뀌었나? 좋기만 한가?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "30%: 가 85%, 나 80%로 차이가 조금 준다. 50%: 나 85%로 오르지만 가가 75%로 떨어져 전체도 76%가 된다. 같은 30명을 여러 번 복사한 것이라 새 정보가 생기지는 않는다. 근본 해결은 나 지역의 진짜 데이터를 더 모으는 것이다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H11-q1",
+   "text": "시험 데이터 100명 중 가 집단 90명은 90%, 나 집단 10명은 50%를 맞혔다. 전체 정확도는?",
+   "choices": [
+    "50%",
+    "70%",
+    "86%",
+    "90%"
+   ],
+   "answer": 2,
+   "explain": "(81 + 5) ÷ 100 = 86%. 평균이 나 집단의 낮은 정확도를 가린다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H11-q2",
+   "text": "'대리 특징'의 예로 알맞은 것은?",
+   "choices": [
+    "성적",
+    "사는 동네의 우편번호가 인종이나 소득을 대신 알려 주는 경우",
+    "학생 번호",
+    "시험 날짜"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H11-q3",
+   "text": "적은 집단의 데이터를 복사해 늘리는 방법의 한계는?",
+   "choices": [
+    "계산이 느리다",
+    "새 정보가 생기지 않고, 너무 늘리면 다른 집단 성능이 떨어질 수 있다",
+    "정확도가 항상 0이 된다",
+    "한계가 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H11-q4",
+   "text": "AI 심사 결과에 집단 차이가 있을 때 가장 먼저 해야 할 일은?",
+   "choices": [
+    "그냥 쓴다",
+    "차이의 원인을 데이터와 기준에서 찾고, 영향을 받는 사람들의 의견을 듣는다",
+    "AI를 숨긴다",
+    "적은 집단을 데이터에서 뺀다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H11-c1",
+   "title": "모두에게 80%",
+   "text": "두 지역 모두 정확도 80% 이상(가장 낮은 집단 정확도 ≥ 0.8)을 만들어 보자.",
+   "goals": [
     {
-      "pattern": "비율 맞추기를 나누기 앞에 둠",
-      "message": "비율 맞추기는 훈련 데이터에만 해야 해요. 나누기 블록 뒤에 두세요. 앞에 두면 복사된 학생이 시험에도 들어가요."
+     "metric": "groupAccuracyMin",
+     "op": ">=",
+     "value": 0.8
     }
-  ],
-  "glossary": [
-    "bias",
-    "group_metric",
-    "underrepresentation",
-    "proxy_feature",
-    "fairness"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_group"
+    ]
+   },
+   "basis": "기준값(시드 20개 평균): 기본 0.787, 비율 30% 0.799, 50% 0.748. 고정 시드 한 번에서는 흔들림이 크다",
+   "hint": "비율 맞추기 블록과 트리 깊이"
+  },
+  {
+   "id": "H11-c2",
+   "title": "차이 줄이기",
+   "text": "전체 정확도 80% 이상을 지키면서 두 지역의 정확도 차이를 0.06 이하로 만들어 보자.",
+   "goals": [
+    {
+     "metric": "groupGap",
+     "op": "<=",
+     "value": 0.06
+    },
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_group"
+    ]
+   },
+   "basis": "기준값: 기본 차이 0.068, 비율 30% 0.054 (전체 0.844)"
+  }
+ ],
+ "ethics": "AI가 장학금, 채용, 대출을 심사한다면 집단별 정확도를 공개해야 할까? 공개하면 어떤 점이 좋고 어떤 걱정이 있을까?",
+ "showCode": false,
+ "ethicsTeacherNote": "알고리즘 영향 평가, 채용 AI의 성별 편향 사례, 집단별 지표 공개 의무 논의. 가상 데이터임을 분명히 하고 실제 지역 이름을 쓰지 않는다.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H11",
+  "groupAccuracyMin": {
+   "approx": 0.799
+  },
+  "note": "groupGap = 가장 높은 집단 정확도 − 가장 낮은 집단 정확도(절댓값). groupAccuracyMin = 가장 낮은 집단 정확도. 고정 시드 한 번은 시험 나 지역 약 6명이라 흔들림이 큼"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "비율 맞추기를 나누기 앞에 둠",
+   "message": "비율 맞추기는 훈련 데이터에만 해야 해요. 나누기 블록 뒤에 두세요. 앞에 두면 복사된 학생이 시험에도 들어가요."
+  }
+ ],
+ "glossary": [
+  "bias",
+  "group_metric",
+  "underrepresentation",
+  "proxy_feature",
+  "fairness"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "scholarship"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "지역"
+   }
+  }
+ ]
 }

@@ -1,275 +1,281 @@
 {
-  "id": "H27",
-  "level": "high",
-  "unit": 5,
-  "tier": "advanced",
-  "title": "막대 세우기: 정책 경사",
-  "minutes": 50,
-  "summary": "수레 위의 막대가 넘어지지 않게 수레를 좌우로 미는 문제(카트폴)를 작은 신경망 정책으로 배운다. 표 대신 신경망이 상태를 보고 행동 확률을 내고, 오래 버틴 판의 행동 확률을 높이는 정책 경사(REINFORCE)로 학습한다.",
-  "goals": [
-    "상태가 연속값일 때 Q-표를 쓸 수 없는 이유를 설명할 수 있다.",
-    "정책 경사가 행동 확률을 고치는 원리를 설명할 수 있다.",
-    "학습 곡선의 흔들림과 기준선의 역할을 설명할 수 있다."
+ "id": "H27",
+ "level": "high",
+ "unit": 5,
+ "tier": "advanced",
+ "title": "막대 세우기: 정책 경사",
+ "minutes": 50,
+ "summary": "수레 위의 막대가 넘어지지 않게 수레를 좌우로 미는 문제(카트폴)를 작은 신경망 정책으로 배운다. 표 대신 신경망이 상태를 보고 행동 확률을 내고, 오래 버틴 판의 행동 확률을 높이는 정책 경사(REINFORCE)로 학습한다.",
+ "goals": [
+  "상태가 연속값일 때 Q-표를 쓸 수 없는 이유를 설명할 수 있다.",
+  "정책 경사가 행동 확률을 고치는 원리를 설명할 수 있다.",
+  "학습 곡선의 흔들림과 기준선의 역할을 설명할 수 있다."
+ ],
+ "concepts": [
+  "policy_gradient",
+  "policy",
+  "continuous_state",
+  "return",
+  "baseline"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "rl",
+  "config": {
+   "env": "cartpole",
+   "maxSteps": 200
+  }
+ },
+ "explanation": {
+  "title": "잘된 판의 행동을 더 자주",
+  "body": [
+   "막대의 상태는 수레 위치, 수레 속도, 막대 각도, 막대 회전 속도라는 실수 4개다. 경우의 수가 끝없어 칸마다 값을 적는 Q-표를 만들 수 없다.",
+   "그래서 작은 신경망(정책)이 상태 4개를 받아 '왼쪽으로 밀 확률'과 '오른쪽으로 밀 확률'을 낸다. 막대가 15도 넘게 기울거나 수레가 화면 밖으로 나가면 판이 끝나고, 버틴 걸음마다 보상 1을 받는다(최대 200).",
+   "정책 경사(REINFORCE): 한 판이 끝나면 각 걸음 뒤로 받은 보상의 합(리턴)을 구한다. 리턴이 큰 걸음에서 한 행동은 확률을 높이고, 작은 걸음의 행동은 낮추도록 신경망을 고친다.",
+   "판마다 운이 섞여 학습 곡선이 크게 흔들린다. 리턴에서 평균(기준선)을 빼고 쓰면 흔들림이 줄어든다."
   ],
-  "concepts": [
-    "policy_gradient",
-    "policy",
-    "continuous_state",
-    "return",
-    "baseline"
-  ],
-  "dataset": null,
-  "engine": {
-    "type": "rl",
-    "config": {
-      "env": "cartpole",
-      "maxSteps": 200
-    }
+  "formula": "\\theta\\leftarrow\\theta+\\eta\\sum_t (G_t-b)\\,\\nabla_\\theta\\log\\pi_\\theta(a_t\\mid s_t)"
+ },
+ "toolbox": [
+  "env_cartpole",
+  "agent_policy",
+  "train_policy_gradient",
+  "vis_returns",
+  "vis_episode",
+  "eval_policy"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
   },
-  "explanation": {
-    "title": "잘된 판의 행동을 더 자주",
-    "body": [
-      "막대의 상태는 수레 위치, 수레 속도, 막대 각도, 막대 회전 속도라는 실수 4개다. 경우의 수가 끝없어 칸마다 값을 적는 Q-표를 만들 수 없다.",
-      "그래서 작은 신경망(정책)이 상태 4개를 받아 '왼쪽으로 밀 확률'과 '오른쪽으로 밀 확률'을 낸다. 막대가 15도 넘게 기울거나 수레가 화면 밖으로 나가면 판이 끝나고, 버틴 걸음마다 보상 1을 받는다(최대 200).",
-      "정책 경사(REINFORCE): 한 판이 끝나면 각 걸음 뒤로 받은 보상의 합(리턴)을 구한다. 리턴이 큰 걸음에서 한 행동은 확률을 높이고, 작은 걸음의 행동은 낮추도록 신경망을 고친다.",
-      "판마다 운이 섞여 학습 곡선이 크게 흔들린다. 리턴에서 평균(기준선)을 빼고 쓰면 흔들림이 줄어든다."
-    ],
-    "formula": "\\theta\\leftarrow\\theta+\\eta\\sum_t (G_t-b)\\,\\nabla_\\theta\\log\\pi_\\theta(a_t\\mid s_t)"
+  {
+   "type": "env_cartpole"
   },
-  "toolbox": [
-    "env_cartpole",
-    "agent_policy",
-    "train_policy_gradient",
-    "vis_returns",
-    "vis_episode",
-    "eval_policy"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "env_cartpole"
-    },
-    {
-      "type": "agent_policy",
-      "fields": {
-        "UNITS": 16
-      }
-    },
-    {
-      "type": "train_policy_gradient",
-      "fields": {
-        "EPISODES": 300,
-        "LR": 0.01,
-        "BASELINE": "on"
-      }
-    },
-    {
-      "type": "vis_returns"
-    },
-    {
-      "type": "eval_policy"
-    },
-    {
-      "type": "vis_episode"
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "손바닥 위에 빗자루를 세워 본 적이 있는가? 빗자루가 기울어지는 쪽으로 손을 움직여야 한다. 이 감각을 규칙 없이 배울 수 있을까?",
-      "minutes": 3,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "빈 작업대에서 '막대 세우기 환경', '정책 신경망 뉴런 [16]', '정책 경사 학습 [300]판 학습률 [0.01] 기준선 [끔]', '판별 점수 그래프', '정책 시험'을 조립해 실행한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "train_policy_gradient"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "판별 점수(버틴 걸음)는 어떻게 변했나? 매끄럽게 오르나?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "전체적으로 오르지만 판마다 크게 오르내린다. 처음엔 약 20걸음을 버티다가 300판 뒤 수십~200걸음까지 오른다(엔진 실측으로 확인)."
-    },
-    {
-      "kind": "task",
-      "text": "기준선을 '켬'으로 바꿔 같은 조건으로 실행하고 두 곡선을 비교한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 2
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "기준선을 켜면 곡선이 어떻게 달라지나? 왜일까?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "흔들림이 줄고 더 빨리 오르는 경향이 있다(엔진 실측으로 확인). 평균보다 잘한 걸음만 확률을 올리고 못한 걸음은 내려서, '모든 판이 좋다'는 신호가 섞이지 않는다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "'한 판 다시 보기'로 학습한 정책이 막대를 세우는 모습을 본다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "vis_episode"
-      }
-    },
-    {
-      "kind": "task",
-      "text": "학습률을 0.001과 0.1로 바꿔 비교한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 4
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "학습률이 너무 작거나 크면?",
-      "minutes": 3,
-      "widget": "chart",
-      "check": null,
-      "answer": "너무 작으면 300판 동안 거의 늘지 않고, 너무 크면 잘 되다가 갑자기 무너지기도 한다. T4에서 본 학습률 이야기와 같다."
-    },
-    {
-      "kind": "quiz",
-      "id": "H27-q1",
-      "text": "보상이 1, 1, 1인 세 걸음짜리 판에서(할인 없음) 첫 걸음의 리턴은?",
-      "choices": [
-        "1",
-        "2",
-        "3",
-        "0"
-      ],
-      "answer": 2,
-      "explain": "그 뒤 받은 보상을 모두 더한다: 1 + 1 + 1 = 3.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H27-q2",
-      "text": "카트폴에 Q-표를 쓰기 어려운 이유는?",
-      "choices": [
-        "보상이 없어서",
-        "상태가 실수라 경우가 끝없이 많아서",
-        "행동이 너무 많아서",
-        "막대가 무거워서"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H27-q3",
-      "text": "정책 경사에서 리턴이 평균보다 큰 걸음의 행동은?",
-      "choices": [
-        "확률을 낮춘다",
-        "확률을 높인다",
-        "지운다",
-        "무시한다"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H27-q4",
-      "text": "실제 로봇을 강화학습으로 바로 학습시키기 어려운 이유는?",
-      "choices": [
-        "로봇이 비싸서만",
-        "수천 번 넘어지며 배워야 해서 부서지거나 위험할 수 있다. 그래서 시뮬레이터에서 먼저 학습한다",
-        "로봇은 보상을 모른다",
-        "어렵지 않다"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "H27-c1",
-      "title": "100걸음 버티기",
-      "text": "정책 시험에서 평균 100걸음 이상 버티게 만들어 보자.",
-      "goals": [
-        {
-          "metric": "avgReturn",
-          "op": ">=",
-          "value": 100
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "train_policy_gradient"
-        ]
-      },
-      "basis": "엔진 실측 필요",
-      "hint": "기준선과 판 수"
-    },
-    {
-      "id": "H27-c2",
-      "title": "끝까지",
-      "text": "정책 시험에서 평균 195걸음 이상 버티게 만들어 보자.",
-      "goals": [
-        {
-          "metric": "avgReturn",
-          "op": ">=",
-          "value": 195
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "train_policy_gradient"
-        ]
-      },
-      "basis": "엔진 실측 필요"
-    }
-  ],
-  "ethics": "강화학습 로봇이 시뮬레이터에서는 완벽했는데 실제로는 넘어졌다. 시뮬레이터와 현실의 차이 때문에 사고가 난다면 누구 책임일까?",
-  "showCode": true,
-  "ethicsTeacherNote": "시뮬레이션-현실 격차(sim-to-real), 자율 시스템 안전 시험.",
-  "solutionExpect": {
-    "note": "엔진 실측: 300판, 학습률 0.001/0.01/0.1, 기준선 켬/끔 판별 점수 곡선과 정책 시험 평균(10판). avgReturn = 정책 시험 평균 버틴 걸음(최대 200)"
+  {
+   "type": "agent_policy",
+   "fields": {
+    "UNITS": 16
+   }
   },
-  "commonMistakes": [
+  {
+   "type": "train_policy_gradient",
+   "fields": {
+    "EPISODES": 300,
+    "LR": 0.01,
+    "BASELINE": "on"
+   }
+  },
+  {
+   "type": "vis_returns"
+  },
+  {
+   "type": "eval_policy"
+  },
+  {
+   "type": "vis_episode"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "손바닥 위에 빗자루를 세워 본 적이 있는가? 빗자루가 기울어지는 쪽으로 손을 움직여야 한다. 이 감각을 규칙 없이 배울 수 있을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 '막대 세우기 환경', '정책 신경망 뉴런 [16]', '정책 경사 학습 [300]판 학습률 [0.01] 기준선 [끔]', '판별 점수 그래프', '정책 시험'을 조립해 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "train_policy_gradient"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "판별 점수(버틴 걸음)는 어떻게 변했나? 매끄럽게 오르나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "전체적으로 오르지만 판마다 크게 오르내린다. 엔진 실측: 처음엔 약 20걸음을 버티다가, 300판(학습률 0.01, 기준선 켬) 뒤 정책 시험 평균이 시드 3개에서 200 / 139 / 200걸음이 된다. 학습은 약 1초 걸린다."
+  },
+  {
+   "kind": "task",
+   "text": "기준선을 '켬'으로 바꿔 같은 조건으로 실행하고 두 곡선을 비교한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "기준선을 켜면 곡선이 어떻게 달라지나? 왜일까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "엔진 실측: 기준선을 끄면 300판 뒤 151 / 129 / 166걸음으로, 켰을 때(200 / 139 / 200)보다 낮다. 흔들림이 줄고 더 빨리 오른다. 평균보다 잘한 걸음만 확률을 올리고 못한 걸음은 내려서, '모든 판이 좋다'는 신호가 섞이지 않는다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'한 판 다시 보기'로 학습한 정책이 막대를 세우는 모습을 본다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_episode"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "학습률을 0.001과 0.1로 바꿔 비교한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "학습률이 너무 작거나 크면?",
+   "minutes": 3,
+   "widget": "chart",
+   "check": null,
+   "answer": "너무 작으면 300판 동안 거의 늘지 않고, 너무 크면 잘 되다가 갑자기 무너지기도 한다. T4에서 본 학습률 이야기와 같다."
+  },
+  {
+   "kind": "quiz",
+   "id": "H27-q1",
+   "text": "보상이 1, 1, 1인 세 걸음짜리 판에서(할인 없음) 첫 걸음의 리턴은?",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "0"
+   ],
+   "answer": 2,
+   "explain": "그 뒤 받은 보상을 모두 더한다: 1 + 1 + 1 = 3.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H27-q2",
+   "text": "카트폴에 Q-표를 쓰기 어려운 이유는?",
+   "choices": [
+    "보상이 없어서",
+    "상태가 실수라 경우가 끝없이 많아서",
+    "행동이 너무 많아서",
+    "막대가 무거워서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H27-q3",
+   "text": "정책 경사에서 리턴이 평균보다 큰 걸음의 행동은?",
+   "choices": [
+    "확률을 낮춘다",
+    "확률을 높인다",
+    "지운다",
+    "무시한다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H27-q4",
+   "text": "실제 로봇을 강화학습으로 바로 학습시키기 어려운 이유는?",
+   "choices": [
+    "로봇이 비싸서만",
+    "수천 번 넘어지며 배워야 해서 부서지거나 위험할 수 있다. 그래서 시뮬레이터에서 먼저 학습한다",
+    "로봇은 보상을 모른다",
+    "어렵지 않다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H27-c1",
+   "title": "100걸음 버티기",
+   "text": "정책 시험에서 평균 100걸음 이상 버티게 만들어 보자.",
+   "goals": [
     {
-      "pattern": "판 수가 너무 적음",
-      "message": "정책 경사는 판마다 운이 커서 수백 판이 필요해요."
+     "metric": "avgReturn",
+     "op": ">=",
+     "value": 100
     }
-  ],
-  "glossary": [
-    "policy_gradient",
-    "policy",
-    "continuous_state",
-    "return",
-    "baseline"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "train_policy_gradient"
+    ]
+   },
+   "basis": "엔진 실측: 300판 학습률 0.01 기준선 켬 200/139/200, 끔 151/129/166",
+   "hint": "기준선과 판 수"
+  },
+  {
+   "id": "H27-c2",
+   "title": "끝까지",
+   "text": "정책 시험에서 평균 195걸음 이상 버티게 만들어 보자.",
+   "goals": [
+    {
+     "metric": "avgReturn",
+     "op": ">=",
+     "value": 195
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "train_policy_gradient"
+    ]
+   },
+   "basis": "엔진 실측: 300판은 시드 3개 중 2개, 500판은 3개 모두 200",
+   "hint": "판 수를 늘려 보자."
+  }
+ ],
+ "ethics": "강화학습 로봇이 시뮬레이터에서는 완벽했는데 실제로는 넘어졌다. 시뮬레이터와 현실의 차이 때문에 사고가 난다면 누구 책임일까?",
+ "showCode": true,
+ "ethicsTeacherNote": "시뮬레이션-현실 격차(sim-to-real), 자율 시스템 안전 시험.",
+ "solutionExpect": {
+  "note": "엔진 실측: 300판, 학습률 0.001/0.01/0.1, 기준선 켬/끔 판별 점수 곡선과 정책 시험 평균(10판). avgReturn = 정책 시험 평균 버틴 걸음(최대 200)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "판 수가 너무 적음",
+   "message": "정책 경사는 판마다 운이 커서 수백 판이 필요해요."
+  }
+ ],
+ "glossary": [
+  "policy_gradient",
+  "policy",
+  "continuous_state",
+  "return",
+  "baseline"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
 }

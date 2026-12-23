@@ -1,0 +1,369 @@
+{
+ "id": "H40",
+ "level": "high",
+ "unit": 8,
+ "tier": "basic",
+ "title": "지저분한 데이터 정리하기",
+ "minutes": 55,
+ "summary": "누군가 손으로 입력한 과일 데이터에 중복 줄, 빈칸, kg으로 적은 무게, 라벨 오타가 섞여 있다. 문제 찾기 블록으로 문제를 하나씩 찾아 정리하고, 정리 전후의 평균 무게·클래스 수·모델 정확도를 비교한다.",
+ "goals": [
+  "데이터의 흔한 문제(중복, 빈칸, 단위, 오타)를 찾을 수 있다.",
+  "빈칸을 처리하는 방법(지우기, 평균으로 채우기)의 장단점을 비교할 수 있다.",
+  "데이터 정리가 통계와 모델에 주는 효과를 설명할 수 있다."
+ ],
+ "concepts": [
+  "data_cleaning",
+  "missing_values",
+  "outlier",
+  "duplicate_data",
+  "data_quality"
+ ],
+ "dataset": "fruit_dirty",
+ "engine": {
+  "type": "knn",
+  "config": {}
+ },
+ "explanation": {
+  "title": "쓰레기를 넣으면 쓰레기가 나온다",
+  "body": [
+   "실제 데이터는 깨끗하지 않다. 같은 줄이 두 번 들어가고(중복), 칸이 비고(빈칸), 단위를 다르게 적고(305g을 0.305로), 라벨을 잘못 친다(사괴).",
+   "중복 줄이 훈련과 시험에 함께 들어가면 모델이 이미 본 문제를 시험 보는 셈이라 점수가 부풀려진다. 빈칸을 0으로 두면 '무게 0g인 사과'가 생긴다. 오타 라벨은 '사괴'라는 가짜 클래스를 만든다.",
+   "빈칸은 그 줄을 지우거나(데이터가 줄어듦), 평균으로 채운다(분포가 조금 왜곡됨). 단위 오류는 '무게가 5보다 작으면 ×1000'처럼 규칙을 세워 고친다. 규칙을 세우기 전에 데이터를 눈으로 봐야 한다.",
+   "정리는 기록으로 남긴다. 무엇을 왜 고쳤는지 적어 두어야 다른 사람이 같은 결과를 만들고 검토할 수 있다(H41 데이터 카드)."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_table",
+  "vis_stats",
+  "vis_issues",
+  "clean_duplicates",
+  "clean_missing",
+  "clean_units",
+  "clean_labels",
+  "data_split",
+  "data_normalize",
+  "model_knn",
+  "train_fit",
+  "eval_accuracy"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_dirty"
+   }
+  },
+  {
+   "type": "vis_table"
+  },
+  {
+   "type": "vis_stats"
+  },
+  {
+   "type": "vis_issues"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_dirty"
+   }
+  },
+  {
+   "type": "clean_duplicates"
+  },
+  {
+   "type": "clean_units",
+   "fields": {
+    "FEATURE": "무게(g)",
+    "BELOW": 5,
+    "TIMES": 1000
+   }
+  },
+  {
+   "type": "clean_labels"
+  },
+  {
+   "type": "clean_missing",
+   "fields": {
+    "MODE": "mean"
+   }
+  },
+  {
+   "type": "vis_stats"
+  },
+  {
+   "type": "vis_issues"
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_normalize"
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "엑셀로 반 친구들 키를 모았는데 누군가 '1.72', 누군가 '172', 누군가 빈칸으로 냈다. 평균 키를 구하면 어떻게 될까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [fruit_dirty]' → '데이터 표 보기' → '특징 범위 보기' → 'vis_issues'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_issues"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 데이터 표, 특징 범위, '문제 찾기' 결과를 본다.",
+   "minutes": 4,
+   "widget": "data",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "문제 찾기가 알려 준 문제는 몇 가지, 몇 줄인가? 평균 무게와 클래스 이름 목록에서 이상한 점은?",
+   "minutes": 5,
+   "widget": "data",
+   "check": null,
+   "answer": "중복 15줄, 빈칸 15칸, 무게가 5보다 작은 줄(단위 의심) 20개 남짓, 라벨 오타 12개가 나온다. 평균 무게가 215.6g으로 원본(250.1g)보다 낮고, 클래스에 '사괴', '베', '귤 '이 따로 있다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "'중복 지우기', '[무게(g)]가 [5]보다 작으면 [1000]배', '라벨 오타 고치기', '빈칸 [평균으로 채우기]'를 차례로 넣고 실행한다. 블록을 하나 넣을 때마다 문제 찾기 결과를 본다.",
+   "minutes": 6,
+   "widget": "data",
+   "check": {
+    "type": "hasBlock",
+    "block": "clean_missing"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "정리 뒤 남은 문제 수와 평균 무게는?",
+   "minutes": 4,
+   "widget": "data",
+   "check": null,
+   "answer": "남은 문제 0, 150줄, 평균 무게가 원본(250.1g)에 가까워진다."
+  },
+  {
+   "kind": "task",
+   "text": "뒤에 나누기 → 정규화 → KNN 5 → 학습 → 정확도를 붙여 실행하고, 정리 블록을 모두 뺀 것과 정확도를 비교한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_accuracy"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "정리 전후 정확도 차이가 생각보다 작다면 왜일까? 그럼 정리는 필요 없을까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "직접 계산(깨끗한 시험 30개, 시드 20개): 그대로 0.955, 모두 정리 0.955로 차이가 작다. KNN은 가까운 이웃 다섯이 투표해서, 몇 줄이 틀려도 주변의 맞는 줄이 이긴다. 하지만 평균 무게 같은 통계는 크게 틀렸고, 더 많은 줄이 틀리거나 다른 모델(선형 회귀)을 쓰면 결과가 무너진다. 정확도가 괜찮다고 데이터가 괜찮은 것은 아니다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "빈칸 처리를 '[지우기]'로 바꿔 줄 수와 정확도를 비교한다.",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   },
+   "answer": "지우면 135줄로 줄고 정확도는 0.958이다. 데이터가 적을 때는 지우는 것이 아깝다."
+  },
+  {
+   "kind": "quiz",
+   "id": "H40-q1",
+   "text": "무게 300, 200, 빈칸, 100을 평균으로 채우면 빈칸 값은?",
+   "choices": [
+    "0",
+    "150",
+    "200",
+    "600"
+   ],
+   "answer": 2,
+   "explain": "(300 + 200 + 100) ÷ 3 = 200.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H40-q2",
+   "text": "같은 줄이 훈련과 시험에 모두 들어가면?",
+   "choices": [
+    "시험 점수가 실제 실력보다 높게 나온다",
+    "낮게 나온다",
+    "변화 없다",
+    "학습이 안 된다"
+   ],
+   "answer": 0,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H40-q3",
+   "text": "'무게가 5보다 작으면 ×1000' 규칙이 위험한 경우는?",
+   "choices": [
+    "사과만 있을 때",
+    "원래 아주 가벼운 물건(방울토마토 3g)이 섞여 있을 때",
+    "데이터가 많을 때",
+    "위험하지 않다"
+   ],
+   "answer": 1,
+   "explain": "규칙은 데이터를 보고 세우고, 예외를 확인해야 한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H40-q4",
+   "text": "병원 기록에서 빈칸을 평균으로 채워 AI를 학습시키면 생길 수 있는 문제는?",
+   "choices": [
+    "없다",
+    "검사를 안 받은 사람(대개 특정 집단)이 '평균 환자'로 보여 그 집단 예측이 틀어질 수 있다",
+    "정확도가 항상 오른다",
+    "빈칸이 늘어난다"
+   ],
+   "answer": 1,
+   "explain": "빈칸 자체가 정보일 때가 있다.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H40-c1",
+   "title": "깨끗하게",
+   "text": "남은 데이터 문제(dataIssues)를 0으로 만들어 보자.",
+   "goals": [
+    {
+     "metric": "dataIssues",
+     "op": "<=",
+     "value": 0
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "vis_issues"
+    ]
+   },
+   "basis": "정리 블록 네 개로 0. 문제 수 = 중복 + 빈칸 + 무게 5 미만 + 클래스 목록에 없는 라벨"
+  },
+  {
+   "id": "H40-c2",
+   "title": "줄 아끼기",
+   "text": "문제 0이면서 줄 수(rowCount) 150 이상, 테스트 정확도 95% 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "dataIssues",
+     "op": "<=",
+     "value": 0
+    },
+    {
+     "metric": "rowCount",
+     "op": ">=",
+     "value": 150
+    },
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "clean_missing"
+    ]
+   },
+   "basis": "직접 계산: 빈칸 평균 채우기 [0.955, 150], 지우기 [0.958, 135] ([정확도, 줄 수])",
+   "hint": "빈칸을 지우지 않고 채우면?"
+  }
+ ],
+ "ethics": "데이터를 '정리'하다가 이상해 보이는 줄을 다 지웠는데, 그것이 실제로 드문 사람들(아주 키가 큰 학생, 희귀 질환 환자)의 기록이었다면?",
+ "showCode": false,
+ "ethicsTeacherNote": "이상치 제거와 소수자 배제, 정제 기록의 투명성.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H40",
+  "dataIssues": 0,
+  "rowCount": 150,
+  "testAccuracy": 0.955,
+  "note": "fruit_dirty 165줄. vis_issues → dataIssues = 완전 중복 줄 수 + 빈칸 수 + 무게 5 미만 줄 수 + 클래스(사과·귤·배)에 없는 라벨 줄 수. rowCount = 지금 줄 수. clean_units FEATURE BELOW TIMES. clean_labels: 공백 제거 후 클래스 이름과 한 글자만 다르면 그 클래스로. clean_missing MODE = drop/mean/zero(평균은 지금 데이터 기준). 기준값의 시험은 깨끗한 원본 30개, 시험과 같은 줄은 훈련에서 뺌. 화면은 data_split 시험 정확도라 조금 다를 수 있음"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "단위를 고치기 전에 빈칸을 평균으로",
+   "message": "kg 값이 섞인 채로 평균을 내면 평균이 틀려요. 단위를 먼저 고치고 빈칸을 채워요."
+  }
+ ],
+ "glossary": [
+  "data_cleaning",
+  "missing_values",
+  "outlier",
+  "duplicate_data",
+  "data_quality"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_dirty"
+   }
+  },
+  {
+   "type": "vis_table"
+  },
+  {
+   "type": "vis_stats"
+  },
+  {
+   "type": "vis_issues"
+  }
+ ]
+}

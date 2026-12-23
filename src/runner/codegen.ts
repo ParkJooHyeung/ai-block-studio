@@ -184,6 +184,24 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'agent_value': out.push(`${ind}V = {}   # 판 모양 → 이길 가능성 (처음 0.5); alpha=${a.ALPHA}, eps=${a.EPS}`); return;
     case 'train_selfplay': out.push(`${ind}for game in range(${a.GAMES}):`, `${ind}    history = self_play(V, eps)`, `${ind}    for s in reversed(history): V[s] += alpha * (target - V[s]); target = V[s]`); return;
     case 'eval_vs': out.push(`${ind}print(play_against(${q(a.OPP)}, V, side=${q(a.SIDE)}, games=${a.GAMES}))`); return;
+    case 'model_tree': out.push(`${ind}model = DecisionTree(max_depth=${a.DEPTH})`); return;
+    // 9단원
+    case 'plan_problem': out.push(`${ind}# 문제: ${a.PROBLEM}`, `${ind}# 쓰는 사람: ${a.USER} · 평가 기준: ${a.METRIC} 목표 ${a.TARGET}`); return;
+    case 'model_dummy': out.push(`${ind}model = Dummy(${String(a.CLASS) === 'mean' ? 'strategy="mean"' : `constant=${q(a.CLASS)}`})   # 입력을 보지 않는 기준 모델`); return;
+    case 'eval_metrics': out.push(`${ind}print(precision(test, pred), recall(test, pred), f1(test, pred))`); return;
+    case 'data_weight': out.push(`${ind}train = train + train[train.label == ${q(a.CLASS)}] * ${Number(a.TIMES) - 1}   # 그 클래스 ${a.TIMES}배`); return;
+    case 'eval_cv': out.push(`${ind}scores = cross_val_score(model, data, folds=${a.FOLDS})`); return;
+    case 'flow_seeds': out.push(`${ind}for seed in range(${a.N}):`); body('DO'); return;
+    case 'flow_range': out.push(`${ind}for ${a.VAR} in range(${a.FROM}, ${Number(a.TO) + 1}):`); body('DO'); return;
+    case 'exp_record': out.push(`${ind}results.append((${q(a.NAME)}, mean(scores), std(scores)))`); return;
+    case 'vis_results_table': out.push(`${ind}show(sorted(results, key=mean, reverse=True))`); return;
+    case 'eval_regression': out.push(`${ind}print(mae(test, model.predict(test)), rmse(test, model.predict(test)))`); return;
+    case 'export_report': out.push(`${ind}save_report("report.${a.FORMAT === 'pdf' ? 'pdf' : 'html'}")`); return;
+    case 'demo_note': out.push(`${ind}demo.note = ${q(a.TEXT)}`); return;
+    case 'demo_mode': out.push(`${ind}demo.open(model)   # 입력 칸과 예측만 보이는 화면`); return;
+    case 'data_draw': out.push(`${ind}image = drawing_pad(28, 28)`); return;
+    case 'filter_edit': out.push(`${ind}filter = [[${a.W1}, ${a.W2}, ${a.W3}], [${a.W4}, ${a.W5}, ${a.W6}], [${a.W7}, ${a.W8}, ${a.W9}]]`); return;
+    case 'vis_filter_result': out.push(`${ind}show(convolve(image, filter))   # 28×28 → 26×26`); return;
     default: out.push(`${ind}# ${s.op}`);
   }
 }

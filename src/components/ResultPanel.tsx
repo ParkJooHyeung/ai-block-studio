@@ -6,6 +6,7 @@ import { WebcamPanel } from './WebcamPanel';
 import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
 import { ArithView, CompareView, FillView, GenImagesView, LatentGridView, LatentScatter, ParamsView, PatchesView, PrefCards, ProbeView, ReconView, RewardView, RouterView, SizesView, StyleView, VitAttnView } from './charts4';
 import { RLStageView } from './charts7';
+import { CvView, DemoLauncher, DrawPad, FilterView, PlanCardView, PRFView, RecordsView, RegressionView, ReportView } from './charts8';
 import { AdversarialView, ClientsView, GroupCountsView, GroupScoresView, ImportanceView, SaliencyView } from './charts6';
 import { HfLoadView, LlmTextView, NextTokensView, TranscriptsView, CaptionsView, CostView, MelView, MicRecorder, QueriesView, RagEvalView, RagView, RetrievedView, SegScoreView, SegView, SpacetimeView, VideoView } from './charts5';
 import { AttentionMap, DiffusionView, EmbeddingMap, HeadsView, PairsPreview, SamplesView, ScalingView, TimingView, TokensView, WordCounts, WordResults } from './charts4';
@@ -37,9 +38,10 @@ export function ResultPanel(p: Props) {
         ))}
       </div>
       {r.messages.length > 0 && <div className="say">{r.messages.map((m, i) => <div className="bubble" key={i}>{m}</div>)}</div>}
+      {r.demo && <DemoLauncher d={r.demo} />}
       <div className="tab-body">
         {p.tab === 'data' && <DataTab {...p} />}
-        {p.tab === 'chart' && <ChartTab r={r} />}
+        {p.tab === 'chart' && <ChartTab r={r} code={p.code} />}
         {p.tab === 'webcam' && <WebcamPanel classes={p.webcamClasses} live={r.live} detect={r.liveDetect} />}
         {p.tab === 'code' && <pre className="code">{p.code ?? ''}</pre>}
       </div>
@@ -47,17 +49,19 @@ export function ResultPanel(p: Props) {
   );
 }
 
-function ChartTab({ r }: { r: ResultState }) {
+function ChartTab({ r, code }: { r: ResultState; code?: string }) {
   const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length
     && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats
     && !r.featureMaps && !r.filters && !r.mistakes && !r.gradRuns?.length && !r.boxes && !r.detectStats && !r.hidden && !r.byDistance?.length && !r.generated?.length && !r.layerTable
     && !r.embedding && !r.wordResults?.length && !r.attention && !r.translations?.length && !r.heads && !r.tokens && !r.scaling && !r.samples && !r.diffusion && !r.timing
     && !r.patches && !r.vitAttn && !r.fills && !r.recon && !r.latent && !r.latentGrid && !r.genImages && !r.params && !r.style && !r.prefs && !r.compare && !r.router && !r.arith && !r.sizes && !r.probe && !r.rlRewards
     && !r.seg && !r.segScore && !r.captions && !r.retrieved && !r.video && !r.spacetime && !r.rag && !r.ragEval && !r.cost?.length && !r.queries && !r.mel?.length && !r.hfLoad && !r.llmText && !r.nextTokens && !r.transcripts?.length
-    && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients && !r.rl;
+    && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients && !r.rl
+    && !r.plan && !r.metricsPRF && !r.regression && !r.cv && !r.records && !r.report && !r.demo && !r.filter && !r.drawPad;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
+      {r.plan && <PlanCardView p={r.plan} />}
       {r.accuracy && (
         <div className="tile">
           <span className="muted">{r.accuracy.on} 데이터{r.accuracy.count ? ` ${r.accuracy.count}개` : ''}</span>
@@ -72,6 +76,13 @@ function ChartTab({ r }: { r: ResultState }) {
       {r.importance && <ImportanceView m={r.importance} />}
       {r.clients && <ClientsView c={r.clients} />}
       {r.rl && <RLStageView v={r.rl} />}
+      {r.drawPad && <DrawPad />}
+      {r.filter && <FilterView f={r.filter} />}
+      {r.metricsPRF && <PRFView m={r.metricsPRF} />}
+      {r.regression && <RegressionView r={r.regression} />}
+      {r.cv && <CvView c={r.cv} />}
+      {r.showRecords && r.records && <RecordsView rows={r.records} />}
+      {r.report && <ReportView r={r} code={code} />}
       {r.hfLoad && <HfLoadView l={r.hfLoad} />}
       {r.nextTokens && <NextTokensView n={r.nextTokens} />}
       {r.llmText && <LlmTextView l={r.llmText} />}

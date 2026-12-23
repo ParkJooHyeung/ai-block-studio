@@ -77,6 +77,8 @@ export interface TrackHooks {
   setTable?(p: { data?: TabularDataset; train?: TabularDataset; test?: TabularDataset }): void;
   /** 표 데이터 전체 (data/train/test) */
   tables?(): { data?: TabularDataset; train?: TabularDataset; test?: TabularDataset };
+  /** 9단원: 안쪽 블록 실행 (flow_seeds, flow_range) */
+  runBody?(steps: PlanStep[]): Promise<void>;
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;

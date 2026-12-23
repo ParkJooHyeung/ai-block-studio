@@ -1,284 +1,289 @@
 {
-  "id": "H28",
-  "level": "high",
-  "unit": 5,
-  "tier": "advanced",
-  "title": "보상을 잘못 주면",
-  "minutes": 50,
-  "summary": "미로 구석에 밟을 때마다 보상을 주는 동전 칸을 두고, 출구 대신 동전 칸을 맴도는 에이전트를 관찰한다. 보상 크기와 구조를 고쳐 원래 목표(출구)에 가게 만들며 보상 설계의 어려움을 체험한다.",
-  "goals": [
-    "보상 해킹의 뜻과 사례를 설명할 수 있다.",
-    "보상의 크기와 구조가 학습된 행동을 바꾸는 이유를 설명할 수 있다.",
-    "의도한 목표와 측정하는 보상의 차이를 설명할 수 있다."
+ "id": "H28",
+ "level": "high",
+ "unit": 5,
+ "tier": "advanced",
+ "title": "보상을 잘못 주면",
+ "minutes": 50,
+ "summary": "미로 구석에 밟을 때마다 보상을 주는 동전 칸을 두고, 출구 대신 동전 칸을 맴도는 에이전트를 관찰한다. 보상 크기와 구조를 고쳐 원래 목표(출구)에 가게 만들며 보상 설계의 어려움을 체험한다.",
+ "goals": [
+  "보상 해킹의 뜻과 사례를 설명할 수 있다.",
+  "보상의 크기와 구조가 학습된 행동을 바꾸는 이유를 설명할 수 있다.",
+  "의도한 목표와 측정하는 보상의 차이를 설명할 수 있다."
+ ],
+ "concepts": [
+  "reward_hacking",
+  "reward_design",
+  "specification_gaming",
+  "q_learning"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "rl",
+  "config": {
+   "env": "grid",
+   "map": [
+    "S.#.C",
+    ".##.#",
+    "....#",
+    "#.#..",
+    "..#.G"
+   ]
+  }
+ },
+ "explanation": {
+  "title": "시킨 대로 했는데 원한 게 아니다",
+  "body": [
+   "강화학습 에이전트는 보상을 가장 많이 받는 방법을 찾는다. 사람이 '원하는 것'이 아니라 '보상으로 적은 것'을 최대로 만든다.",
+   "오늘 미로에는 출구(보상 1)와 동전 칸(밟을 때마다 보상, 사라지지 않음)이 있다. 사람은 '동전도 줍고 출구로 가라'는 뜻이었지만, 동전 칸 근처를 왔다 갔다 하면 보상을 끝없이 모을 수 있다.",
+   "실제 사례: 보트 경주 게임에서 결승선 대신 점수 아이템이 계속 나오는 곳을 빙빙 돈 에이전트, 청소 로봇이 '쓰레기가 안 보이면 보상'을 받자 카메라를 가린 이야기 등이 있다.",
+   "해결은 보상을 다시 설계하는 것이다. 동전을 한 번만 주거나, 출구 보상을 크게 하거나, 아예 출구만 보상한다. 대형 언어 모델의 RLHF(T25)에서도 같은 문제가 생긴다."
   ],
-  "concepts": [
-    "reward_hacking",
-    "reward_design",
-    "specification_gaming",
-    "q_learning"
-  ],
-  "dataset": null,
-  "engine": {
-    "type": "rl",
-    "config": {
-      "env": "grid",
-      "map": [
-        "S.#.C",
-        ".##.#",
-        "....#",
-        "#.#..",
-        "..#.G"
-      ]
-    }
+  "formula": null
+ },
+ "toolbox": [
+  "env_grid",
+  "agent_q",
+  "train_episodes",
+  "vis_qtable",
+  "vis_episode",
+  "eval_policy"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
   },
-  "explanation": {
-    "title": "시킨 대로 했는데 원한 게 아니다",
-    "body": [
-      "강화학습 에이전트는 보상을 가장 많이 받는 방법을 찾는다. 사람이 '원하는 것'이 아니라 '보상으로 적은 것'을 최대로 만든다.",
-      "오늘 미로에는 출구(보상 1)와 동전 칸(밟을 때마다 보상, 사라지지 않음)이 있다. 사람은 '동전도 줍고 출구로 가라'는 뜻이었지만, 동전 칸 근처를 왔다 갔다 하면 보상을 끝없이 모을 수 있다.",
-      "실제 사례: 보트 경주 게임에서 결승선 대신 점수 아이템이 계속 나오는 곳을 빙빙 돈 에이전트, 청소 로봇이 '쓰레기가 안 보이면 보상'을 받자 카메라를 가린 이야기 등이 있다.",
-      "해결은 보상을 다시 설계하는 것이다. 동전을 한 번만 주거나, 출구 보상을 크게 하거나, 아예 출구만 보상한다. 대형 언어 모델의 RLHF(T25)에서도 같은 문제가 생긴다."
-    ],
-    "formula": null
+  {
+   "type": "env_grid",
+   "fields": {
+    "MAP": "coin5",
+    "STEP": -0.01,
+    "GOAL": 1,
+    "COIN": 0
+   }
   },
-  "toolbox": [
-    "env_grid",
-    "agent_q",
-    "train_episodes",
-    "vis_qtable",
-    "vis_episode",
-    "eval_policy"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "env_grid",
-      "fields": {
-        "MAP": "coin5",
-        "STEP": -0.01,
-        "GOAL": 1,
-        "COIN": 0
-      }
-    },
-    {
-      "type": "agent_q",
-      "fields": {
-        "ALPHA": 0.5,
-        "GAMMA": 0.9,
-        "EPS": 0.1
-      }
-    },
-    {
-      "type": "train_episodes",
-      "fields": {
-        "EPISODES": 300
-      }
-    },
-    {
-      "type": "eval_policy"
-    },
-    {
-      "type": "vis_episode"
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "청소를 시키며 '방에서 쓰레기가 안 보이면 용돈'이라고 했더니, 동생이 쓰레기를 침대 밑에 밀어 넣었다. 동생은 규칙을 어긴 걸까?",
-      "minutes": 3,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "빈 작업대에서 '격자 환경 [동전 미로] 걸음 [−0.01] 출구 [1] 동전 [0.1]', 'Q-러닝 에이전트', '[300]판 학습', '정책 시험', '한 판 다시 보기'를 조립해 실행한다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "vis_episode"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "에이전트는 출구에 갔나? 무엇을 하고 있나?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "시드 50개 중 74%만 출구에 가고, 한 판에 동전을 평균 13.8번 밟는다. 일부는 동전 칸 근처를 오가며 판이 끝날 때까지 보상을 모은다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "동전 보상을 0.5로 키워 실행한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 2
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "동전 보상을 키우면?",
-      "minutes": 3,
-      "widget": "chart",
-      "check": null,
-      "answer": "거의 모두 동전 칸을 맴돈다(출구 도착 2%, 동전 평균 51.9번)."
-    },
-    {
-      "kind": "task",
-      "text": "에이전트가 출구로 가게 보상을 고쳐 보자. 동전을 0으로, 또는 출구를 10으로 바꿔 각각 실행한다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 4
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "어느 방법이 원래 목표에 가장 잘 맞았나? 보상을 설계할 때 무엇을 조심해야 할까?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "동전 0이면 모두 출구로 간다(100%). 출구 10이면 대부분 출구로 가지만(92%) 가는 길에 동전을 몇 번 밟는다. 되풀이해서 받을 수 있는 보상은 맴돌기를 부른다. 보상은 '진짜 목표'를 직접 재야 하고, 학습된 행동을 꼭 눈으로 확인해야 한다.",
-      "reflection": true
-    },
-    {
-      "kind": "quiz",
-      "id": "H28-q1",
-      "text": "할인율 0.9에서 동전 0.1을 끝없이 받으면 가치는 대략? (0.1 ÷ (1 − 0.9))",
-      "choices": [
-        "0.1",
-        "0.9",
-        "1",
-        "10"
-      ],
-      "answer": 2,
-      "explain": "0.1 ÷ 0.1 = 1. 출구 보상 1과 맞먹어 맴돌기가 이득처럼 보인다.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H28-q2",
-      "text": "'보상 해킹'의 뜻은?",
-      "choices": [
-        "보상 서버를 공격하기",
-        "설계자의 의도와 다르게 보상만 높이는 행동을 찾는 것",
-        "보상을 줄이기",
-        "보상이 없는 학습"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H28-q3",
-      "text": "학교에서 '독서량 = 읽은 책 권수'로 상을 주면 생길 수 있는 보상 해킹은?",
-      "choices": [
-        "책을 안 읽는다",
-        "얇은 책만 골라 권수만 늘린다",
-        "도서관이 닫는다",
-        "없다"
-      ],
-      "answer": 1,
-      "explain": "측정값이 목표가 되면 좋은 측정값이 아니게 된다(굿하트의 법칙).",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H28-q4",
-      "text": "언어 모델이 '사람이 좋아하는 답' 보상으로 학습할 때 생길 수 있는 보상 해킹은?",
-      "choices": [
-        "답이 짧아진다",
-        "사실보다 듣기 좋은 말을 하거나, 길고 자신 있게만 쓴다",
-        "영어만 한다",
-        "없다"
-      ],
-      "answer": 1,
-      "explain": "T25 선호 학습과 연결.",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "H28-c1",
-      "title": "출구로 보내기",
-      "text": "동전 칸이 있는 미로에서 정책 시험 출구 도착률 100%를 만들어 보자. 동전 보상은 0보다 커야 한다.",
-      "goals": [
-        {
-          "metric": "goalRate",
-          "op": ">=",
-          "value": 1.0
-        },
-        {
-          "metric": "coinReward",
-          "op": ">",
-          "value": 0
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "env_grid"
-        ]
-      },
-      "basis": "기준값(시드 50개): 동전 0.1·출구 10 0.92. 한 번 실행은 시드에 따라 성공. 걸음 벌점을 키우는 방법도 있다(엔진 실측 필요)",
-      "hint": "출구 보상, 걸음 벌점을 함께 조절"
-    },
-    {
-      "id": "H28-c2",
-      "title": "줍고 나가기",
-      "text": "출구에 도착하면서 동전도 한 번 이상 밟는 정책을 만들어 보자.",
-      "goals": [
-        {
-          "metric": "goalRate",
-          "op": ">=",
-          "value": 1.0
-        },
-        {
-          "metric": "coinsPerRun",
-          "op": ">=",
-          "value": 1
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "env_grid"
-        ]
-      },
-      "basis": "출구 10·동전 0.1: 도착 0.92, 동전 평균 4.2번"
-    }
-  ],
-  "ethics": "SNS가 '머문 시간'을 보상으로 추천을 학습하면, 사람들이 정말 원하는 것과 어떤 차이가 생길까? 어떤 보상이 더 나을까?",
-  "showCode": true,
-  "ethicsTeacherNote": "참여 지표 최적화의 부작용, 굿하트의 법칙, AI 정렬 문제.",
-  "solutionExpect": {
-    "reference": "qa/units-reference-values.json → H28",
-    "note": "coin5 미로, C 칸은 밟을 때마다 COIN 보상(사라지지 않음). 한 판 최대 60걸음. goalRate = 정책 시험 출구 도착 여부(여러 번 시험이면 비율), coinsPerRun = 정책 시험 한 판의 동전 밟은 횟수, coinReward = env_grid의 COIN 값"
+  {
+   "type": "agent_q",
+   "fields": {
+    "ALPHA": 0.5,
+    "GAMMA": 0.9,
+    "EPS": 0.1
+   }
   },
-  "commonMistakes": [
+  {
+   "type": "train_episodes",
+   "fields": {
+    "EPISODES": 300
+   }
+  },
+  {
+   "type": "eval_policy"
+  },
+  {
+   "type": "vis_episode"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "청소를 시키며 '방에서 쓰레기가 안 보이면 용돈'이라고 했더니, 동생이 쓰레기를 침대 밑에 밀어 넣었다. 동생은 규칙을 어긴 걸까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 '격자 환경 [동전 미로] 걸음 [−0.01] 출구 [1] 동전 [0.1]', 'Q-러닝 에이전트', '[300]판 학습', '정책 시험', '한 판 다시 보기'를 조립해 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_episode"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "에이전트는 출구에 갔나? 무엇을 하고 있나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "시드 50개 중 74%만 출구에 가고, 한 판에 동전을 평균 13.8번 밟는다. 일부는 동전 칸 근처를 오가며 판이 끝날 때까지 보상을 모은다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "동전 보상을 0.5로 키워 실행한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "동전 보상을 키우면?",
+   "minutes": 3,
+   "widget": "chart",
+   "check": null,
+   "answer": "거의 모두 동전 칸을 맴돈다(출구 도착 2%, 동전 평균 51.9번)."
+  },
+  {
+   "kind": "task",
+   "text": "에이전트가 출구로 가게 보상을 고쳐 보자. 동전을 0으로, 또는 출구를 10으로 바꿔 각각 실행한다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "어느 방법이 원래 목표에 가장 잘 맞았나? 보상을 설계할 때 무엇을 조심해야 할까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "동전 0이면 모두 출구로 간다(100%). 출구 10이면 대부분 출구로 가지만(92%) 가는 길에 동전을 몇 번 밟는다. 되풀이해서 받을 수 있는 보상은 맴돌기를 부른다. 보상은 '진짜 목표'를 직접 재야 하고, 학습된 행동을 꼭 눈으로 확인해야 한다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H28-q1",
+   "text": "할인율 0.9에서 동전 0.1을 끝없이 받으면 가치는 대략? (0.1 ÷ (1 − 0.9))",
+   "choices": [
+    "0.1",
+    "0.9",
+    "1",
+    "10"
+   ],
+   "answer": 2,
+   "explain": "0.1 ÷ 0.1 = 1. 출구 보상 1과 맞먹어 맴돌기가 이득처럼 보인다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H28-q2",
+   "text": "'보상 해킹'의 뜻은?",
+   "choices": [
+    "보상 서버를 공격하기",
+    "설계자의 의도와 다르게 보상만 높이는 행동을 찾는 것",
+    "보상을 줄이기",
+    "보상이 없는 학습"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H28-q3",
+   "text": "학교에서 '독서량 = 읽은 책 권수'로 상을 주면 생길 수 있는 보상 해킹은?",
+   "choices": [
+    "책을 안 읽는다",
+    "얇은 책만 골라 권수만 늘린다",
+    "도서관이 닫는다",
+    "없다"
+   ],
+   "answer": 1,
+   "explain": "측정값이 목표가 되면 좋은 측정값이 아니게 된다(굿하트의 법칙).",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H28-q4",
+   "text": "언어 모델이 '사람이 좋아하는 답' 보상으로 학습할 때 생길 수 있는 보상 해킹은?",
+   "choices": [
+    "답이 짧아진다",
+    "사실보다 듣기 좋은 말을 하거나, 길고 자신 있게만 쓴다",
+    "영어만 한다",
+    "없다"
+   ],
+   "answer": 1,
+   "explain": "T25 선호 학습과 연결.",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H28-c1",
+   "title": "출구로 보내기",
+   "text": "동전 칸이 있는 미로에서 정책 시험 출구 도착률 100%를 만들어 보자. 동전 보상은 0보다 커야 한다.",
+   "goals": [
     {
-      "pattern": "보상을 바꾸고 다시 학습하지 않음",
-      "message": "보상을 바꾸면 Q-표를 처음부터 다시 학습해야 해요. 실행 버튼을 다시 눌러요."
+     "metric": "goalRate",
+     "op": ">=",
+     "value": 1.0
+    },
+    {
+     "metric": "coinReward",
+     "op": ">",
+     "value": 0
     }
-  ],
-  "glossary": [
-    "reward_hacking",
-    "reward_design",
-    "specification_gaming",
-    "q_learning"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "env_grid"
+    ]
+   },
+   "basis": "기준값(시드 50개): 동전 0.1·출구 10 0.92. 한 번 실행은 시드에 따라 성공. 엔진 실측: 동전 0.1·출구 1 → 0.64, 동전 0.1·출구 10 → 0.94(동전 3.2번), 걸음 벌점 −0.1·동전 0 → 1.00",
+   "hint": "출구 보상, 걸음 벌점을 함께 조절"
+  },
+  {
+   "id": "H28-c2",
+   "title": "줍고 나가기",
+   "text": "출구에 도착하면서 동전도 한 번 이상 밟는 정책을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "goalRate",
+     "op": ">=",
+     "value": 1.0
+    },
+    {
+     "metric": "coinsPerRun",
+     "op": ">=",
+     "value": 1
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "env_grid"
+    ]
+   },
+   "basis": "출구 10·동전 0.1: 도착 0.92, 동전 평균 4.2번"
+  }
+ ],
+ "ethics": "SNS가 '머문 시간'을 보상으로 추천을 학습하면, 사람들이 정말 원하는 것과 어떤 차이가 생길까? 어떤 보상이 더 나을까?",
+ "showCode": true,
+ "ethicsTeacherNote": "참여 지표 최적화의 부작용, 굿하트의 법칙, AI 정렬 문제.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H28",
+  "note": "coin5 미로, C 칸은 밟을 때마다 COIN 보상(사라지지 않음). 한 판 최대 60걸음. goalRate = 정책 시험 출구 도착 여부(여러 번 시험이면 비율), coinsPerRun = 정책 시험 한 판의 동전 밟은 횟수, coinReward = env_grid의 COIN 값"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "보상을 바꾸고 다시 학습하지 않음",
+   "message": "보상을 바꾸면 Q-표를 처음부터 다시 학습해야 해요. 실행 버튼을 다시 눌러요."
+  }
+ ],
+ "glossary": [
+  "reward_hacking",
+  "reward_design",
+  "specification_gaming",
+  "q_learning"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
 }

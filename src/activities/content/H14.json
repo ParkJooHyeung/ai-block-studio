@@ -82,7 +82,7 @@
      {
       "type": "model_knn",
       "fields": {
-       "K": "{K}"
+       "K": 1
       }
      },
      {
@@ -136,14 +136,14 @@
   },
   {
    "kind": "task",
-   "text": "'[K]를 [1]부터 [15]까지 바꾸며 반복' 블록 안에 KNN(K 칸에 변수 K), 교차검증, '결과 표에 [K={K}]로 기록'을 넣고, 뒤에 '결과 표 보기'를 붙여 실행한다.",
+   "text": "'[K]를 [1]부터 [15]까지 바꾸며 반복' 블록 안에 KNN, 교차검증, '결과 표에 [K={K}]로 기록'을 넣고, 뒤에 '결과 표 보기'를 붙여 실행한다.",
    "minutes": 6,
    "widget": "chart",
    "check": {
     "type": "hasBlock",
     "block": "vis_results_table"
    },
-   "hint": "반복 블록의 변수 이름을 KNN의 K 칸에 넣으면 반복마다 값이 바뀐다."
+   "hint": "반복 블록은 안쪽 블록에서 변수와 이름이 같은 칸(KNN의 K)을 반복마다 1, 2, …, 15로 바꿔 넣는다. 기록 이름의 {K}도 그 값으로 바뀐다."
   },
   {
    "kind": "observe",
@@ -271,7 +271,7 @@
  "solutionExpect": {
   "reference": "qa/units-reference-values.json → H14",
   "cvAccuracy": 0.94,
-  "note": "fruit 무게·당도, 표준화(각 겹의 훈련 조각 기준), 5겹, 섞는 시드 0. flow_range VAR FROM TO: 안쪽 블록 칸의 '{VAR}'를 값으로 바꿔 반복. recordsCount = 결과 표 행 수"
+  "note": "fruit 무게·당도, 표준화(각 겹의 훈련 조각 기준), 5겹, 섞는 시드 0. flow_range VAR FROM TO: 안쪽 블록에서 VAR과 이름이 같은 칸을 반복 값으로 바꿔 넣고, 글자 칸의 '{VAR}'는 글자로 바꿈. recordsCount = 결과 표 행 수"
  },
  "commonMistakes": [
   {

@@ -1,0 +1,278 @@
+{
+ "id": "H36",
+ "level": "high",
+ "unit": 7,
+ "tier": "advanced",
+ "title": "취향을 숫자로: 행렬 분해",
+ "minutes": 50,
+ "summary": "학생과 책을 각각 몇 개의 숫자(임베딩)로 나타내고, 두 벡터의 내적으로 별점을 예측하는 행렬 분해를 경사하강법으로 학습한다. 차원과 에폭을 바꿔 과소·과적합을 보고, 학습한 책 임베딩이 장르별로 모이는지 그림으로 확인한다.",
+ "goals": [
+  "행렬 분해의 예측식을 설명할 수 있다.",
+  "임베딩 차원과 학습 횟수가 성능에 주는 효과를 실험할 수 있다.",
+  "학습한 임베딩에서 숨은 무늬를 해석할 수 있다."
+ ],
+ "concepts": [
+  "matrix_factorization",
+  "embedding",
+  "gradient_descent",
+  "overfitting",
+  "regularization"
+ ],
+ "dataset": "books",
+ "engine": {
+  "type": "recommend",
+  "config": {
+   "model": "mf"
+  }
+ },
+ "explanation": {
+  "title": "보이지 않는 취향 축",
+  "body": [
+   "행렬 분해는 학생 u를 벡터 p_u, 책 i를 벡터 q_i로 나타낸다. 예측 별점은 전체 평균 + 학생 치우침 + 책 치우침 + p_u·q_i다. 벡터의 각 칸은 사람이 정하지 않은 '숨은 취향 축'이다.",
+   "학습은 2단원의 경사하강법과 같다. 아는 별점마다 예측과의 차이를 줄이도록 벡터를 조금씩 고친다. 규제(reg)는 벡터가 너무 커지지 않게 눌러 과적합을 막는다.",
+   "학습이 끝나면 비슷한 책은 비슷한 벡터를 갖는다. 장르 정보를 주지 않았는데도 책 임베딩 그림에서 같은 장르끼리 모이면, 모델이 별점만 보고 장르를 찾아낸 것이다.",
+   "T12(word2vec)의 단어 임베딩과 같은 생각이다. 단어 대신 학생과 책을 숫자 벡터로 바꾼다."
+  ],
+  "formula": "\\hat r_{u,i}=\\mu+b_u+b_i+\\mathbf p_u\\cdot\\mathbf q_i"
+ },
+ "toolbox": [
+  "data_ratings",
+  "ratings_split",
+  "rec_user_cf",
+  "rec_content",
+  "rec_mf",
+  "eval_rec",
+  "vis_loss_curve",
+  "vis_item_embedding",
+  "vis_recommend"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_ratings",
+   "fields": {
+    "NAME": "books"
+   }
+  },
+  {
+   "type": "ratings_split",
+   "fields": {
+    "RATIO": 80
+   }
+  },
+  {
+   "type": "rec_mf",
+   "fields": {
+    "DIM": 4,
+    "EPOCHS": 30,
+    "LR": 0.02,
+    "REG": 0.05
+   }
+  },
+  {
+   "type": "eval_rec"
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "vis_item_embedding"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "'달달한 로맨스를 좋아하는 정도', '두꺼운 책을 견디는 정도'처럼 사람의 취향을 몇 개의 숫자로 나타낼 수 있다면, 책도 같은 숫자로 나타낼 수 있을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 별점 데이터 → 별점 나누기 → '행렬 분해 차원 [4] 에폭 [30] 학습률 [0.02] 규제 [0.05]' → 추천 채점 → 손실 곡선 → 책 임베딩 보기를 조립해 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "rec_mf"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "RMSE를 이웃 10명 추천(H34)과 비교하자.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "직접 계산(시드 0) RMSE 0.913로 이웃 10명(0.946)보다 조금 낫다. 처음 숫자(시드)에 따라 0.91~0.95로 흔들린다(엔진 실측으로 확인)."
+  },
+  {
+   "kind": "observe",
+   "text": "책 임베딩 그림에서 같은 장르 책끼리 모였나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "장르 정보를 주지 않았는데도 같은 장르 책이 가까이 모이는 경향이 보인다(엔진 실측으로 확인). 별점의 무늬만으로 장르라는 숨은 축을 찾았다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "차원을 2와 8로, 에폭을 5와 100으로 바꿔 RMSE를 표에 적는다. 손실 곡선의 학습·시험 선도 본다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "에폭 5와 100은 왜 30보다 나쁠까?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "에폭 5 0.993는 덜 배웠고(과소적합), 100 0.984은 학습 별점을 외워 시험 별점에서 나빠졌다(과적합). 손실 곡선에서 학습 손실은 계속 내려가는데 시험 손실은 다시 오른다. 차원 2 0.986는 취향을 담기에 너무 작다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "이 데이터에서 장르 취향 추천(H35, RMSE 0.891)이 행렬 분해보다 좋은 이유는?",
+   "minutes": 3,
+   "widget": null,
+   "check": null,
+   "answer": "이 가상 데이터는 장르로 취향을 만들었고, 별점이 1,074개뿐이라 행렬 분해가 장르를 스스로 찾기엔 데이터가 적다. 사람이 아는 좋은 특징이 있으면 그것을 쓰는 것이 데이터가 적을 때 유리하다.",
+   "reflection": true
+  },
+  {
+   "kind": "quiz",
+   "id": "H36-q1",
+   "text": "μ = 3, b_u = 0.5, b_i = −0.2, p_u = (1, 0), q_i = (0.4, 2)이면 예측 별점은?",
+   "choices": [
+    "3.3",
+    "3.7",
+    "5.3",
+    "2.9"
+   ],
+   "answer": 1,
+   "explain": "3 + 0.5 − 0.2 + (1 × 0.4 + 0 × 2) = 3.7.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H36-q2",
+   "text": "학생 90명, 책 42권, 차원 4이면 학습하는 벡터 숫자는 모두 몇 개인가? (치우침 제외)",
+   "choices": [
+    "132",
+    "528",
+    "3,780",
+    "16"
+   ],
+   "answer": 1,
+   "explain": "(90 + 42) × 4 = 528. 별점표 3,780칸보다 훨씬 적은 숫자로 표를 요약한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H36-q3",
+   "text": "규제(reg)를 키우면?",
+   "choices": [
+    "벡터가 커져 과적합",
+    "벡터가 작게 눌려 과적합이 줄지만, 너무 크면 과소적합",
+    "아무 변화 없다",
+    "학습이 빨라진다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H36-q4",
+   "text": "음악 앱이 내 '숨은 취향 벡터'를 광고 회사에 판다면?",
+   "choices": [
+    "문제없다",
+    "취향 벡터로 나이, 기분, 성향까지 짐작할 수 있어 개인정보 문제가 된다",
+    "숫자라서 안전하다",
+    "광고가 정확해져 좋기만 하다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H36-c1",
+   "title": "행렬 분해로 0.96",
+   "text": "행렬 분해로 추천 RMSE 0.96 이하를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "rmse",
+     "op": "<=",
+     "value": 0.96
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rec_mf"
+    ]
+   },
+   "basis": "직접 계산(시드 0~2): 차원 4 에폭 30 reg 0.05 → 0.913, reg 0.1 → 0.915/0.933/0.949. 엔진 실측 필요",
+   "hint": "에폭과 규제"
+  },
+  {
+   "id": "H36-c2",
+   "title": "이웃 추천 넘기",
+   "text": "행렬 분해로 RMSE 0.94 이하(이웃 10명 0.946보다 낮게)를 만들어 보자.",
+   "goals": [
+    {
+     "metric": "rmse",
+     "op": "<=",
+     "value": 0.94
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "rec_mf"
+    ]
+   },
+   "basis": "직접 계산: 차원 4·8 에폭 30 reg 0.05 → 0.913. 시드에 따라 흔들림. 엔진 실측 필요"
+  }
+ ],
+ "ethics": "추천 알고리즘이 내 취향을 나보다 더 잘 안다고 느낀 적이 있나? 그 정보가 나를 위해서만 쓰이는지 어떻게 알 수 있을까?",
+ "showCode": true,
+ "ethicsTeacherNote": "추천 알고리즘 투명성(설명 요구권), 개인정보 보호법의 자동화된 결정 조항.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H36",
+  "rmse": 0.913,
+  "note": "rec_mf DIM EPOCHS LR REG: 편향 포함 SGD, 초깃값 N(0, 0.1), 에폭마다 학습 칸을 섞음. 예측 1~5로 자름. vis_loss_curve = 에폭별 학습·시험 RMSE. vis_item_embedding = 책 벡터를 2차원으로(차원 2면 그대로, 크면 PCA), 장르 색"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "에폭을 크게만",
+   "message": "별점이 적어서 오래 학습하면 외워 버려요. 시험 RMSE가 다시 오르는지 손실 곡선을 봐요."
+  }
+ ],
+ "glossary": [
+  "matrix_factorization",
+  "embedding",
+  "gradient_descent",
+  "overfitting",
+  "regularization"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

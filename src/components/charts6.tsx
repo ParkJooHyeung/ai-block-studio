@@ -86,7 +86,7 @@ export function ImportanceView({ m }: { m: NonNullable<UnitsResult['importance']
     <figure>
       <figcaption>특징 중요도 <span className="muted small">({m.metric === '기울기 크기' ? '기울기 크기' : `그 특징을 섞으면 떨어지는 ${m.metric === 'mae' ? '오차 증가' : '정확도'}`})</span></figcaption>
       <Bars rows={rows.map((r) => ({ name: r.name, v: r.importance, note: r.std ? `±${r.std.toFixed(3)}` : '' }))} max={max} fmt={(v) => v.toFixed(3)} />
-      {m.baseline ? <p className="muted small">섞기 전 점수 {m.metric === 'mae' ? m.baseline.toFixed(2) : pct(m.baseline)}</p> : null}
+      {m.baseline ? <p className="muted small">섞기 전 점수 {m.metric === 'mae' || m.metric.includes('RMSE') ? m.baseline.toFixed(2) : pct(m.baseline)}</p> : null}
     </figure>
   );
 }

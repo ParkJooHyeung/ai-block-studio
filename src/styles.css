@@ -354,3 +354,36 @@ figure .ok { color: #1e7d3c; } figure .bad { color: #c0392b; }
 .rate-track { height: 12px; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
 .rate-track > div { height: 100%; }
 .row-gap { display: flex; gap: 6px; }
+/* 9단원 프로젝트 */
+.plan-card { border: 2px solid #c7d2fe; background: #eef2ff; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.plan-head { font-weight: 700; margin-bottom: 4px; }
+.plan-card dl { display: grid; grid-template-columns: 76px 1fr; gap: 3px 8px; margin: 0; font-size: 13px; }
+.plan-card dt { color: #64748b; }
+.plan-card dd { margin: 0; }
+.prf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0 10px; font-size: 12px; }
+.prf-cell { padding: 6px 8px; border-radius: 6px; }
+.prf-cell.tp { background: #dcfce7; } .prf-cell.tn { background: #f1f5f9; } .prf-cell.fp { background: #fef3c7; } .prf-cell.fn { background: #fee2e2; }
+.rate-row.wide { grid-template-columns: 52px 1fr 56px; }
+.rec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rec-table th, .rec-table td { border-bottom: 1px solid #e2e8f0; padding: 4px 6px; text-align: left; }
+.rec-table tr.best td { background: #f0fdf4; font-weight: 600; }
+.cv-folds { display: flex; gap: 6px; align-items: flex-end; }
+.cv-fold { display: flex; flex-direction: column; align-items: center; }
+.rate-track.tall { width: 22px; height: 70px; display: flex; align-items: flex-end; }
+.rate-track.tall > div { width: 100%; background: #2563eb; }
+.report-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-top: 10px; }
+.report-preview { width: 100%; height: 260px; border: 1px solid #e2e8f0; border-radius: 6px; margin-top: 8px; }
+.demo-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.75); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+.demo-card { position: relative; background: #fff; border-radius: 16px; padding: 28px 32px; width: min(640px, 92vw); max-height: 90vh; overflow: auto; }
+.demo-card h2 { margin: 0 0 4px; font-size: 24px; }
+.demo-close { position: absolute; right: 14px; top: 14px; }
+.demo-inputs { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; }
+.demo-inputs label { display: grid; grid-template-columns: 130px 1fr 80px; gap: 10px; align-items: center; }
+.demo-out { font-size: 22px; padding: 14px; background: #f0f9ff; border-radius: 10px; }
+.demo-out b { font-size: 30px; color: #1d4ed8; }
+.demo-note { margin-top: 14px; background: #fef3c7; padding: 10px 12px; border-radius: 8px; }
+.draw-pad canvas { width: 196px; height: 196px; image-rendering: pixelated; border: 1px solid #94a3b8; touch-action: none; cursor: crosshair; }
+.filter-row { display: flex; align-items: center; gap: 10px; }
+.kernel { display: grid; grid-template-columns: repeat(3, 32px); gap: 2px; }
+.kernel span { display: flex; align-items: center; justify-content: center; height: 32px; border: 1px solid #cbd5e1; font-size: 13px; }
+.filter-out { width: 182px; height: 182px; image-rendering: pixelated; border: 1px solid #94a3b8; }

@@ -16,7 +16,7 @@ export const METRIC_NAMES: Record<string, string> = {
   tokensPerSec: '초당 토큰 수', firstTokenMs: '첫 토큰 시간(ms)', encodeMs: '그림 읽기 시간(ms)', decodeMs: '마스크 시간(ms)',
   groupGap: '집단 사이 정확도 차이', groupAccuracyMin: '가장 낮은 집단 정확도', attackedAccuracy: '공격 뒤 정확도', cleanAccuracy: '점을 지운 그림 정확도', dpNoise: '개인정보 보호 노이즈',
   totalReward: '총 보상', bestArmRate: '가장 좋은 머신을 고른 비율', regret: '후회(놓친 보상)', successRate: '성공 비율', avgSteps: '평균 걸음 수', episodes: '학습 판 수', avgReturn: '평균 버틴 걸음', goalRate: '출구 도착 비율', coinsPerRun: '한 판 동전 수', coinReward: '동전 보상', lossRate: '진 비율', winRate: '이긴 비율', drawRate: '비긴 비율', games: '자기 대전 판 수',
-  mae: '평균 절대 오차', coverage: '예측 구간 적중률', horizon: '예측 일수', f1: 'F1', cvAccuracy: '교차검증 정확도', cvStd: '교차검증 흔들림', recordsCount: '결과 표 행 수', filterSum: '필터 숫자 합', filterCenterMax: '가운데가 가장 큰 필터',
+  mae: '평균 절대 오차', rmse: 'RMSE', hitAt5: '상위 5개 적중률', genreDiversity: '장르 다양성', catalogCoverage: '추천된 책 비율', kappa: '라벨 일치도(카파)', dataIssues: '데이터 문제 수', rowCount: '행 수', labelsUsed: '쓴 라벨 수', labelNoise: '라벨 잡음 비율', coverage: '예측 구간 적중률', horizon: '예측 일수', f1: 'F1', cvAccuracy: '교차검증 정확도', cvStd: '교차검증 흔들림', recordsCount: '결과 표 행 수', filterSum: '필터 숫자 합', filterCenterMax: '가운데가 가장 큰 필터',
   precision: '정밀도', recall: '재현율', modelKB: '모델 크기(KB)', probeAccuracy: '선형 평가 정확도', shiftedAccuracy: '밀린 그림 정확도', meanIoU: '평균 IoU',
   steps: '학습 걸음 수', stepsToLoss: '목표 손실까지 걸음 수', blocks: '블록 수', diverged: '발산 여부', inertia: '군집 거리합',
 };

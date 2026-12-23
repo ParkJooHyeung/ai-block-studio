@@ -1,326 +1,372 @@
 {
-  "id": "H26",
-  "level": "high",
-  "unit": 5,
-  "tier": "basic",
-  "title": "미로 탈출 Q-러닝",
-  "minutes": 50,
-  "summary": "7×7 미로에서 출발점부터 출구까지 가는 길을 Q-러닝으로 배운다. 칸마다 네 방향의 가치를 적은 Q-표가 판을 거듭하며 출구 쪽부터 채워지는 모습을 보고, 학습 판 수, 할인율, 걸음 벌점을 바꿔 비교한다.",
-  "goals": [
-    "상태·행동·Q-값의 뜻을 설명할 수 있다.",
-    "Q-러닝의 갱신식을 숫자로 계산할 수 있다.",
-    "할인율과 걸음 벌점이 행동에 주는 영향을 설명할 수 있다."
+ "id": "H26",
+ "level": "high",
+ "unit": 5,
+ "tier": "basic",
+ "title": "미로 탈출 Q-러닝",
+ "minutes": 55,
+ "summary": "7×7 미로에서 출발점부터 출구까지 가는 길을 Q-러닝으로 배운다. 칸마다 네 방향의 가치를 적은 Q-표가 판을 거듭하며 출구 쪽부터 채워지는 모습을 보고, 학습 판 수, 할인율, 걸음 벌점을 바꿔 비교한다.",
+ "goals": [
+  "상태·행동·Q-값의 뜻을 설명할 수 있다.",
+  "Q-러닝의 갱신식을 숫자로 계산할 수 있다.",
+  "할인율과 걸음 벌점이 행동에 주는 영향을 설명할 수 있다."
+ ],
+ "concepts": [
+  "q_learning",
+  "state",
+  "q_table",
+  "discount_factor",
+  "episode"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "rl",
+  "config": {
+   "env": "grid",
+   "map": [
+    "S..#...",
+    ".#.#.#.",
+    ".#...#.",
+    ".####..",
+    "...#.#.",
+    "##.#.#.",
+    "...#..G"
+   ]
+  }
+ },
+ "explanation": {
+  "title": "출구에서 거꾸로 퍼지는 가치",
+  "body": [
+   "상태는 에이전트가 있는 칸, 행동은 위·아래·왼쪽·오른쪽이다. 출구에 닿으면 보상 +1, 한 걸음마다 −0.01을 받는다. 벽으로 가면 제자리다.",
+   "Q(칸, 방향)은 '이 칸에서 이 방향으로 가면 앞으로 받을 보상의 합'을 추정한 값이다. 처음엔 모두 0이다.",
+   "한 걸음 갈 때마다 Q를 고친다: 받은 보상 + γ × (다음 칸의 가장 큰 Q) 쪽으로 학습률 α만큼 다가간다. 출구 바로 앞 칸이 먼저 커지고, 판을 거듭할수록 그 가치가 거꾸로 출발점까지 퍼진다.",
+   "할인율 γ(0~1)는 먼 미래 보상을 얼마나 쳐줄지다. 한 판(에피소드)은 출구에 닿거나 200걸음이 되면 끝난다."
   ],
-  "concepts": [
-    "q_learning",
-    "state",
-    "q_table",
-    "discount_factor",
-    "episode"
-  ],
-  "dataset": null,
-  "engine": {
-    "type": "rl",
-    "config": {
-      "env": "grid",
-      "map": [
-        "S..#...",
-        ".#.#.#.",
-        ".#...#.",
-        ".####..",
-        "...#.#.",
-        "##.#.#.",
-        "...#..G"
-      ]
-    }
+  "formula": "Q(s,a)\\leftarrow Q(s,a)+\\alpha\\big(r+\\gamma\\max_{a'}Q(s',a')-Q(s,a)\\big)"
+ },
+ "toolbox": [
+  "env_grid",
+  "agent_q",
+  "train_episodes",
+  "vis_qtable",
+  "vis_episode",
+  "eval_policy"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
   },
-  "explanation": {
-    "title": "출구에서 거꾸로 퍼지는 가치",
-    "body": [
-      "상태는 에이전트가 있는 칸, 행동은 위·아래·왼쪽·오른쪽이다. 출구에 닿으면 보상 +1, 한 걸음마다 −0.01을 받는다. 벽으로 가면 제자리다.",
-      "Q(칸, 방향)은 '이 칸에서 이 방향으로 가면 앞으로 받을 보상의 합'을 추정한 값이다. 처음엔 모두 0이다.",
-      "한 걸음 갈 때마다 Q를 고친다: 받은 보상 + γ × (다음 칸의 가장 큰 Q) 쪽으로 학습률 α만큼 다가간다. 출구 바로 앞 칸이 먼저 커지고, 판을 거듭할수록 그 가치가 거꾸로 출발점까지 퍼진다.",
-      "할인율 γ(0~1)는 먼 미래 보상을 얼마나 쳐줄지다. 한 판(에피소드)은 출구에 닿거나 200걸음이 되면 끝난다."
-    ],
-    "formula": "Q(s,a)\\leftarrow Q(s,a)+\\alpha\\big(r+\\gamma\\max_{a'}Q(s',a')-Q(s,a)\\big)"
+  {
+   "type": "env_grid",
+   "fields": {
+    "MAP": "maze7",
+    "STEP": -0.01,
+    "GOAL": 1,
+    "COIN": 0
+   }
   },
-  "toolbox": [
-    "env_grid",
-    "agent_q",
-    "train_episodes",
-    "vis_qtable",
-    "vis_episode",
-    "eval_policy"
-  ],
-  "startBlocks": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "env_grid",
-      "fields": {
-        "MAP": "maze7",
-        "STEP": -0.01,
-        "GOAL": 1,
-        "COIN": 0
-      }
-    },
-    {
-      "type": "agent_q",
-      "fields": {
-        "ALPHA": 0.5,
-        "GAMMA": 0.9,
-        "EPS": 0.1
-      }
-    },
-    {
-      "type": "train_episodes",
-      "fields": {
-        "EPISODES": 10
-      }
-    },
-    {
-      "type": "vis_qtable"
-    },
-    {
-      "type": "eval_policy"
-    }
-  ],
-  "solution": [
-    {
-      "type": "flow_start"
-    },
-    {
-      "type": "env_grid",
-      "fields": {
-        "MAP": "maze7",
-        "STEP": -0.01,
-        "GOAL": 1,
-        "COIN": 0
-      }
-    },
-    {
-      "type": "agent_q",
-      "fields": {
-        "ALPHA": 0.5,
-        "GAMMA": 0.9,
-        "EPS": 0.1
-      }
-    },
-    {
-      "type": "train_episodes",
-      "fields": {
-        "EPISODES": 50
-      }
-    },
-    {
-      "type": "vis_qtable"
-    },
-    {
-      "type": "eval_policy"
-    },
-    {
-      "type": "vis_episode"
-    }
-  ],
-  "steps": [
-    {
-      "kind": "intro",
-      "text": "처음 간 놀이공원에서 출구를 찾는다. 몇 번 헤매다 보면 '여기서는 오른쪽으로 가면 출구가 가깝다'를 기억하게 된다. 컴퓨터도 이렇게 배울 수 있을까?",
-      "minutes": 3,
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "task",
-      "text": "조립한 블록을 실행해 10판 학습한다. 'Q-표 보기'의 칸별 화살표(가장 큰 Q의 방향)와 색(가치)을 보고, '정책 시험'(학습한 대로 한 번 걷기)의 결과를 본다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "ran"
-      },
-      "answer": "10판으로는 출구 근처만 가치가 생기고 출발점은 0이라, 정책 시험에서 출구에 못 간다(시드 50개 중 성공 0%)."
-    },
-    {
-      "kind": "task",
-      "text": "학습 판 수를 20, 30, 50으로 바꿔 실행한다. '한 판 다시 보기'를 붙여 학습한 대로 걷는 모습을 본다.",
-      "minutes": 5,
-      "widget": "chart",
-      "check": {
-        "type": "hasBlock",
-        "block": "vis_episode"
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "판 수에 따라 Q-표는 어떻게 채워졌나? 몇 판부터 출구까지 갔나? 몇 걸음 만에?",
-      "minutes": 5,
-      "widget": "chart",
-      "check": null,
-      "answer": "가치가 출구에서 출발점 쪽으로 거꾸로 퍼진다. 시드 50개 기준 성공률은 20판 18%, 30판 100%이고, 성공하면 최단 경로 16걸음으로 간다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "할인율 γ를 0.5로, 다시 0.99로 바꿔 Q-표의 색을 비교한다.",
-      "minutes": 4,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 5
-      }
-    },
-    {
-      "kind": "observe",
-      "text": "γ가 작으면 출발점 근처 Q-값은 어떻게 되나?",
-      "minutes": 4,
-      "widget": "chart",
-      "check": null,
-      "answer": "γ = 0.5이면 출구 보상이 한 칸 멀어질 때마다 절반으로 줄어, 16걸음 떨어진 출발점에서는 거의 0이다. 그래도 방향의 순서는 남아서 이 미로는 풀린다(100판 성공 100%). 하지만 미로가 더 길면 차이가 사라져 길을 잃기 쉽다.",
-      "reflection": true
-    },
-    {
-      "kind": "task",
-      "text": "걸음 벌점을 0으로 바꿔 실행하고 '한 판 다시 보기'를 본다.",
-      "minutes": 3,
-      "widget": "chart",
-      "check": {
-        "type": "runs",
-        "count": 6
-      }
-    },
-    {
-      "kind": "quiz",
-      "id": "H26-q1",
-      "text": "Q(s,a) = 0, 보상 r = −0.01, 다음 칸의 가장 큰 Q = 0.5, α = 0.5, γ = 0.9일 때 새 Q(s,a)는?",
-      "choices": [
-        "0.22",
-        "0.445",
-        "0.5",
-        "−0.01"
-      ],
-      "answer": 0,
-      "explain": "0 + 0.5 × (−0.01 + 0.9 × 0.5 − 0) = 0.5 × 0.44 = 0.22.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H26-q2",
-      "text": "출구에서 3걸음 떨어진 칸의 가치는 대략? (보상 1, γ = 0.9, 걸음 벌점 무시)",
-      "choices": [
-        "1",
-        "0.9",
-        "0.729",
-        "0.3"
-      ],
-      "answer": 2,
-      "explain": "0.9³ = 0.729.",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H26-q3",
-      "text": "할인율 γ = 0이면 에이전트는?",
-      "choices": [
-        "먼 미래만 본다",
-        "바로 다음 보상만 본다",
-        "움직이지 않는다",
-        "무작위로 움직인다"
-      ],
-      "answer": 1,
-      "explain": "",
-      "widget": null,
-      "check": null
-    },
-    {
-      "kind": "quiz",
-      "id": "H26-q4",
-      "text": "Q-표 방식이 바둑 같은 문제에 바로 쓰이기 어려운 이유는?",
-      "choices": [
-        "보상이 없어서",
-        "상태(판 모양)가 너무 많아 표를 만들 수 없어서",
-        "행동이 하나라서",
-        "느려서만"
-      ],
-      "answer": 1,
-      "explain": "그래서 표 대신 신경망으로 Q를 추정한다(DQN, H27).",
-      "widget": null,
-      "check": null
-    }
-  ],
-  "challenges": [
-    {
-      "id": "H26-c1",
-      "title": "가장 짧게",
-      "text": "출구까지 최단 걸음(16걸음)으로 가는 정책을 만들어 보자.",
-      "goals": [
-        {
-          "metric": "successRate",
-          "op": ">=",
-          "value": 1.0
-        },
-        {
-          "metric": "avgSteps",
-          "op": "<=",
-          "value": 16
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "agent_q",
-          "eval_policy"
-        ]
-      },
-      "basis": "시드 50개: 30판부터 성공 1.0, 걸음 16.0",
-      "hint": "학습 판 수"
-    },
-    {
-      "id": "H26-c2",
-      "title": "적은 판으로",
-      "text": "학습 25판 이하로 출구에 가는 정책을 만들어 보자.",
-      "goals": [
-        {
-          "metric": "successRate",
-          "op": ">=",
-          "value": 1.0
-        },
-        {
-          "metric": "episodes",
-          "op": "<=",
-          "value": 25
-        }
-      ],
-      "constraints": {
-        "requireBlocks": [
-          "train_episodes"
-        ]
-      },
-      "basis": "α 0.5·ε 0.1 기준 20판 성공률 0.18, 30판 1.0. 학습률이나 탐험을 바꿔 보자 (엔진 실측 필요)",
-      "hint": "학습률 α를 키우면?"
-    }
-  ],
-  "ethics": "로봇청소기가 '빨리 끝내기' 보상만 받으면 어떻게 행동할까? 사람이 기대하는 행동과 보상이 어긋나면 어떤 일이 생길까?",
-  "showCode": false,
-  "ethicsTeacherNote": "H28 보상 해킹의 예고.",
-  "solutionExpect": {
-    "reference": "qa/units-reference-values.json → H26",
-    "successRate": 1.0,
-    "avgSteps": 16,
-    "note": "maze7(7×7). 정책 시험 = 탐욕 정책 1회(최대 100걸음). 학습 한 판 최대 200걸음. episodes = 학습 판 수"
+  {
+   "type": "agent_q",
+   "fields": {
+    "ALPHA": 0.5,
+    "GAMMA": 0.9,
+    "EPS": 0.1
+   }
   },
-  "commonMistakes": [
+  {
+   "type": "train_episodes",
+   "fields": {
+    "EPISODES": 10
+   }
+  },
+  {
+   "type": "vis_qtable"
+  },
+  {
+   "type": "eval_policy"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "env_grid",
+   "fields": {
+    "MAP": "maze7",
+    "STEP": -0.01,
+    "GOAL": 1,
+    "COIN": 0
+   }
+  },
+  {
+   "type": "agent_q",
+   "fields": {
+    "ALPHA": 0.5,
+    "GAMMA": 0.9,
+    "EPS": 0.1
+   }
+  },
+  {
+   "type": "train_episodes",
+   "fields": {
+    "EPISODES": 50
+   }
+  },
+  {
+   "type": "vis_qtable"
+  },
+  {
+   "type": "eval_policy"
+  },
+  {
+   "type": "vis_episode"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "처음 간 놀이공원에서 출구를 찾는다. 몇 번 헤매다 보면 '여기서는 오른쪽으로 가면 출구가 가깝다'를 기억하게 된다. 컴퓨터도 이렇게 배울 수 있을까?",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "작업대에 흩어진 블록을 데이터 → 모델 → 학습 → 평가 순서로 ▶ 아래에 이어 붙이자: 'env_grid' → 'agent_q' → 'train_episodes' → 'vis_qtable' → 'eval_policy'. 칸의 값도 똑같이 맞춘다.",
+   "hint": "떨어진 블록은 흐리게 꺼져 있다가 ▶ 아래에 붙이면 켜진다. 층 블록은 '신경망 만들기' 안쪽에, 반복할 블록은 반복 블록 안쪽에 넣는다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_policy"
+   },
+   "assemble": true
+  },
+  {
+   "kind": "task",
+   "text": "조립한 블록을 실행해 10판 학습한다. 'Q-표 보기'의 칸별 화살표(가장 큰 Q의 방향)와 색(가치)을 보고, '정책 시험'(학습한 대로 한 번 걷기)의 결과를 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "answer": "10판으로는 출구 근처만 가치가 생기고 출발점은 0이라, 정책 시험에서 출구에 못 간다(시드 50개 중 성공 0%)."
+  },
+  {
+   "kind": "task",
+   "text": "학습 판 수를 20, 30, 50으로 바꿔 실행한다. '한 판 다시 보기'를 붙여 학습한 대로 걷는 모습을 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_episode"
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "판 수에 따라 Q-표는 어떻게 채워졌나? 몇 판부터 출구까지 갔나? 몇 걸음 만에?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "가치가 출구에서 출발점 쪽으로 거꾸로 퍼진다. 시드 50개 기준 성공률은 20판 18%, 30판 100%이고, 성공하면 최단 경로 16걸음으로 간다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "할인율 γ를 0.5로, 다시 0.99로 바꿔 Q-표의 색을 비교한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "γ가 작으면 출발점 근처 Q-값은 어떻게 되나?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "γ = 0.5이면 출구 보상이 한 칸 멀어질 때마다 절반으로 줄어, 16걸음 떨어진 출발점에서는 거의 0이다. 그래도 방향의 순서는 남아서 이 미로는 풀린다(100판 성공 100%). 하지만 미로가 더 길면 차이가 사라져 길을 잃기 쉽다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "걸음 벌점을 0으로 바꿔 실행하고 '한 판 다시 보기'를 본다.",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 6
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "H26-q1",
+   "text": "Q(s,a) = 0, 보상 r = −0.01, 다음 칸의 가장 큰 Q = 0.5, α = 0.5, γ = 0.9일 때 새 Q(s,a)는?",
+   "choices": [
+    "0.22",
+    "0.445",
+    "0.5",
+    "−0.01"
+   ],
+   "answer": 0,
+   "explain": "0 + 0.5 × (−0.01 + 0.9 × 0.5 − 0) = 0.5 × 0.44 = 0.22.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H26-q2",
+   "text": "출구에서 3걸음 떨어진 칸의 가치는 대략? (보상 1, γ = 0.9, 걸음 벌점 무시)",
+   "choices": [
+    "1",
+    "0.9",
+    "0.729",
+    "0.3"
+   ],
+   "answer": 2,
+   "explain": "0.9³ = 0.729.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H26-q3",
+   "text": "할인율 γ = 0이면 에이전트는?",
+   "choices": [
+    "먼 미래만 본다",
+    "바로 다음 보상만 본다",
+    "움직이지 않는다",
+    "무작위로 움직인다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H26-q4",
+   "text": "Q-표 방식이 바둑 같은 문제에 바로 쓰이기 어려운 이유는?",
+   "choices": [
+    "보상이 없어서",
+    "상태(판 모양)가 너무 많아 표를 만들 수 없어서",
+    "행동이 하나라서",
+    "느려서만"
+   ],
+   "answer": 1,
+   "explain": "그래서 표 대신 신경망으로 Q를 추정한다(DQN, H27).",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H26-c1",
+   "title": "가장 짧게",
+   "text": "출구까지 최단 걸음(16걸음)으로 가는 정책을 만들어 보자.",
+   "goals": [
     {
-      "pattern": "탐험 0으로 판 수가 적음",
-      "message": "Q-표가 아직 0인 칸이 많으면 같은 곳만 맴돌 수 있어요. 판 수를 늘리거나 탐험을 켜요."
+     "metric": "successRate",
+     "op": ">=",
+     "value": 1.0
+    },
+    {
+     "metric": "avgSteps",
+     "op": "<=",
+     "value": 16
     }
-  ],
-  "glossary": [
-    "q_learning",
-    "state",
-    "q_table",
-    "discount_factor",
-    "episode"
-  ]
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "agent_q",
+     "eval_policy"
+    ]
+   },
+   "basis": "시드 50개: 30판부터 성공 1.0, 걸음 16.0",
+   "hint": "학습 판 수"
+  },
+  {
+   "id": "H26-c2",
+   "title": "적은 판으로",
+   "text": "학습 25판 이하로 출구에 가는 정책을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "successRate",
+     "op": ">=",
+     "value": 1.0
+    },
+    {
+     "metric": "episodes",
+     "op": "<=",
+     "value": 25
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "train_episodes"
+    ]
+   },
+   "basis": "α 0.5·ε 0.1 기준 20판 성공률 0.18, 30판 1.0. 엔진 실측(시드 50~200): 20판 0.26, 25판 1.00, α 0.9면 20판도 1.00",
+   "hint": "학습률 α를 키우면?"
+  }
+ ],
+ "ethics": "로봇청소기가 '빨리 끝내기' 보상만 받으면 어떻게 행동할까? 사람이 기대하는 행동과 보상이 어긋나면 어떤 일이 생길까?",
+ "showCode": false,
+ "ethicsTeacherNote": "H28 보상 해킹의 예고.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H26",
+  "successRate": 1.0,
+  "avgSteps": 16,
+  "note": "maze7(7×7). 정책 시험 = 탐욕 정책 1회(최대 100걸음). 학습 한 판 최대 200걸음. episodes = 학습 판 수"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "탐험 0으로 판 수가 적음",
+   "message": "Q-표가 아직 0인 칸이 많으면 같은 곳만 맴돌 수 있어요. 판 수를 늘리거나 탐험을 켜요."
+  }
+ ],
+ "glossary": [
+  "q_learning",
+  "state",
+  "q_table",
+  "discount_factor",
+  "episode"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "env_grid",
+   "fields": {
+    "MAP": "maze7",
+    "STEP": -0.01,
+    "GOAL": 1,
+    "COIN": 0
+   }
+  },
+  {
+   "type": "agent_q",
+   "fields": {
+    "ALPHA": 0.5,
+    "GAMMA": 0.9,
+    "EPS": 0.1
+   }
+  },
+  {
+   "type": "train_episodes",
+   "fields": {
+    "EPISODES": 10
+   }
+  },
+  {
+   "type": "vis_qtable"
+  },
+  {
+   "type": "eval_policy"
+  }
+ ]
 }

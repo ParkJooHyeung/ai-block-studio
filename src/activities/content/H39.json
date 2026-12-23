@@ -1,0 +1,285 @@
+{
+ "id": "H39",
+ "level": "high",
+ "unit": 8,
+ "tier": "advanced",
+ "title": "어떤 데이터에 먼저 라벨을 붙일까",
+ "minutes": 50,
+ "summary": "라벨 붙이기는 비싸다. 라벨 없는 점 300개 중 6개만 라벨을 붙이고 시작해, 모델이 가장 헷갈려하는 점부터 4개씩 라벨을 붙이는 능동 학습과 무작위로 고르는 방법을 라벨 수에 따른 정확도 곡선으로 비교한다.",
+ "goals": [
+  "능동 학습의 반복 과정을 설명할 수 있다.",
+  "불확실성 표본 추출의 원리를 설명할 수 있다.",
+  "라벨 수와 정확도의 관계를 학습 곡선으로 비교하고 한계를 말할 수 있다."
+ ],
+ "concepts": [
+  "active_learning",
+  "uncertainty_sampling",
+  "learning_curve",
+  "labeling_cost"
+ ],
+ "dataset": "moons_noisy_400",
+ "engine": {
+  "type": "knn",
+  "config": {
+   "active": true
+  }
+ },
+ "explanation": {
+  "title": "헷갈리는 것부터 물어보기",
+  "body": [
+   "라벨 하나를 붙이는 데 사람이 1분 걸린다면 1만 개는 일주일이다. 모든 데이터에 라벨을 붙이지 않고 '배울 게 많은 데이터'만 골라 붙이면 비용을 아낄 수 있다.",
+   "능동 학습: ① 라벨 붙은 소수로 모델을 학습한다. ② 라벨 없는 점마다 모델이 얼마나 헷갈리는지 잰다. ③ 가장 헷갈리는 점 몇 개를 사람에게 물어 라벨을 붙인다. ④ 다시 학습한다.",
+   "KNN에서 헷갈림: 이웃 다섯의 투표가 반반에 가까울수록 헷갈린다(두 반달의 경계 근처). 이미 확실한 반달 한가운데 점은 물어볼 필요가 적다.",
+   "한계: 잡음이 많은 점(반대편 반달에 섞인 점)도 늘 헷갈려 보여서 계속 물어보게 된다. 처음 라벨이 한쪽에만 있으면 다른 쪽을 영영 탐험하지 못하기도 한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_scatter",
+  "al_pool",
+  "al_loop",
+  "model_knn",
+  "eval_accuracy",
+  "vis_learning_curve",
+  "vis_queries"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "moons_noisy_400"
+   }
+  },
+  {
+   "type": "al_pool",
+   "fields": {
+    "START": 6,
+    "TEST": 100
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "al_loop",
+   "fields": {
+    "STRATEGY": "uncertain",
+    "STEP": 4,
+    "BUDGET": 50
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_learning_curve"
+  },
+  {
+   "type": "vis_queries"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "text": "선생님께 질문할 기회가 세 번뿐이라면 어떤 문제를 물어볼까? 이미 아는 문제, 완전히 모르는 문제, 헷갈리는 문제 중에서.",
+   "minutes": 3,
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "text": "빈 작업대에서 반달 데이터 → '라벨 없는 풀 만들기 처음 [6]개 시험 [100]개' → KNN 5 → '능동 학습 [무작위] [4]개씩 [50]개까지' → 정확도 → 학습 곡선 → 고른 점 보기를 조립해 실행한다.",
+   "minutes": 6,
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "al_loop"
+   }
+  },
+  {
+   "kind": "task",
+   "text": "전략을 '[헷갈리는 것부터]'로 바꿔 실행한다. 학습 곡선이 두 선으로 겹쳐 보인다.",
+   "minutes": 3,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "text": "두 곡선을 비교하자. 라벨 22개, 50개일 때 정확도는? 헷갈리는 것부터 고른 점은 어디에 몰려 있나?",
+   "minutes": 5,
+   "widget": "chart",
+   "check": null,
+   "answer": "직접 계산(시드 20개 평균) 22개: 무작위 0.897, 헷갈림 0.908. 50개: 무작위 0.943, 헷갈림 0.955. 헷갈림 전략은 두 반달의 경계에 점을 모아 고른다. 50개로 300개 전부(0.952)와 같은 수준에 먼저 닿는다.",
+   "reflection": true
+  },
+  {
+   "kind": "observe",
+   "text": "차이가 생각보다 작다면 왜일까?",
+   "minutes": 4,
+   "widget": "chart",
+   "check": null,
+   "answer": "이 데이터는 경계가 단순하고 잡음 점이 섞여 있다. 헷갈림 전략은 잡음 점도 '헷갈린다'며 자꾸 고른다. 한 번 실행은 처음 6개에 따라 크게 흔들려서, 여러 번 실행해 비교해야 한다.",
+   "reflection": true
+  },
+  {
+   "kind": "task",
+   "text": "처음 개수를 2로, 한 번에 고르는 수를 1과 10으로 바꿔 곡선이 어떻게 바뀌는지 본다.",
+   "minutes": 5,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "H39-q1",
+   "text": "이웃 5개의 투표가 (A 5, B 0)인 점과 (A 3, B 2)인 점 중 먼저 물어볼 점은?",
+   "choices": [
+    "(5, 0)",
+    "(3, 2)",
+    "둘 다 같다",
+    "물어볼 필요 없다"
+   ],
+   "answer": 1,
+   "explain": "반반에 가까울수록 헷갈린다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H39-q2",
+   "text": "라벨 하나에 500원이고 300개 전부 대신 50개로 같은 정확도를 얻었다면 아낀 비용은?",
+   "choices": [
+    "25,000원",
+    "125,000원",
+    "150,000원",
+    "0원"
+   ],
+   "answer": 1,
+   "explain": "(300 − 50) × 500 = 125,000원.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H39-q3",
+   "text": "능동 학습이 잘 안 되는 경우는?",
+   "choices": [
+    "데이터가 깨끗할 때",
+    "잡음 점이 많아 계속 그것만 물어볼 때",
+    "라벨이 싸서",
+    "모델이 KNN이라서"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "H39-q4",
+   "text": "의료 영상 AI에서 능동 학습이 특히 쓸모 있는 이유는?",
+   "choices": [
+    "영상이 적어서",
+    "전문의 라벨이 아주 비싸서, 판단이 어려운 영상부터 물어보면 비용을 크게 아낄 수 있다",
+    "영상이 흑백이라서",
+    "필요 없다"
+   ],
+   "answer": 1,
+   "explain": "",
+   "widget": null,
+   "check": null
+  }
+ ],
+ "challenges": [
+  {
+   "id": "H39-c1",
+   "title": "적은 라벨로 93%",
+   "text": "라벨 50개 이하(labelsUsed ≤ 50)로 테스트 정확도 93% 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.93
+    },
+    {
+     "metric": "labelsUsed",
+     "op": "<=",
+     "value": 50
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "al_loop"
+    ]
+   },
+   "basis": "직접 계산(시드 20개 평균) 50개: 무작위 0.943, 헷갈림 0.955. 한 번 실행은 흔들림. 엔진 실측 필요"
+  },
+  {
+   "id": "H39-c2",
+   "title": "더 적게",
+   "text": "라벨 30개 이하로 테스트 정확도 92% 이상을 만들어 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.92
+    },
+    {
+     "metric": "labelsUsed",
+     "op": "<=",
+     "value": 30
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "al_loop"
+    ]
+   },
+   "basis": "직접 계산 22개: 무작위 0.897, 헷갈림 0.908. 엔진 실측 필요",
+   "hint": "전략과 한 번에 고르는 수"
+  }
+ ],
+ "ethics": "모델이 '헷갈리는 데이터'만 사람에게 보여 준다면, 라벨러는 하루 종일 애매하고 어려운 판단만 하게 된다. 이것이 라벨러와 라벨 품질에 어떤 영향을 줄까?",
+ "showCode": true,
+ "ethicsTeacherNote": "라벨러 피로, 어려운 사례의 라벨 품질, 사람-AI 협업 설계.",
+ "solutionExpect": {
+  "reference": "qa/units-reference-values.json → H39",
+  "testAccuracy": 0.955,
+  "labelsUsed": 50,
+  "note": "al_pool START TEST: 데이터를 섞어 TEST개는 시험, 나머지는 풀, 풀에서 START개 무작위 라벨. al_loop STRATEGY(random/uncertain) STEP BUDGET: 앞 모델 블록으로 학습 → STEP개 고름 → BUDGET까지 반복. 헷갈림 = −|이웃 K개 중 클래스 1 비율 − 0.5|. labelsUsed = 마지막 라벨 수. vis_learning_curve = 라벨 수 대 시험 정확도(두 전략을 실행했으면 겹쳐 그림)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "처음 개수가 너무 적음",
+   "message": "처음 라벨이 한 반달에만 있으면 다른 반달을 못 찾아요. 처음 6개쯤으로 시작해요."
+  }
+ ],
+ "glossary": [
+  "active_learning",
+  "uncertainty_sampling",
+  "learning_curve",
+  "labeling_cost"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}
