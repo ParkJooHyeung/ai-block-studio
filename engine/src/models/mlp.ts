@@ -4,6 +4,7 @@ import { buildEval } from '../eval/metrics';
 import type { Dataset, EvalResult, ImageInput, InspectRequest, Inspection, LayerSpec, ModelConfig, Prediction, StepInfo, TabularDataset } from '../types';
 import { BaseModel, needNumber } from './base';
 import { Network } from './network';
+import { fgsmAttack, fgsmCurve, fgsmDataset, saliency, type GradSource } from '../eval/trust';
 
 const ACTS = ['relu', 'tanh', 'sigmoid', 'linear'];
 export const MLP_DEFAULTS = { learningRate: 0.03, batchSize: 32, optimizer: 'adam' as const, l2: 0, seed: 42 };
@@ -41,6 +42,7 @@ export class MLPModel extends BaseModel {
   protected validate(c: ModelConfig) {
     validateLayers(c.layers, '층', 24);
     validateTraining(c);
+    needNumber(c.adversarial, '적대적 학습 세기', 0, 1);
     if (c.loss === 'mse') throw new EngineError('BAD_CONFIG', '지금 신경망은 분류는 교차 엔트로피, 회귀는 mse 를 자동으로 써요. loss 는 비워 두세요.');
   }
 
@@ -80,7 +82,9 @@ export class MLPModel extends BaseModel {
 
   async step(data: Dataset, opts: { validation?: Dataset } = {}): Promise<StepInfo> {
     this.alive();
-    const d = requireTable(data, '신경망');
+    let d = requireTable(data, '신경망');
+    // v0.9 H23 적대적 학습 (cnn 과 같음)
+    if (this.config.adversarial && this.net && d.task === 'classification') d = await this.attackData(d, { eps: this.config.adversarial, include: true, seed: this.epoch + 1 });
     const net = this.build(d);
     this.data = d;
     const X = d.rows.map((r) => r.x);
@@ -133,6 +137,42 @@ export class MLPModel extends BaseModel {
     const t = requireTable(data, '평가');
     if (t.features.length !== d.features.length) throw new EngineError('DIM_MISMATCH', '평가 데이터의 특징 수가 학습 데이터와 달라요.');
     return buildEval(t, t.rows.map((r) => this.predictRow(r.x)), d.task);
+  }
+
+  // ----- v0.9 4단원: 공격과 설명 (N33, N15) -----
+  private gradSource(): GradSource {
+    const { net, d } = this.trained();
+    if (d.task !== 'classification') throw new EngineError('BAD_CONFIG', '공격·강조 지도는 분류 신경망에서만 쓸 수 있어요.');
+    return {
+      classNames: classNamesOf(d),
+      features: d.features.slice(),
+      probs: async (xs) => xs.map((x) => Array.from(net.forward(x)[net.layers])),
+      grads: async (xs, ys) => xs.map((x, i) => net.inputGradient(x, ys[i])),
+    };
+  }
+
+  private checkRow(x: number[]) {
+    checkDim(x, this.trained().d.features.length, '공격');
+  }
+
+  /** N33 FGSM 한 행 (eps 는 특징 눈금 그대로. 표준화했다면 표준편차 단위) */
+  async attack(x: number[], opts?: { eps?: number; label?: number }) {
+    this.checkRow(x);
+    return fgsmAttack(this.gradSource(), x, opts);
+  }
+
+  async attackCurve(data: Dataset, opts?: { eps?: number[]; n?: number; seed?: number }) {
+    return fgsmCurve(this.gradSource(), requireTable(data, '공격 곡선'), opts);
+  }
+
+  async attackData(data: Dataset, opts?: { eps?: number; include?: boolean; n?: number; seed?: number }) {
+    return fgsmDataset(this.gradSource(), requireTable(data, '공격 데이터'), opts);
+  }
+
+  /** N15 특징별 기울기 크기 (이 한 행에서) */
+  async saliency(x: number[], opts?: { label?: number }) {
+    this.checkRow(x);
+    return saliency(this.gradSource(), x, opts);
   }
 
   async inspect(req: InspectRequest = {}): Promise<Inspection> {

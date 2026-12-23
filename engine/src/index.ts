@@ -67,3 +67,6 @@ export * from './models/detr';
 export * from './models/video';
 export * from './models/captioner';
 export * from './pretrained/hf';
+export * from './eval/trust';
+export * from './models/private';
+export * from './data/fairness';
