@@ -195,6 +195,21 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
 U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
 
+## v0.9 5단원 강화학습 (H25~H29)
+
+모두 순수 JS 함수이고, 결과(Q 표, 정책 가중치, 가치 표)는 평범한 객체라 다음 함수에 그대로 넘긴다. 재생은 frames 배열.
+
+| 블록 | 함수 | 돌려주는 값 |
+|---|---|---|
+| env_bandit + agent_epsilon + run_steps | `engine.rlBandit({ arms: 5, eps, init, steps, seed })` | totalReward, bestArmRate, regret, values, counts, frames[{ step, action, reward, explore, total }], valueHistory |
+| env_grid + agent_q + train_episodes | `engine.rlGridTrain({ map: 'maze7'|'coin5', step, goal, coin, alpha, gamma, eps, episodes, Q? })` | Q[행][열][위·아래·왼쪽·오른쪽], history[{ episode, reached, steps, coins, return }] |
+| eval_policy · vis_episode (격자) | `engine.rlGridEval({ map, step, goal, coin, Q })` | successRate(=goalRate), avgSteps, coinsPerRun, return, path, frames[{ state, action, reward }] |
+| env_cartpole + agent_policy + train_policy_gradient | `engine.rlCartpoleTrain({ units, episodes, learningRate, baseline, weights? })` | weights, history[{ episode, return }], recentReturn |
+| eval_policy · vis_episode (막대) | `engine.rlCartpoleEval({ weights, episodes: 10 })` | avgReturn, returns, frames[{ state: [위치, 속도, 각도, 각속도], action, reward, probs }] |
+| env_tictactoe + agent_value + train_selfplay | `engine.rlTicTacToeTrain({ games, alpha, eps, V? })` | V(가치 표), states, history |
+| eval_vs | `engine.rlTicTacToeEval({ V, side: 'first'|'second', opp: 'random', games })` | winRate, lossRate, drawRate, frames(첫 판) |
+| play_human | `engine.rlTicTacToeMove({ V, board, player })` | move, scores(칸별), winner |
+
 ## v0.9 4단원 책임 있는 AI (H11, H20, H23, H24)
 
 모두 브라우저에서 바로 학습하는 원리판이고 데이터는 직접 합성한다.
