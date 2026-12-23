@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ALL_TITLES, getActivity, isUnlocked, TIER_NAMES, trackUnlocked, UNIT_NAMES, type Tier } from '../activities';
+import { ALL_TITLES, getActivity, isUnlocked, TIER_NAMES, trackUnlocked, UNIT_NAMES, UNIT_ORDER, type Tier } from '../activities';
 import { PROBLEMS, solvedKey } from '../problems';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 
@@ -53,7 +53,7 @@ export function Home() {
           <div role="columnheader" />
           {TIERS.map((t) => <div key={t} role="columnheader"><b>{TIER_NAMES[t]}</b><span className="muted small">{TIER_HELP[t]}</span></div>)}
         </div>
-        {[1, 2, 3, 4].map((u) => (
+        {UNIT_ORDER.map((u) => (
           <div key={u} className="sm-row" role="row">
             <div className="sm-unit" role="rowheader"><span className="muted small">단원 {u}</span><b>{UNIT_NAMES[u]}</b></div>
             {TIERS.map((tier) => {

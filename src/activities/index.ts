@@ -48,8 +48,19 @@ export const ALL_TITLES: { id: string; unit: number; tier: Tier; title: string }
   { id: 'H8', unit: 3, tier: 'advanced', title: 'CNN 들여다보기' }, { id: 'H17', unit: 3, tier: 'advanced', title: '역전파 한 걸음씩' },
   { id: 'H18', unit: 3, tier: 'advanced', title: '데이터 증강과 드롭아웃' }, { id: 'H19', unit: 3, tier: 'advanced', title: '문장 감정 분류' },
   { id: 'H21', unit: 3, tier: 'challenge', title: '오토인코더로 숫자 만들기' },
-  { id: 'H11', unit: 4, tier: 'advanced', title: '편향을 숫자로' }, { id: 'H20', unit: 4, tier: 'advanced', title: 'AI는 왜 그렇게 판단했나' },
-  { id: 'H12', unit: 4, tier: 'challenge', title: '데이터 과학 프로젝트' },
+  { id: 'H11', unit: 4, tier: 'basic', title: '편향을 숫자로' }, { id: 'H23', unit: 4, tier: 'basic', title: '눈에 안 보이는 공격' },
+  { id: 'H20', unit: 4, tier: 'advanced', title: 'AI는 왜 그렇게 판단했나' }, { id: 'H24', unit: 4, tier: 'advanced', title: '개인정보를 지키는 학습' },
+  { id: 'H25', unit: 5, tier: 'basic', title: '슬롯머신 고르기' }, { id: 'H26', unit: 5, tier: 'basic', title: '미로 탈출' },
+  { id: 'H27', unit: 5, tier: 'advanced', title: '막대 세우기' }, { id: 'H28', unit: 5, tier: 'advanced', title: '보상을 잘못 주면' },
+  { id: 'H29', unit: 5, tier: 'challenge', title: '틱택토 자기 대전' },
+  { id: 'H30', unit: 6, tier: 'basic', title: '창으로 자르기와 기준선' }, { id: 'H31', unit: 6, tier: 'basic', title: '계절을 타는 매점 판매' },
+  { id: 'H32', unit: 6, tier: 'advanced', title: 'LSTM으로 다음 주 예측' }, { id: 'H33', unit: 6, tier: 'advanced', title: '이상한 날 찾기' },
+  { id: 'H34', unit: 7, tier: 'basic', title: '취향이 비슷한 친구 찾기' }, { id: 'H35', unit: 7, tier: 'basic', title: '취향 지도' },
+  { id: 'H36', unit: 7, tier: 'advanced', title: '처음 온 사람' }, { id: 'H37', unit: 7, tier: 'advanced', title: '필터 버블과 다양성' },
+  { id: 'H38', unit: 8, tier: 'basic', title: '라벨이 엇갈릴 때' }, { id: 'H40', unit: 8, tier: 'basic', title: '지저분한 데이터 고치기' },
+  { id: 'H39', unit: 8, tier: 'advanced', title: '똑똑하게 라벨 붙이기' }, { id: 'H41', unit: 8, tier: 'advanced', title: '데이터 카드 쓰기' },
+  { id: 'H42', unit: 9, tier: 'basic', title: '문제와 평가 기준 정하기' }, { id: 'H43', unit: 9, tier: 'advanced', title: '모델 비교 실험 설계' },
+  { id: 'H12', unit: 9, tier: 'challenge', title: '데이터 과학 프로젝트' }, { id: 'H44', unit: 9, tier: 'challenge', title: '발표와 데모 모드' },
 ];
 
 /** 활동의 단계: 활동 JSON 의 tier 가 있으면 그것, 없으면 지도 */
@@ -67,7 +78,9 @@ export function isUnlocked(id: string, completed: Set<string>, teacherMode: bool
   const prev = order.slice(0, order.indexOf(t.tier));
   return ALL_TITLES.filter((x) => x.unit === t.unit && prev.includes(x.tier) && getActivity(x.id)).every((x) => completed.has(x.id));
 }
-export const UNIT_NAMES = ['', '데이터와 머신러닝', '학습의 원리', '딥러닝', '책임 있는 AI와 프로젝트'];
+export const UNIT_NAMES = ['', '데이터와 머신러닝', '학습의 원리', '딥러닝', '책임 있는 AI', '강화학습', '시계열 예측과 이상 탐지', '추천 시스템', '데이터 수집과 라벨링', '나만의 AI 프로젝트'];
+/** 단계 지도에 보이는 단원 순서 */
+export const UNIT_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function getActivity(id: string) {
   return ACTIVITIES.find((a) => a.id === id);
