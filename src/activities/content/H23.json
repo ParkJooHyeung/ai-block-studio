@@ -1,0 +1,342 @@
+{
+  "id": "H23",
+  "level": "high",
+  "unit": 4,
+  "tier": "basic",
+  "title": "눈에 안 보이는 공격",
+  "minutes": 50,
+  "summary": "손글씨 숫자 분류기에 사람 눈에는 거의 보이지 않는 작은 무늬를 더해 모델을 속여 본다(FGSM). 무늬의 세기에 따라 정확도가 어떻게 무너지는지 재고, 공격한 그림을 섞어 학습하는 방어를 해 본다.",
+  "goals": [
+    "적대적 예제의 뜻을 설명할 수 있다.",
+    "기울기 방향으로 픽셀을 바꾸면 모델이 쉽게 속는 이유를 설명할 수 있다.",
+    "적대적 학습의 효과와 비용을 설명할 수 있다."
+  ],
+  "concepts": [
+    "adversarial_example",
+    "fgsm",
+    "robustness",
+    "adversarial_training"
+  ],
+  "dataset": "digits",
+  "engine": {
+    "type": "mlp",
+    "config": {
+      "attack": "fgsm"
+    }
+  },
+  "explanation": {
+    "title": "모델이 가장 싫어하는 방향으로 살짝 밀기",
+    "body": [
+      "학습할 때는 손실을 줄이는 방향으로 가중치를 바꿨다. 공격자는 반대로, 가중치는 그대로 두고 손실을 키우는 방향으로 입력 그림을 바꾼다.",
+      "FGSM은 픽셀마다 손실을 키우는 방향의 부호(+ 또는 −)를 구해, 모든 픽셀을 그 방향으로 ε만큼만 바꾼다. ε = 0.1이면 픽셀 밝기가 최대 10%만 바뀐다. 사람 눈에는 잡티처럼 보이지만 모델은 다른 숫자로 읽는다.",
+      "작은 변화가 큰 효과를 내는 이유는, 784개 픽셀의 작은 변화가 모두 같은 '나쁜 방향'으로 모여 더해지기 때문이다.",
+      "방어 방법의 하나는 학습할 때 공격한 그림도 정답과 함께 보여 주는 것(적대적 학습)이다. 공격에 강해지지만 학습이 더 오래 걸리고, 원래 그림 정확도가 조금 떨어질 수 있다."
+    ],
+    "formula": "x'=x+\\varepsilon\\cdot\\mathrm{sign}(\\nabla_x \\mathcal L(x,y))"
+  },
+  "toolbox": [
+    "data_sample",
+    "data_split",
+    "model_nn",
+    "model_layer",
+    "train_epochs",
+    "eval_accuracy",
+    "attack_fgsm",
+    "vis_adversarial",
+    "train_adversarial"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_sample",
+      "fields": {
+        "NAME": "digits"
+      }
+    },
+    {
+      "type": "data_split",
+      "fields": {
+        "RATIO": 80,
+        "AS": "test"
+      }
+    },
+    {
+      "type": "model_nn",
+      "inputs": {
+        "LAYERS": [
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 64,
+              "ACT": "relu"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "train_epochs",
+      "fields": {
+        "EPOCHS": 5
+      }
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "attack_fgsm",
+      "fields": {
+        "EPS": 0.1
+      }
+    },
+    {
+      "type": "vis_adversarial"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_sample",
+      "fields": {
+        "NAME": "digits"
+      }
+    },
+    {
+      "type": "data_split",
+      "fields": {
+        "RATIO": 80,
+        "AS": "test"
+      }
+    },
+    {
+      "type": "model_nn",
+      "inputs": {
+        "LAYERS": [
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 64,
+              "ACT": "relu"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "train_adversarial",
+      "fields": {
+        "EPS": 0.1
+      }
+    },
+    {
+      "type": "train_epochs",
+      "fields": {
+        "EPOCHS": 5
+      }
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "attack_fgsm",
+      "fields": {
+        "EPS": 0.1
+      }
+    },
+    {
+      "type": "vis_adversarial"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "도로 표지판에 작은 스티커 몇 장을 붙였더니 자율주행차가 '정지'를 '속도 제한'으로 읽었다는 실험이 있다. 사람은 여전히 '정지'로 읽는데, AI는 왜 속았을까?",
+      "minutes": 3,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "조립한 블록을 실행해 숫자 분류기를 학습하고, '공격하기 세기 [0.1]'로 시험 그림을 공격한다. 원래 정확도와 공격 뒤 정확도(attackedAccuracy)를 적는다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "ran"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "'공격 전후 그림 보기'에서 원래 그림, 더한 무늬, 공격한 그림을 비교하자. 사람 눈에도 다른 숫자로 보이나?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "사람 눈에는 원래 숫자에 잡티가 낀 정도로 보이지만, 모델은 다른 숫자로 자신 있게 읽는다(정확도 하락은 엔진 실측으로 확인).",
+      "reflection": true
+    },
+    {
+      "kind": "task",
+      "text": "세기를 0.02, 0.05, 0.2, 0.3으로 바꿔 가며 공격 뒤 정확도를 표에 적는다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 4
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "세기가 커질수록 정확도와 그림은 어떻게 변하나? 어느 세기부터 사람도 알아챌까?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "세기가 커질수록 정확도가 빠르게 떨어진다. 0.2를 넘으면 사람 눈에도 무늬가 뚜렷하다. 사람이 알아채기 전에 모델이 먼저 무너진다는 것이 핵심이다.",
+      "reflection": true
+    },
+    {
+      "kind": "task",
+      "text": "'공격한 그림도 섞어 학습 세기 [0.1]'을 반복 학습 블록 앞에 넣어 다시 학습한다.",
+      "minutes": 6,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "train_adversarial"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "적대적 학습 뒤 공격 정확도와 원래 정확도는 어떻게 바뀌었나? 대신 잃은 것은?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "공격 뒤 정확도가 크게 오른다. 대신 학습 시간이 약 두 배로 늘고, 원래 그림 정확도가 조금 떨어질 수 있다(엔진 실측으로 확인). 학습에 쓴 세기보다 센 공격에는 여전히 약하다.",
+      "reflection": true
+    },
+    {
+      "kind": "quiz",
+      "id": "H23-q1",
+      "text": "FGSM이 그림을 바꾸는 방향은?",
+      "choices": [
+        "손실을 줄이는 방향",
+        "손실을 키우는 방향",
+        "무작위 방향",
+        "밝아지는 방향"
+      ],
+      "answer": 1,
+      "explain": "학습과 반대로 손실을 키운다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H23-q2",
+      "text": "ε = 0.05일 때 밝기 0.6인 픽셀이 가질 수 있는 값은?",
+      "choices": [
+        "0.6만",
+        "0.55 또는 0.65",
+        "0 또는 1",
+        "0.05"
+      ],
+      "answer": 1,
+      "explain": "부호 방향으로 ±0.05만큼 바뀐다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H23-q3",
+      "text": "적대적 학습의 비용이 아닌 것은?",
+      "choices": [
+        "학습 시간 증가",
+        "원래 정확도 소폭 하락 가능성",
+        "모델이 공격에 완전히 안전해짐",
+        "더 센 공격에는 여전히 약함"
+      ],
+      "answer": 2,
+      "explain": "완전히 안전해지지는 않는다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H23-q4",
+      "text": "얼굴 인식 출입문에 적대적 공격이 위험한 이유는?",
+      "choices": [
+        "화면이 작아서",
+        "특수 무늬 안경 등으로 다른 사람으로 인식되게 속일 수 있어서",
+        "얼굴이 많아서",
+        "위험하지 않다"
+      ],
+      "answer": 1,
+      "explain": "보안에 쓰는 AI는 공격에 대한 시험이 꼭 필요하다.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H23-c1",
+      "title": "버티는 모델",
+      "text": "세기 0.1 공격 뒤 정확도(attackedAccuracy) 70% 이상을 만들어 보자.",
+      "goals": [
+        {
+          "metric": "attackedAccuracy",
+          "op": ">=",
+          "value": 0.7
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "attack_fgsm"
+        ]
+      },
+      "basis": "엔진 실측 필요",
+      "hint": "적대적 학습 블록"
+    },
+    {
+      "id": "H23-c2",
+      "title": "원래 실력도 지키기",
+      "text": "공격 정확도 60% 이상이면서 원래 테스트 정확도 95% 이상을 만들어 보자.",
+      "goals": [
+        {
+          "metric": "attackedAccuracy",
+          "op": ">=",
+          "value": 0.6
+        },
+        {
+          "metric": "testAccuracy",
+          "op": ">=",
+          "value": 0.95
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "attack_fgsm",
+          "train_adversarial"
+        ]
+      },
+      "basis": "엔진 실측 필요"
+    }
+  ],
+  "ethics": "AI를 속이는 방법을 공개 연구로 발표하는 것은 옳을까? 나쁜 사람이 쓸 수도 있지만, 공개해야 방어도 연구할 수 있다. 어떻게 생각하나?",
+  "showCode": false,
+  "ethicsTeacherNote": "책임 있는 공개(responsible disclosure), 보안 연구의 양면성. 실제 시스템을 공격해 보는 것은 허락 없이 하면 불법이라는 점을 분명히 한다.",
+  "solutionExpect": {
+    "note": "엔진 실측: 세기 0/0.02/0.05/0.1/0.2/0.3 공격 정확도, 적대적 학습 전후(원래·공격 정확도, 학습 시간). attackedAccuracy = attack_fgsm 뒤 시험 정확도"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "공격 블록을 학습 블록 앞에 둠",
+      "message": "공격은 학습을 마친 모델에 해요. 학습 블록 뒤에 두세요. 학습 때 공격 그림을 섞으려면 '공격한 그림도 섞어 학습'을 써요."
+    }
+  ],
+  "glossary": [
+    "adversarial_example",
+    "fgsm",
+    "robustness",
+    "adversarial_training"
+  ]
+}

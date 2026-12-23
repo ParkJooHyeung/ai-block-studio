@@ -1,0 +1,298 @@
+{
+  "id": "H25",
+  "level": "high",
+  "unit": 5,
+  "tier": "basic",
+  "title": "슬롯머신 고르기",
+  "minutes": 50,
+  "summary": "당첨 확률을 모르는 슬롯머신 5대 중 어느 것을 당길지 스스로 배우는 에이전트를 만든다. 아는 것 중 최고를 고르기(활용)와 새로 시도하기(탐험)의 비율을 바꿔 500번 당긴 총 보상을 비교한다.",
+  "goals": [
+    "에이전트, 행동, 보상의 뜻을 설명할 수 있다.",
+    "탐험과 활용의 맞바꿈을 설명할 수 있다.",
+    "ε-탐욕 전략으로 행동 가치를 추정하는 과정을 설명할 수 있다."
+  ],
+  "concepts": [
+    "reinforcement_learning",
+    "agent",
+    "reward",
+    "exploration_exploitation",
+    "epsilon_greedy"
+  ],
+  "dataset": null,
+  "engine": {
+    "type": "rl",
+    "config": {
+      "env": "bandit",
+      "arms": [
+        0.2,
+        0.35,
+        0.5,
+        0.45,
+        0.7
+      ]
+    }
+  },
+  "explanation": {
+    "title": "늘 가던 식당이냐, 새 식당이냐",
+    "body": [
+      "강화학습은 정답을 알려 주지 않는다. 에이전트가 행동을 하면 환경이 보상을 주고, 에이전트는 보상을 많이 받는 행동을 스스로 찾아간다.",
+      "슬롯머신 5대는 각자 당첨 확률이 다르지만 에이전트는 모른다. 머신마다 지금까지 받은 보상의 평균(가치 Q)을 적어 둔다.",
+      "활용: 가치가 가장 큰 머신을 당긴다. 탐험: 가끔 아무 머신이나 당겨 본다. ε-탐욕은 확률 ε로 탐험하고 나머지는 활용한다.",
+      "탐험을 안 하면 처음 운 좋게 당첨된 머신에 갇히기 쉽고, 탐험만 하면 좋은 머신을 알아도 쓰지 않는다."
+    ],
+    "formula": "Q(a)\\leftarrow Q(a)+\\frac{1}{N(a)}\\big(r-Q(a)\\big)"
+  },
+  "toolbox": [
+    "env_bandit",
+    "agent_epsilon",
+    "run_steps",
+    "vis_rewards",
+    "vis_values"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "env_bandit",
+      "fields": {
+        "ARMS": 5
+      }
+    },
+    {
+      "type": "agent_epsilon",
+      "fields": {
+        "EPS": 0.0
+      }
+    },
+    {
+      "type": "run_steps",
+      "fields": {
+        "STEPS": 500
+      }
+    },
+    {
+      "type": "vis_rewards"
+    },
+    {
+      "type": "vis_values"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "env_bandit",
+      "fields": {
+        "ARMS": 5
+      }
+    },
+    {
+      "type": "agent_epsilon",
+      "fields": {
+        "EPS": 0.1
+      }
+    },
+    {
+      "type": "run_steps",
+      "fields": {
+        "STEPS": 500
+      }
+    },
+    {
+      "type": "vis_rewards"
+    },
+    {
+      "type": "vis_values"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "학교 앞에 분식집이 5곳 있다. 한 곳이 맛있었다고 매일 거기만 가면, 더 맛있는 집을 영영 모를 수 있다. 새 집을 얼마나 자주 가 봐야 할까?",
+      "minutes": 4,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "조립한 블록(탐험 0)을 실행한다. 500번 당긴 총 보상과, 머신마다 당긴 횟수·추정 가치를 본다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "ran"
+      },
+      "answer": "탐험 0은 처음 당첨된 머신에 갇히기 쉬워 총 보상이 평균 245 안팎이고, 가장 좋은 머신을 고른 비율은 29%다(시드 200개 평균)."
+    },
+    {
+      "kind": "task",
+      "text": "탐험 비율을 0.1로 바꿔 실행한다. 다시 0.5, 1.0으로 바꿔 본다.",
+      "minutes": 4,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 4
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "탐험 비율에 따라 총 보상은 어떻게 변하나? 가장 좋은 비율은?",
+      "minutes": 5,
+      "widget": "chart",
+      "check": null,
+      "answer": "시드 200개 평균 총 보상: 0 → 245, 0.1 → 315, 0.5 → 282, 1.0 → 221. 조금만 탐험하는 0.1 근처가 가장 좋다. 탐험이 없으면 좋은 머신을 못 찾고, 너무 많으면 찾아 놓고도 안 쓴다.",
+      "reflection": true
+    },
+    {
+      "kind": "observe",
+      "text": "'가치 보기'에서 추정 가치와 실제 확률(실행 뒤 공개)을 비교하자. 적게 당긴 머신의 추정은 정확한가?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "자주 당긴 머신은 실제 확률(0.2, 0.35, 0.5, 0.45, 0.7)에 가깝고, 몇 번 안 당긴 머신은 많이 틀린다. 적게 시도한 것은 잘 모른다."
+    },
+    {
+      "kind": "task",
+      "text": "탐험 0으로 되돌리고 '처음 기대 [1.0]'(낙관적 초깃값)을 켜서 실행한다.",
+      "minutes": 4,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 5
+      },
+      "hint": "에이전트 블록의 '처음 기대' 칸. 모든 머신의 가치를 1로 시작한다."
+    },
+    {
+      "kind": "observe",
+      "text": "탐험 없이도 결과가 좋아졌나? 왜일까?",
+      "minutes": 3,
+      "widget": "chart",
+      "check": null,
+      "answer": "총 보상이 245에서 302로 오른다. 모든 머신을 '아주 좋을 것'이라 기대하고 시작하니, 기대에 못 미친 머신을 버리며 자연스럽게 모두 한 번씩 시도해 본다.",
+      "reflection": true
+    },
+    {
+      "kind": "quiz",
+      "id": "H25-q1",
+      "text": "머신 하나에서 보상 1, 0, 1, 1을 받았다. 추정 가치 Q는?",
+      "choices": [
+        "0.5",
+        "0.75",
+        "1",
+        "3"
+      ],
+      "answer": 1,
+      "explain": "(1 + 0 + 1 + 1) ÷ 4 = 0.75.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H25-q2",
+      "text": "ε = 0.2이면 1000번 중 탐험은 대략 몇 번인가?",
+      "choices": [
+        "20",
+        "200",
+        "800",
+        "1000"
+      ],
+      "answer": 1,
+      "explain": "",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H25-q3",
+      "text": "강화학습이 지도학습과 가장 다른 점은?",
+      "choices": [
+        "데이터가 없다",
+        "정답 대신 행동의 결과로 보상을 받는다",
+        "신경망을 못 쓴다",
+        "빠르다"
+      ],
+      "answer": 1,
+      "explain": "",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H25-q4",
+      "text": "앱이 탐험·활용으로 '어떤 광고를 보여 줄지' 배운다면 걱정할 점은?",
+      "choices": [
+        "없다",
+        "클릭(보상)만 키우다 자극적인 광고만 남을 수 있다",
+        "광고가 사라진다",
+        "느리다"
+      ],
+      "answer": 1,
+      "explain": "보상을 무엇으로 정하느냐가 결과를 정한다(H28).",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H25-c1",
+      "title": "300점 넘기기",
+      "text": "500번 당겨 총 보상 300 이상을 받아 보자.",
+      "goals": [
+        {
+          "metric": "totalReward",
+          "op": ">=",
+          "value": 300
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "agent_epsilon"
+        ]
+      },
+      "basis": "시드 200개 평균: ε 0.1 315.3, 0.2 311.1, 낙관적 초깃값 302.2. 한 번 실행은 ±20쯤 흔들림",
+      "hint": "탐험 비율"
+    },
+    {
+      "id": "H25-c2",
+      "title": "최고 머신 찾기",
+      "text": "가장 좋은 머신을 고른 비율(bestArmRate) 70% 이상을 만들어 보자.",
+      "goals": [
+        {
+          "metric": "bestArmRate",
+          "op": ">=",
+          "value": 0.7
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "agent_epsilon"
+        ]
+      },
+      "basis": "ε 0.1: 0.747, 0.2: 0.74"
+    }
+  ],
+  "ethics": "추천 앱이 내게 새로운 것을 '탐험'으로 보여 주는 대신 늘 보던 것만 보여 준다면 나에게 어떤 영향이 있을까?",
+  "showCode": false,
+  "ethicsTeacherNote": "7단원 필터 버블(H37)과 연결. 탐험은 다양성, 활용은 편안함과 같다.",
+  "solutionExpect": {
+    "reference": "qa/units-reference-values.json → H25",
+    "totalReward": {
+      "approx": 315.3
+    },
+    "note": "머신 확률 0.2/0.35/0.5/0.45/0.7(5번이 최고, 학생에게는 실행 뒤 공개). regret = 0.7 × 500 − 총 보상"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "한 번 실행 결과로 결론",
+      "message": "보상은 운이 섞여 있어요. 같은 설정으로 세 번 실행해 평균을 보세요."
+    }
+  ],
+  "glossary": [
+    "reinforcement_learning",
+    "agent",
+    "reward",
+    "exploration_exploitation",
+    "epsilon_greedy"
+  ]
+}

@@ -1,0 +1,310 @@
+{
+  "id": "H24",
+  "level": "high",
+  "unit": 4,
+  "tier": "advanced",
+  "title": "개인정보를 지키는 학습",
+  "minutes": 50,
+  "summary": "숫자 데이터를 다섯 반에 나눠 두고, 데이터를 한곳에 모으지 않고 반마다 학습한 모델을 평균하는 연합학습과, 학습 기울기에 잡음을 섞어 한 사람의 정보가 드러나지 않게 하는 차분 프라이버시를 해 본다. 정확도와 개인정보 보호의 맞바꿈을 잰다.",
+  "goals": [
+    "연합학습이 데이터를 모으지 않고 학습하는 방법을 설명할 수 있다.",
+    "차분 프라이버시의 잡음이 하는 일을 설명할 수 있다.",
+    "보호 수준과 정확도의 맞바꿈을 실험으로 보일 수 있다."
+  ],
+  "concepts": [
+    "federated_learning",
+    "differential_privacy",
+    "privacy",
+    "non_iid"
+  ],
+  "dataset": "digits",
+  "engine": {
+    "type": "mlp",
+    "config": {
+      "privacy": true
+    }
+  },
+  "explanation": {
+    "title": "데이터는 그 자리에, 모델만 오간다",
+    "body": [
+      "연합학습: 휴대폰이나 학교처럼 데이터가 흩어진 곳마다 같은 모델을 조금씩 학습시키고, 가중치만 모아 평균한다. 평균한 모델을 다시 나눠 주고 이를 여러 라운드 반복한다. 원본 데이터는 밖으로 나가지 않는다.",
+      "반마다 데이터 성격이 다르면(예: 한 반은 0과 1만, 다른 반은 2와 3만) 반별 모델이 서로 다른 쪽으로 학습되어 평균이 잘 맞지 않는다. 이를 데이터가 고르지 않다(non-IID)고 한다.",
+      "가중치만 보내도 특정 사람의 데이터가 새어 나갈 수 있다. 차분 프라이버시는 학습할 때 한 사람의 기울기 크기를 일정 값으로 자르고 잡음을 더해, 결과 모델만 보고는 그 사람이 데이터에 있었는지 알기 어렵게 만든다.",
+      "잡음이 클수록 보호는 강해지지만 정확도는 떨어진다. 이 맞바꿈을 숫자로 정하는 것이 프라이버시 예산 ε이다(작을수록 강한 보호)."
+    ],
+    "formula": "w \\leftarrow \\frac{1}{K}\\sum_{k=1}^{K} w_k"
+  },
+  "toolbox": [
+    "data_sample",
+    "data_split",
+    "data_clients",
+    "model_nn",
+    "model_layer",
+    "train_epochs",
+    "train_federated",
+    "train_dp",
+    "eval_accuracy",
+    "vis_clients"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "data_sample",
+      "fields": {
+        "NAME": "digits"
+      }
+    },
+    {
+      "type": "data_split",
+      "fields": {
+        "RATIO": 80,
+        "AS": "test"
+      }
+    },
+    {
+      "type": "data_clients",
+      "fields": {
+        "N": 5,
+        "MODE": "iid"
+      }
+    },
+    {
+      "type": "model_nn",
+      "inputs": {
+        "LAYERS": [
+          {
+            "type": "model_layer",
+            "fields": {
+              "UNITS": 64,
+              "ACT": "relu"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "train_dp",
+      "fields": {
+        "NOISE": 1.0,
+        "CLIP": 1.0
+      }
+    },
+    {
+      "type": "train_federated",
+      "fields": {
+        "ROUNDS": 10,
+        "EPOCHS": 1
+      }
+    },
+    {
+      "type": "eval_accuracy"
+    },
+    {
+      "type": "vis_clients"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "휴대폰 자판이 내가 자주 쓰는 낱말을 추천해 준다. 그런데 내가 친 문장을 회사 서버에 보내지 않고도 이런 학습을 할 수 있을까?",
+      "minutes": 3,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "빈 작업대에서 숫자 데이터 → 나누기 → 신경망(층 64) → 5에폭 학습 → 정확도를 조립해 실행한다. 데이터를 한곳에 모아 학습한 기준 정확도다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "ran"
+      }
+    },
+    {
+      "kind": "task",
+      "text": "나누기 아래에 '데이터를 [5]개 반에 나눠 두기 [고르게]'를 넣고, 반복 학습 블록을 '반마다 학습 후 평균 [10]라운드'로 바꿔 실행한다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "train_federated"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "연합학습 정확도는 모아서 학습한 것과 얼마나 다른가? '반별 보기'에서 반마다 데이터와 정확도는?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "고르게 나누면 모아서 학습한 것에 가까운 정확도가 나온다(엔진 실측으로 확인). 원본 그림은 반 밖으로 나가지 않았다.",
+      "reflection": true
+    },
+    {
+      "kind": "task",
+      "text": "나누는 방식을 '[숫자별로]'(반마다 숫자 두 종류씩)로 바꿔 다시 실행한다.",
+      "minutes": 4,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 3
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "숫자별로 나누면 정확도와 학습 곡선은 어떻게 되나? 왜 그럴까?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "정확도가 떨어지고 라운드마다 흔들린다. 반마다 서로 다른 숫자만 보고 학습해 가중치가 다른 방향으로 움직이고, 평균이 어느 반에도 잘 맞지 않는다.",
+      "reflection": true
+    },
+    {
+      "kind": "task",
+      "text": "'기울기 자르기 [1.0] 잡음 [1.0]'(차분 프라이버시)을 넣어 실행한다. 잡음을 0.5와 2.0으로 바꿔 비교한다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "train_dp"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "잡음이 커질수록 정확도와 보호 수준(ε)은 어떻게 변하나? 어느 정도가 적당할까?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "잡음이 클수록 정확도가 떨어지고 ε가 작아져 보호가 강해진다(엔진 실측으로 확인). 적당한 값은 데이터가 얼마나 민감한지(의료 기록인지, 자판 입력인지)에 따라 사람이 정해야 한다.",
+      "reflection": true
+    },
+    {
+      "kind": "quiz",
+      "id": "H24-q1",
+      "text": "다섯 반의 모델 가중치가 각각 0.2, 0.4, 0.3, 0.5, 0.1이면 연합 평균은?",
+      "choices": [
+        "0.2",
+        "0.3",
+        "0.5",
+        "1.5"
+      ],
+      "answer": 1,
+      "explain": "(0.2 + 0.4 + 0.3 + 0.5 + 0.1) ÷ 5 = 0.3.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H24-q2",
+      "text": "연합학습에서 서버로 보내는 것은?",
+      "choices": [
+        "원본 데이터",
+        "학습한 가중치(또는 변화량)",
+        "학생 이름",
+        "아무것도"
+      ],
+      "answer": 1,
+      "explain": "",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H24-q3",
+      "text": "차분 프라이버시에서 잡음을 키우면?",
+      "choices": [
+        "보호 약해짐, 정확도 상승",
+        "보호 강해짐, 정확도 하락",
+        "둘 다 상승",
+        "변화 없음"
+      ],
+      "answer": 1,
+      "explain": "",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H24-q4",
+      "text": "연합학습만으로 개인정보가 완전히 지켜지지 않는 이유는?",
+      "choices": [
+        "느려서",
+        "가중치 변화에서 개인 데이터를 일부 추측하는 공격이 있어서",
+        "데이터가 많아서",
+        "완전히 지켜진다"
+      ],
+      "answer": 1,
+      "explain": "그래서 차분 프라이버시나 암호 기법을 함께 쓴다.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H24-c1",
+      "title": "모으지 않고 90%",
+      "text": "연합학습으로 테스트 정확도 90% 이상을 만들어 보자.",
+      "goals": [
+        {
+          "metric": "testAccuracy",
+          "op": ">=",
+          "value": 0.9
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "train_federated",
+          "data_clients"
+        ]
+      },
+      "basis": "엔진 실측 필요"
+    },
+    {
+      "id": "H24-c2",
+      "title": "지키면서 85%",
+      "text": "차분 프라이버시 잡음 1.0 이상으로 테스트 정확도 85% 이상을 만들어 보자.",
+      "goals": [
+        {
+          "metric": "testAccuracy",
+          "op": ">=",
+          "value": 0.85
+        },
+        {
+          "metric": "dpNoise",
+          "op": ">=",
+          "value": 1.0
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "train_dp"
+        ]
+      },
+      "basis": "엔진 실측 필요"
+    }
+  ],
+  "ethics": "학교가 학생들의 학습 기록으로 AI를 만든다면, 연합학습이나 차분 프라이버시를 쓰면 학생 동의 없이 써도 괜찮을까?",
+  "showCode": true,
+  "ethicsTeacherNote": "기술적 보호와 동의·목적 제한은 별개라는 점. 개인정보보호법의 가명정보 처리 원칙과 연결.",
+  "solutionExpect": {
+    "note": "엔진 실측: 모아서 5에폭, 연합 iid/byclass 10라운드, DP 잡음 0.5/1.0/2.0 정확도와 ε(δ = 1e-5). dpNoise = train_dp의 NOISE 값"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "반 나누기 없이 연합 학습 블록",
+      "message": "'반마다 학습 후 평균'은 앞에 '데이터를 반에 나눠 두기'가 있어야 해요."
+    }
+  ],
+  "glossary": [
+    "federated_learning",
+    "differential_privacy",
+    "privacy",
+    "non_iid"
+  ]
+}

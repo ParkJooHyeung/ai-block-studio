@@ -1,0 +1,268 @@
+{
+  "id": "H29",
+  "level": "high",
+  "unit": 5,
+  "tier": "challenge",
+  "title": "틱택토 자기 대전",
+  "minutes": 55,
+  "summary": "틱택토(3×3 오목) 에이전트가 자기 자신과 수천 판을 두며 판 모양의 가치를 배운다. 무작위 상대와 둘 때의 승·패·무 비율로 실력을 재고, 직접 대국해 본다.",
+  "goals": [
+    "자기 대전으로 상대 없이 학습하는 원리를 설명할 수 있다.",
+    "선공과 후공의 차이를 숫자로 설명할 수 있다.",
+    "알파고가 자기 대전을 쓴 이유를 설명할 수 있다."
+  ],
+  "concepts": [
+    "self_play",
+    "state_value",
+    "reinforcement_learning",
+    "game_tree"
+  ],
+  "dataset": null,
+  "engine": {
+    "type": "rl",
+    "config": {
+      "env": "tictactoe"
+    }
+  },
+  "explanation": {
+    "title": "나와 싸우며 강해지기",
+    "body": [
+      "에이전트는 판 모양마다 '이 판에서 내가 이길 가능성'(가치)을 적어 둔다. 처음엔 모두 0.5다. 둘 수 있는 곳 중 두고 나서의 가치가 가장 큰 곳에 둔다. 가끔(탐험 0.2)은 아무 곳에나 둔다.",
+      "한 판이 끝나면 이긴 쪽은 1, 진 쪽은 0, 비기면 0.5를 목표로, 그 판에서 지나온 판 모양들의 가치를 끝에서부터 조금씩 고친다.",
+      "상대는 자기 자신이다. 자신이 강해지면 상대도 강해져서, 사람 기보 없이도 계속 배울 수 있다. 알파고 제로(2017)는 이 방식으로 바둑을 배웠다.",
+      "틱택토는 두 사람이 모두 잘 두면 무승부가 나는 게임이다. 그래서 진짜 실력은 '지지 않는 것'으로 잰다."
+    ],
+    "formula": "V(s)\\leftarrow V(s)+\\alpha\\big(V(s')-V(s)\\big)"
+  },
+  "toolbox": [
+    "env_tictactoe",
+    "agent_value",
+    "train_selfplay",
+    "eval_vs",
+    "play_human",
+    "vis_values"
+  ],
+  "startBlocks": [
+    {
+      "type": "flow_start"
+    }
+  ],
+  "solution": [
+    {
+      "type": "flow_start"
+    },
+    {
+      "type": "env_tictactoe"
+    },
+    {
+      "type": "agent_value",
+      "fields": {
+        "ALPHA": 0.3,
+        "EPS": 0.2
+      }
+    },
+    {
+      "type": "train_selfplay",
+      "fields": {
+        "GAMES": 5000
+      }
+    },
+    {
+      "type": "eval_vs",
+      "fields": {
+        "OPP": "random",
+        "SIDE": "second",
+        "GAMES": 1000
+      }
+    },
+    {
+      "type": "play_human"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "intro",
+      "text": "바둑을 혼자 배워야 한다면? 둘이 할 사람이 없다면 나 자신과 두면 된다. 그런데 나와 두면서 실력이 늘 수 있을까?",
+      "minutes": 3,
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "task",
+      "text": "빈 작업대에서 '틱택토 환경', '판 가치 에이전트 학습률 [0.3] 탐험 [0.2]', '자기 대전 [0]판', '[무작위] 상대와 [선공]으로 [1000]판 겨루기'를 조립해 실행한다. 학습 없이 이긴 비율을 적는다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "eval_vs"
+      },
+      "answer": "학습 0판이어도 '바로 이기는 수'는 둘 줄 알아서 선공 승 82%, 패 11%이다. 후공은 승 54%, 패 39%로 훨씬 약하다."
+    },
+    {
+      "kind": "task",
+      "text": "자기 대전을 1000판, 5000판으로 늘리고, 겨루기를 [후공]으로도 해 본다.",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "runs",
+        "count": 4
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "자기 대전 판 수에 따라 지는 비율은 어떻게 변하나? 선공과 후공은?",
+      "minutes": 5,
+      "widget": "chart",
+      "check": null,
+      "answer": "후공 패배율: 0판 39% → 1000판 13% → 5000판 4%. 선공은 5000판에 0%로 거의 지지 않는다. 먼저 두는 쪽이 유리하고, 자기 대전만으로 막는 법을 배웠다.",
+      "reflection": true
+    },
+    {
+      "kind": "task",
+      "text": "'사람과 두기'를 붙여 직접 대국해 본다. 이길 수 있는가?",
+      "minutes": 5,
+      "widget": "chart",
+      "check": {
+        "type": "hasBlock",
+        "block": "play_human"
+      }
+    },
+    {
+      "kind": "observe",
+      "text": "에이전트가 잘 두는 상황과 실수하는 상황은? 사람이 이기는 수를 찾았다면 왜 그 수를 몰랐을까?",
+      "minutes": 4,
+      "widget": "chart",
+      "check": null,
+      "answer": "자주 본 판 모양에서는 잘 두지만, 자기 대전에서 드물게 나온 판 모양에서는 가치가 0.5 그대로라 실수할 수 있다. 무작위 상대만 이기는 것과 잘 두는 사람을 이기는 것은 다르다.",
+      "reflection": true
+    },
+    {
+      "kind": "quiz",
+      "id": "H29-q1",
+      "text": "틱택토 판의 칸 9개가 각각 비었음/X/O 세 가지라면 가능한 판 모양의 상한은?",
+      "choices": [
+        "27",
+        "729",
+        "19,683",
+        "362,880"
+      ],
+      "answer": 2,
+      "explain": "3⁹ = 19,683. 실제로 나올 수 있는 판은 더 적다.",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H29-q2",
+      "text": "자기 대전의 장점은?",
+      "choices": [
+        "사람 기보가 많이 필요하다",
+        "상대가 함께 강해져 사람 데이터 없이 계속 배울 수 있다",
+        "항상 이긴다",
+        "계산이 없다"
+      ],
+      "answer": 1,
+      "explain": "",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H29-q3",
+      "text": "틱택토 실력을 '지는 비율'로 재는 이유는?",
+      "choices": [
+        "이기기가 쉬워서",
+        "서로 잘 두면 무승부가 나는 게임이라 지지 않는 것이 최선이기 때문",
+        "이긴 비율을 못 세서",
+        "규칙 때문"
+      ],
+      "answer": 1,
+      "explain": "",
+      "widget": null,
+      "check": null
+    },
+    {
+      "kind": "quiz",
+      "id": "H29-q4",
+      "text": "게임 AI 기술이 게임 밖에서 쓰인 예로 알맞은 것은?",
+      "choices": [
+        "없다",
+        "알파고의 기술을 이은 알파폴드가 단백질 구조 예측에 쓰였다",
+        "게임 속도 올리기",
+        "광고"
+      ],
+      "answer": 1,
+      "explain": "탐색과 학습을 결합한 방법이 과학 문제로 이어졌다.",
+      "widget": null,
+      "check": null
+    }
+  ],
+  "challenges": [
+    {
+      "id": "H29-c1",
+      "title": "지지 않는 후공",
+      "text": "후공으로 무작위 상대와 1000판 겨뤄 지는 비율 5% 이하를 만들어 보자.",
+      "goals": [
+        {
+          "metric": "lossRate",
+          "op": "<=",
+          "value": 0.05
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "train_selfplay",
+          "eval_vs"
+        ]
+      },
+      "basis": "기준값(1000판 평가): 5000판 자기 대전 후공 패 0.035, 1000판 0.126",
+      "hint": "자기 대전 판 수"
+    },
+    {
+      "id": "H29-c2",
+      "title": "적게 배우고 강하게",
+      "text": "자기 대전 2000판 이하로 후공 패배율 10% 이하를 만들어 보자.",
+      "goals": [
+        {
+          "metric": "lossRate",
+          "op": "<=",
+          "value": 0.1
+        },
+        {
+          "metric": "games",
+          "op": "<=",
+          "value": 2000
+        }
+      ],
+      "constraints": {
+        "requireBlocks": [
+          "train_selfplay"
+        ]
+      },
+      "basis": "기준값: 1000판 0.126, 5000판 0.035. 2000판은 엔진 실측 필요",
+      "hint": "학습률과 탐험 비율"
+    }
+  ],
+  "ethics": "게임에서 사람보다 강한 AI가 나오자 바둑 기사들은 AI로 공부하기 시작했다. AI가 사람보다 잘하는 일이 늘어날 때 사람은 무엇을 배워야 할까?",
+  "showCode": true,
+  "ethicsTeacherNote": "알파고 이후 바둑계 변화(AI 학습, 부정행위 문제), 사람의 역할 재정의.",
+  "solutionExpect": {
+    "reference": "qa/units-reference-values.json → H29",
+    "lossRate": {
+      "approx": 0.035
+    },
+    "note": "상태 가치 학습(α 0.3, 탐험 0.2), 바로 이기는 수는 가치 1로 계산. eval_vs: OPP=random, SIDE=first/second, GAMES. games = 자기 대전 판 수"
+  },
+  "commonMistakes": [
+    {
+      "pattern": "선공으로만 평가",
+      "message": "선공은 원래 유리해요. 후공으로도 겨뤄 봐야 실력을 알 수 있어요."
+    }
+  ],
+  "glossary": [
+    "self_play",
+    "state_value",
+    "reinforcement_learning",
+    "game_tree"
+  ]
+}

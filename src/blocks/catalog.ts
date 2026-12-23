@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -708,6 +708,168 @@ export const BLOCKS: BlockSpec[] = [
     help: '표현은 얼리고 이름표 N개로 작은 분류기만 학습해 시험 정확도를 보여 줍니다.',
   },
 
+  // ---------- 4·5단원: 책임 있는 AI, 강화학습 ----------
+  {
+    type: 'data_drop_feature', category: 'data', message: '특징 %1 빼기 %2',
+    args: [{"type": "field_input", "name": "FEATURE", "text": "지역"}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '고른 특징(열)을 데이터에서 지워요. 민감한 특징을 빼면 편향이 사라질까요?',
+  },
+  {
+    type: 'data_rebalance', category: 'data', message: '%1 집단 비율을 훈련 데이터의 %2 % 로 맞추기 %3',
+    args: [{"type": "field_input", "name": "GROUP", "text": "지역"}, {"type": "field_number", "name": "RATIO", "value": 30, "min": 5, "max": 95, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '적은 집단의 예를 복제해 훈련 데이터에서 그 집단이 차지하는 비율을 맞춰요.',
+  },
+  {
+    type: 'eval_group', category: 'eval', message: '%1 집단별 정확도 %2',
+    args: [{"type": "field_input", "name": "GROUP", "text": "지역"}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '집단마다 따로 정확도를 재고 가장 높은 집단과 가장 낮은 집단의 차이를 보여 줘요.',
+  },
+  {
+    type: 'vis_group_counts', category: 'vis', message: '%1 집단별 개수 보기',
+    args: [{"type": "field_input", "name": "GROUP", "text": "지역"}], requires: ["data"],
+    help: '집단마다 몇 명이 있고 정답 비율이 어떤지 막대로 보여 줘요.',
+  },
+  {
+    type: 'attack_fgsm', category: 'eval', message: '작은 노이즈로 공격하기 세기 %1 %2',
+    args: [{"type": "field_number", "name": "EPS", "value": 0.1, "min": 0, "max": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '정답에서 멀어지는 쪽(기울기 부호)으로 픽셀을 조금씩 바꿔 시험 그림을 공격해요(FGSM).',
+  },
+  {
+    type: 'vis_adversarial', category: 'vis', message: '공격 그림 비교 보기', requires: ["trained"],
+    help: '원래 그림, 더한 노이즈, 공격한 그림과 모델의 답을 나란히 보여 줘요.',
+  },
+  {
+    type: 'train_adversarial', category: 'train', message: '공격 그림도 섞어 학습 세기 %1 %2',
+    args: [{"type": "field_number", "name": "EPS", "value": 0.1, "min": 0, "max": 1}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '학습할 때마다 공격한 그림을 만들어 함께 배워요(적대적 학습). 다음 학습 블록에 적용돼요.',
+  },
+  {
+    type: 'eval_importance', category: 'eval', message: '특징 중요도 보기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '특징 하나를 섞어 버렸을 때 정확도가 얼마나 떨어지는지로 중요도를 재요(순열 중요도).',
+  },
+  {
+    type: 'vis_saliency', category: 'vis', message: '주목한 곳 보기', requires: ["trained"],
+    help: '그림의 어느 픽셀이 답에 크게 영향을 주는지 밝기로 보여 줘요(기울기 강조 지도).',
+  },
+  {
+    type: 'data_watermark', category: 'data', message: '숫자 %1 그림에 점 찍기 %2 % %3',
+    args: [{"type": "field_dropdown", "name": "CLASS", "options": [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["9", "9"]]}, {"type": "field_number", "name": "RATIO", "value": 100, "min": 0, "max": 100, "precision": 1}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '한 숫자의 훈련 그림 구석에 작은 점을 찍어요. 모델이 숫자 대신 점을 보고 배우는지 확인해요.',
+  },
+  {
+    type: 'data_clients', category: 'data', message: '데이터를 반 %1 개로 나누기 %2 %3',
+    args: [{"type": "field_number", "name": "N", "value": 5, "min": 2, "max": 20, "precision": 1}, {"type": "field_dropdown", "name": "MODE", "options": [["고르게", "iid"], ["반마다 다른 숫자", "byclass"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '훈련 데이터를 여러 반(기기)으로 나눠요. 데이터는 각자 가지고 모델만 모아요.',
+  },
+  {
+    type: 'train_federated', category: 'train', message: '연합학습 %1 라운드 반마다 %2 에폭 %3',
+    args: [{"type": "field_number", "name": "ROUNDS", "value": 10, "min": 1, "max": 100, "precision": 1}, {"type": "field_number", "name": "EPOCHS", "value": 1, "min": 1, "max": 20, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '반마다 자기 데이터로 학습하고 모델 가중치만 평균 내는 일을 라운드마다 되풀이해요.',
+  },
+  {
+    type: 'train_dp', category: 'train', message: '개인정보 보호 학습 노이즈 %1 자르기 %2 %3',
+    args: [{"type": "field_number", "name": "NOISE", "value": 1, "min": 0, "max": 10}, {"type": "field_number", "name": "CLIP", "value": 1, "min": 0.01, "max": 10}, PREVIEW()], requires: ["model"], preview: 'PREVIEW',
+    help: '학생 한 명이 결과에 주는 영향을 줄이려고 기울기를 자르고 노이즈를 더해요(차분 프라이버시). 다음 학습 블록에 적용돼요.',
+  },
+  {
+    type: 'vis_clients', category: 'vis', message: '반별 모델 보기', requires: ["trained"],
+    help: '반마다 따로 배운 모델과 합친 모델의 정확도를 라운드별로 보여 줘요.',
+  },
+  {
+    type: 'env_bandit', category: 'data', message: '슬롯머신 %1 대 %2',
+    args: [{"type": "field_number", "name": "ARMS", "value": 5, "min": 2, "max": 10, "precision": 1}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '당기면 확률에 따라 1점을 주는 슬롯머신들이에요. 어느 머신이 가장 좋은지는 해 봐야 알아요.',
+  },
+  {
+    type: 'agent_epsilon', category: 'model', message: '입실론 탐욕 에이전트 탐험 %1 처음 기대 %2',
+    args: [{"type": "field_number", "name": "EPS", "value": 0.1, "min": 0, "max": 1}, {"type": "field_number", "name": "INIT", "value": 0, "min": 0, "max": 5}], requires: ["data"], provides: ["model"],
+    help: '대부분은 지금까지 가장 좋았던 머신을 고르고, 탐험 비율만큼은 아무거나 골라 봐요.',
+  },
+  {
+    type: 'run_steps', category: 'train', message: '%1 번 해 보기 %2',
+    args: [{"type": "field_number", "name": "STEPS", "value": 500, "min": 1, "max": 10000, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '에이전트가 정한 횟수만큼 행동하고 보상을 받아요.',
+  },
+  {
+    type: 'vis_rewards', category: 'vis', message: '보상 곡선 보기', requires: ["trained"],
+    help: '지금까지 받은 보상의 합과 평균이 어떻게 늘어나는지 보여 줘요.',
+  },
+  {
+    type: 'vis_values', category: 'vis', message: '에이전트의 기대값 보기', requires: ["trained"],
+    help: '에이전트가 머신(또는 칸)마다 얼마를 기대하는지 막대로 보여 줘요.',
+  },
+  {
+    type: 'env_grid', category: 'data', message: '미로 %1 한 걸음 %2 출구 %3 동전 %4 %5',
+    args: [{"type": "field_dropdown", "name": "MAP", "options": [["7×7 미로", "maze7"], ["동전 미로", "coin5"]]}, {"type": "field_number", "name": "STEP", "value": -0.01, "min": -1, "max": 0}, {"type": "field_number", "name": "GOAL", "value": 1, "min": 0, "max": 100}, {"type": "field_number", "name": "COIN", "value": 0, "min": 0, "max": 10}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '격자 미로예요. 한 걸음마다, 출구에 닿을 때, 동전 칸을 밟을 때 받을 보상을 정해요.',
+  },
+  {
+    type: 'agent_q', category: 'model', message: 'Q-러닝 에이전트 학습률 %1 할인 %2 탐험 %3',
+    args: [{"type": "field_number", "name": "ALPHA", "value": 0.5, "min": 0, "max": 1}, {"type": "field_number", "name": "GAMMA", "value": 0.9, "min": 0, "max": 1}, {"type": "field_number", "name": "EPS", "value": 0.1, "min": 0, "max": 1}], requires: ["data"], provides: ["model"],
+    help: '칸과 행동마다 앞으로 받을 보상(Q-값)을 표에 적어 가며 배워요.',
+  },
+  {
+    type: 'train_episodes', category: 'train', message: '%1 판 학습 %2',
+    args: [{"type": "field_number", "name": "EPISODES", "value": 50, "min": 1, "max": 5000, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '처음 칸에서 출발해 끝날 때까지를 한 판으로 정한 판 수만큼 연습해요.',
+  },
+  {
+    type: 'vis_qtable', category: 'vis', message: 'Q-값 지도 보기', requires: ["trained"],
+    help: '칸마다 가장 큰 Q-값을 색으로, 고를 방향을 화살표로 보여 줘요.',
+  },
+  {
+    type: 'vis_episode', category: 'vis', message: '한 판 다시 보기', requires: ["trained"],
+    help: '배운 정책으로 한 판을 움직이며 재생해요.',
+  },
+  {
+    type: 'eval_policy', category: 'eval', message: '정책 시험하기 %1',
+    args: [PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '탐험 없이 배운 대로만 움직여 성공했는지, 몇 걸음 걸렸는지 재요.',
+  },
+  {
+    type: 'env_cartpole', category: 'data', message: '막대 세우기 %1',
+    args: [PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '수레를 좌우로 밀어 막대가 넘어지지 않게 해요. 버틴 걸음마다 1점, 최대 200점이에요.',
+  },
+  {
+    type: 'agent_policy', category: 'model', message: '정책 신경망 뉴런 %1',
+    args: [{"type": "field_number", "name": "UNITS", "value": 16, "min": 2, "max": 128, "precision": 1}], requires: ["data"], provides: ["model"],
+    help: '상태를 보고 왼쪽·오른쪽을 고를 확률을 내는 작은 신경망이에요.',
+  },
+  {
+    type: 'train_policy_gradient', category: 'train', message: '정책 경사 %1 판 학습률 %2 기준선 %3 %4',
+    args: [{"type": "field_number", "name": "EPISODES", "value": 300, "min": 1, "max": 5000, "precision": 1}, {"type": "field_number", "name": "LR", "value": 0.01, "min": 0.0001, "max": 1}, {"type": "field_dropdown", "name": "BASELINE", "options": [["켬", "on"], ["끔", "off"]]}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '점수가 좋았던 판의 행동 확률은 올리고 나빴던 판은 내려요(REINFORCE). 기준선은 평균 점수를 빼서 흔들림을 줄여요.',
+  },
+  {
+    type: 'vis_returns', category: 'vis', message: '판별 점수 보기', requires: ["trained"],
+    help: '판마다 버틴 걸음(점수)과 그 이동 평균을 보여 줘요.',
+  },
+  {
+    type: 'env_tictactoe', category: 'data', message: '틱택토 %1',
+    args: [PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    help: '3×3 판에서 가로·세로·대각선 한 줄을 먼저 채우면 이겨요.',
+  },
+  {
+    type: 'agent_value', category: 'model', message: '상태 가치 에이전트 학습률 %1 탐험 %2',
+    args: [{"type": "field_number", "name": "ALPHA", "value": 0.3, "min": 0, "max": 1}, {"type": "field_number", "name": "EPS", "value": 0.2, "min": 0, "max": 1}], requires: ["data"], provides: ["model"],
+    help: '판 모양마다 이길 가능성(가치)을 적어 두고 가치가 가장 큰 수를 둬요.',
+  },
+  {
+    type: 'train_selfplay', category: 'train', message: '자기 자신과 %1 판 두기 %2',
+    args: [{"type": "field_number", "name": "GAMES", "value": 5000, "min": 1, "max": 50000, "precision": 1}, PREVIEW()], requires: ["model"], provides: ["trained"], preview: 'PREVIEW',
+    help: '에이전트가 양쪽을 모두 두며 배워요.',
+  },
+  {
+    type: 'eval_vs', category: 'eval', message: '%1 상대와 %2 으로 %3 판 겨루기 %4',
+    args: [{"type": "field_dropdown", "name": "OPP", "options": [["무작위", "random"]]}, {"type": "field_dropdown", "name": "SIDE", "options": [["선공", "first"], ["후공", "second"]]}, {"type": "field_number", "name": "GAMES", "value": 1000, "min": 1, "max": 10000, "precision": 1}, PREVIEW()], requires: ["trained"], preview: 'PREVIEW',
+    help: '정한 상대와 겨뤄 이긴·진·비긴 비율을 재요.',
+  },
+  {
+    type: 'play_human', category: 'vis', message: '나와 한 판 두기', requires: ["trained"],
+    help: '결과 칸의 판에서 직접 에이전트와 둬 봐요.',
+  },
   // ---------- v0.7 현대 트랙 묶음 C ----------
   {
     type: 'detect_propose', category: 'eval', message: '후보 영역 %1 개 뽑기 %2',
