@@ -129,6 +129,8 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
+  /** v0.9 mlp·cnn H23: 적대적 학습 세기 eps (0/없음 = 끔). 에폭마다 공격 예제를 새로 만들어 함께 학습 */
+  adversarial?: number;
   /** v0.7 ssm: 상태 크기 (기본 16), 선택적으로 잊기 (기본 true) */
   state?: number;
   /** v0.7 DETR 쿼리 수 */
@@ -276,6 +278,9 @@ export interface EvalResult {
   mistakes?: { x: number[]; y: number; predicted: number; index?: number }[];
   /** H11 집단별 정확도 (행에 group 이 있을 때) */
   groups?: { name: string; accuracy: number; count: number; share?: number; recall?: number; positiveRate?: number }[];
+  /** v0.9 H11: 집단 정확도 중 가장 큰 값 − 가장 작은 값, 가장 낮은 집단 정확도 */
+  groupGap?: number;
+  groupAccuracyMin?: number;
   /** v0.5 unet: 픽셀 정확도, 클래스별 IoU, 평균 IoU (yolo 의 meanIoU 와 이름만 같음) */
   pixelAccuracy?: number;
   classIoU?: number[];
@@ -583,11 +588,16 @@ export interface MLEngine {
   /** H20 순열 특징 중요도 (표 데이터, 모든 모델) */
   permutationImportance(model: ModelHandle, data: TabularDataset, opts?: { repeats?: number; seed?: number }): Promise<ImportanceResult>;
   /** H24 차분 프라이버시 학습 (DP-SGD), 노이즈별 비교 */
-  trainPrivate(train: TabularDataset, test: TabularDataset, opts?: PrivateOptions): Promise<PrivateResult>;
-  privacySweep(train: TabularDataset, test: TabularDataset, noises?: number[], opts?: Omit<PrivateOptions, 'noise'>): Promise<Omit<PrivateResult, 'history'>[]>;
+  trainPrivate(train: TabularDataset | PixelDataset, test: TabularDataset | PixelDataset, opts?: PrivateOptions): Promise<PrivateResult>;
+  privacySweep(train: TabularDataset | PixelDataset, test: TabularDataset | PixelDataset, noises?: number[], opts?: Omit<PrivateOptions, 'noise'>): Promise<Omit<PrivateResult, 'history'>[]>;
   /** H24 연합학습 (반별 모델 평균) */
-  federatedTrain(train: TabularDataset, test: TabularDataset, opts?: FederatedOptions): Promise<FederatedResult>;
-  splitClients(data: TabularDataset, clients?: number): Promise<{ name: string; data: TabularDataset }[]>;
+  federatedTrain(train: TabularDataset | PixelDataset, test: TabularDataset | PixelDataset, opts?: FederatedOptions): Promise<FederatedResult>;
+  splitClients(data: Dataset, opts?: number | { n?: number; mode?: 'iid' | 'byclass' | 'group'; seed?: number }): Promise<{ name: string; data: TabularDataset }[]>;
+  /** H11 적은 집단을 복사해 훈련 데이터의 ratio(0~1 또는 %) 로 */
+  rebalanceGroups(data: TabularDataset, opts: { ratio: number; group?: string; seed?: number }): Promise<TabularDataset>;
+  /** H20 cls 클래스 그림에 점 찍기, 점 지우기 (cls 주면 그 클래스만) */
+  watermark(data: PixelDataset, opts: { cls: number | string; ratio?: number; size?: number; seed?: number }): Promise<PixelDataset>;
+  removeWatermark(data: PixelDataset, opts?: { cls?: number | string; size?: number }): Promise<PixelDataset>;
   /** H24 반별 동아리 데이터, H11 집단별 합격 데이터 */
   generateClassRecords(opts?: { classes?: number; perClass?: number; skew?: number; noise?: number; seed?: number }): Promise<TabularDataset>;
   generateGroupData(opts?: { n?: number; minority?: number; shift?: number; noise?: number; seed?: number; includeGroup?: boolean }): Promise<TabularDataset>;

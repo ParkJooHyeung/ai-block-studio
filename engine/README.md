@@ -209,7 +209,12 @@ U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 
 | H11 집단 데이터 | `engine.generateGroupData({ n, minority, shift, includeGroup })`, `engine.resampleGroups(d, { A: 0.25 })` | 행마다 group A/B |
 | H11 집단별 지표 | `model.evaluate(test).groups` | [{ name, count, share, accuracy, recall, positiveRate }] |
 | H24 차분 프라이버시 | `engine.trainPrivate(train, test, { noise, clip, epochs })`, `engine.privacySweep(train, test, [0, 1, 4])` | accuracy, trainAccuracy, gap, lossGap, epsilon(대략, 노이즈 0 이면 null), history |
-| H24 연합학습 | `engine.generateClassRecords({ classes, perClass, skew })`, `engine.federatedTrain(train, test, { rounds, localEpochs })` | clients, history[{ round, clients[{ name, accuracy }], average }], localOnly, central |
+| H23 적대적 학습 블록 | `createModel('cnn'|'mlp', { ..., adversarial: 0.1 })` | 에폭마다 공격 예제를 새로 만들어 함께 학습 |
+| H20 워터마크 | `engine.watermark(d, { cls: '7', ratio })`, `engine.removeWatermark(test, { cls: '7' })` → evaluate = cleanAccuracy | 행마다 marked |
+| H11 비율 맞추기 | `engine.rebalanceGroups(train, { ratio: 30 })` (적은 집단 복사) | |
+| H11 집단 차이 | `evaluate().groupGap`, `groupAccuracyMin` | |
+| H24 반 나누기 | `engine.splitClients(train, { n: 5, mode: 'iid' | 'byclass' })` (그림 데이터도 됨) | [{ name, data }] |
+| H24 연합학습 | `engine.federatedTrain(train, test, { clients: 5, mode, rounds, localEpochs, layers, dp: { noise, clip }, compare })` | clients[{ name, count, classes }], history[{ round, clients[{ name, accuracy }], average }], accuracy, epsilon(dp), localOnly·central(compare) |
 
 ## v0.8 사전학습 모델 시연 (Transformers.js v4)
 

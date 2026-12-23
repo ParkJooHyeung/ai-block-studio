@@ -75,6 +75,9 @@ export function buildEval(d: TabularDataset, preds: Prediction[], task: 'classif
         // v0.9 H11: 두 클래스일 때 집단별 재현율(진짜 양성 중 맞힌 비율)과 양성으로 고른 비율
         ...(binary ? { recall: v.pos ? v.tp / v.pos : 0, positiveRate: v.predPos / v.count } : {}),
       }));
+    const accs = res.groups.map((x) => x.accuracy);
+    res.groupGap = Math.max(...accs) - Math.min(...accs);
+    res.groupAccuracyMin = Math.min(...accs);
   }
   return res;
 }

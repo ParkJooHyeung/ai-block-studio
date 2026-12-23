@@ -42,6 +42,7 @@ import { getTf } from './models/cnn';
 import { permutationImportance } from './eval/trust';
 import { federatedTrain, generateClassRecords, generateGroupData, privacySweep, splitClients, trainPrivate } from './models/private';
 import { resampleGroups } from './data/preprocess';
+import { rebalanceGroups, removeWatermark, watermark } from './data/fairness';
 
 export interface EngineOptions {
   /** 예제 데이터 불러오기 함수. id 는 'fruit', 'study_score', 'spiral_300' 처럼 콘텐츠 파일 이름 */
@@ -300,6 +301,15 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async splitClients(d, k) {
       return splitClients(d, k);
+    },
+    async rebalanceGroups(d, o) {
+      return rebalanceGroups(d, o);
+    },
+    async watermark(d, o) {
+      return watermark(d, o);
+    },
+    async removeWatermark(d, o) {
+      return removeWatermark(d, o);
     },
     async generateClassRecords(o) {
       return generateClassRecords(o);

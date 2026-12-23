@@ -105,6 +105,7 @@ export class CNNModel extends BaseModel {
   protected validate(c: ModelConfig) {
     validateBlocks(c.blocks);
     validateTraining(c);
+    needNumber(c.adversarial, '적대적 학습 세기', 0, 1);
   }
 
   protected structuralChange(a: ModelConfig, b: ModelConfig) {
@@ -273,7 +274,9 @@ export class CNNModel extends BaseModel {
   /** 1에폭 학습. 층별 기울기 크기는 에폭 동안의 평균 */
   async step(data: Dataset, opts: { validation?: Dataset } = {}): Promise<StepInfo> {
     this.alive();
-    const d = requirePixels(data, this.type === 'yolo' ? '탐지 모델' : '그림 모델');
+    let d = requirePixels(data, this.type === 'yolo' ? '탐지 모델' : '그림 모델');
+    // v0.9 H23 적대적 학습: 에폭마다 지금 모델로 공격 예제를 새로 만들어 원래 데이터와 함께 학습 (첫 에폭은 원래 데이터만)
+    if (this.config.adversarial && this.model && this.type === 'cnn') d = await this.attackData(d, { eps: this.config.adversarial, include: true, seed: this.epoch + 1 });
     const model = await this.build(d);
     const tf = this.tf!;
     if (this.opt && this.config.learningRate !== undefined) (this.opt as unknown as { learningRate: number }).learningRate = this.config.learningRate;

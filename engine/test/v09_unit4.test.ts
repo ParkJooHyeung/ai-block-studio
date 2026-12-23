@@ -16,6 +16,9 @@ import {
   splitClients,
   trainPrivate,
   createEngine,
+  rebalanceGroups,
+  watermark,
+  removeWatermark,
 } from '../src';
 
 describe('v0.9 4단원: 공격과 설명', () => {
@@ -92,5 +95,44 @@ describe('v0.9 4단원: 개인정보 보호', () => {
     const e = createEngine();
     const g = await e.generateClassRecords({ classes: 3, perClass: 20 });
     expect(new Set(g.rows.map((r) => r.group)).size).toBe(3);
+  });
+});
+
+describe('v0.9 4단원: 콘텐츠 블록 맞춤', () => {
+  it('비율 맞추기: 적은 집단을 복사해 30%', () => {
+    const g = generateGroupData({ n: 300 });
+    const r = rebalanceGroups(g, { ratio: 30 });
+    const b = r.rows.filter((x) => x.group === 'B').length;
+    expect(b / r.rows.length).toBeCloseTo(0.3, 1);
+    expect(r.rows.filter((x) => x.group === 'A').length).toBe(g.rows.filter((x) => x.group === 'A').length);
+  });
+
+  it('워터마크: 한 클래스에만 점, 지우면 그 클래스만 남고 점이 없다', () => {
+    const d = generateShapes({ n: 60, size: 12, seed: 2 });
+    const w = watermark(d, { cls: d.classNames[1] });
+    const marked = w.rows.filter((r) => r.marked);
+    expect(marked.length).toBe(d.rows.filter((r) => r.y === 1).length);
+    expect(marked[0].x[13]).toBe(1);
+    const c = removeWatermark(w, { cls: 1 });
+    expect(c.rows.every((r) => r.y === 1 && r.x[13] === 0)).toBe(true);
+  });
+
+  it('반 나누기 byclass, 연합학습 + DP, 집단 차이 지표, 적대적 학습 설정', async () => {
+    const d = generateClassRecords({ skew: 0 });
+    const parts = splitClients(d, { n: 3, mode: 'byclass' });
+    expect(parts.length).toBe(3);
+    expect(new Set(parts[0].data.rows.map((r) => r.y)).size).toBeLessThanOrEqual(2);
+    const { train, test } = split(d, 0.7);
+    const f = await federatedTrain(train, test, { clients: 3, mode: 'iid', rounds: 3, dp: { noise: 1, clip: 1 }, compare: false });
+    expect(f.epsilon).toBeGreaterThan(0);
+    expect(f.localOnly).toBeUndefined();
+    expect(f.clients[0].classes.length).toBe(3);
+    const g = generateGroupData({ n: 300 });
+    const s = split(g, 0.7);
+    const m = new MLPModel({ layers: [{ units: 8, activation: 'relu' }], adversarial: 0.1 });
+    for (let e = 0; e < 3; e++) await m.step(s.train);
+    const ev = await m.evaluate(s.test);
+    expect(ev.groupGap).toBeGreaterThanOrEqual(0);
+    expect(ev.groupAccuracyMin).toBeLessThanOrEqual(ev.accuracy!);
   });
 });

@@ -1,7 +1,7 @@
 import { EngineError } from '../core/errors';
 import { Rng } from '../core/rng';
 import { classNamesOf, numClasses, requireTable } from '../core/util';
-import type { LayerSpec, Row, TabularDataset } from '../types';
+import type { Dataset, LayerSpec, PixelDataset, Row, TabularDataset } from '../types';
 import { validateLayers } from './mlp';
 import { Network, type TrainOptions } from './network';
 
@@ -36,7 +36,8 @@ export interface PrivateResult {
   /** 대략적인 프라이버시 예산 ε (작을수록 강하게 보호). 노이즈 0 이면 null */
   epsilon: number | null;
   delta: number;
-  history: { epoch: number; loss: number; trainAccuracy: number; accuracy: number }[];
+  /** 에폭마다 테스트 정확도 */
+  history: { epoch: number; accuracy: number }[];
   ms: number;
 }
 
@@ -48,8 +49,18 @@ function makeNet(d: TabularDataset, layers: LayerSpec[] | undefined, seed: numbe
   return new Network([d.features.length, ...hidden.map((l) => l.units), numClasses(d)], hidden.map((l) => l.activation), 'softmax', seed);
 }
 
-function classification(d: TabularDataset, who: string) {
-  const t = requireTable(d, who);
+/** 그림 데이터는 픽셀을 펴서 표로 (완전연결 신경망용) */
+export function asTable(d: Dataset): TabularDataset {
+  const p = d as PixelDataset;
+  if (p && p.kind === 'pixels') {
+    const n = p.width * p.height * p.channels;
+    return { kind: 'table', name: p.name, features: Array.from({ length: n }, (_, i) => `p${i}`), label: '정답', task: 'classification', classNames: p.classNames.slice(), rows: p.rows.map((r) => ({ x: r.x as number[], y: r.y, ...((r as { group?: string }).group !== undefined ? { group: (r as { group?: string }).group } : {}) })) };
+  }
+  return d as TabularDataset;
+}
+
+function classification(d: Dataset, who: string) {
+  const t = requireTable(asTable(d), who);
   if (t.task !== 'classification') throw new EngineError('BAD_CONFIG', `${who}: 분류 데이터만 쓸 수 있어요.`);
   return t;
 }
@@ -72,8 +83,40 @@ export function approxEpsilon(o: { noise: number; sampleRate: number; steps: num
   return best;
 }
 
+/** DP-SGD 1에폭: 행마다 기울기를 clip 길이로 자르고, 합에 N(0,(σ·clip)²) 를 더해 평균. 돌려주는 값 = 걸음 수 */
+function dpEpoch(net: Network, d: TabularDataset, p: { noise: number; clip: number; o: TrainOptions; rng: Rng }): number {
+  const X = d.rows.map((r) => r.x);
+  const Y = d.rows.map((r) => r.y);
+  const bs = Math.max(1, Math.min(X.length, p.o.batchSize));
+  const idx = p.rng.shuffle(X.map((_, i) => i));
+  let steps = 0;
+  for (let s = 0; s < idx.length; s += bs) {
+    const batch = idx.slice(s, s + bs);
+    const sumW = net.W.map((w) => new Float64Array(w.length));
+    const sumB = net.B.map((b) => new Float64Array(b.length));
+    for (const n of batch) {
+      const { gW, gB } = net.gradients([n], X, Y);
+      let sq = 0;
+      for (const g of [...gW, ...gB]) for (let i = 0; i < g.length; i++) sq += g[i] * g[i];
+      const f = p.clip > 0 ? Math.min(1, p.clip / (Math.sqrt(sq) + 1e-12)) : 1;
+      for (let l = 0; l < gW.length; l++) {
+        const a = sumW[l], g = gW[l];
+        for (let i = 0; i < g.length; i++) a[i] += g[i] * f;
+        const b = sumB[l], h = gB[l];
+        for (let i = 0; i < h.length; i++) b[i] += h[i] * f;
+      }
+    }
+    const sd = p.noise * (p.clip > 0 ? p.clip : 1);
+    const m = batch.length;
+    for (const g of [...sumW, ...sumB]) for (let i = 0; i < g.length; i++) g[i] = (g[i] + (sd > 0 ? p.rng.normal() * sd : 0)) / m;
+    net.applyGradients(sumW, sumB, p.o);
+    steps++;
+  }
+  return steps;
+}
+
 /** N33 차분 프라이버시 학습 (DP-SGD): 행마다 기울기를 clip 길이로 자르고, 합에 노이즈를 더해 평균 */
-export async function trainPrivate(train: TabularDataset, test: TabularDataset, opts: PrivateOptions = {}): Promise<PrivateResult> {
+export async function trainPrivate(train: Dataset, test: Dataset, opts: PrivateOptions = {}): Promise<PrivateResult> {
   const t0 = performance.now();
   const tr = classification(train, '차분 프라이버시 학습');
   const te = classification(test, '차분 프라이버시 평가');
@@ -85,39 +128,11 @@ export async function trainPrivate(train: TabularDataset, test: TabularDataset, 
   const net = makeNet(tr, opts.layers, seed);
   const rng = new Rng(seed + 1);
   const o: TrainOptions = { learningRate: opts.learningRate ?? 0.01, batchSize: bs, optimizer: 'adam', l2: 0 };
-  const X = tr.rows.map((r) => r.x);
-  const Y = tr.rows.map((r) => r.y);
   const history: PrivateResult['history'] = [];
   let steps = 0;
   for (let e = 0; e < epochs; e++) {
-    const idx = rng.shuffle(X.map((_, i) => i));
-    for (let s = 0; s < idx.length; s += bs) {
-      const batch = idx.slice(s, s + bs);
-      let sumW: Float64Array[] | undefined;
-      let sumB: Float64Array[] | undefined;
-      for (const n of batch) {
-        const { gW, gB } = net.gradients([n], X, Y);
-        // 한 사람의 기울기 길이를 clip 이하로
-        let sq = 0;
-        for (const g of [...gW, ...gB]) for (let i = 0; i < g.length; i++) sq += g[i] * g[i];
-        const f = clip > 0 ? Math.min(1, clip / (Math.sqrt(sq) + 1e-12)) : 1;
-        if (!sumW) {
-          sumW = gW.map((g) => g.map((v) => v * f));
-          sumB = gB.map((g) => g.map((v) => v * f));
-        } else {
-          gW.forEach((g, l) => g.forEach((v, i) => (sumW![l][i] += v * f)));
-          gB.forEach((g, l) => g.forEach((v, i) => (sumB![l][i] += v * f)));
-        }
-      }
-      const sd = noise * (clip > 0 ? clip : 1);
-      const m = batch.length;
-      for (const g of [...sumW!, ...sumB!]) for (let i = 0; i < g.length; i++) g[i] = (g[i] + (sd > 0 ? rng.normal() * sd : 0)) / m;
-      net.applyGradients(sumW!, sumB!, o);
-      steps++;
-    }
-    const a = lossAcc(net, tr);
-    const b = lossAcc(net, te);
-    history.push({ epoch: e + 1, loss: a.loss, trainAccuracy: a.accuracy, accuracy: b.accuracy });
+    steps += dpEpoch(net, tr, { noise, clip, o, rng });
+    history.push({ epoch: e + 1, accuracy: lossAcc(net, te).accuracy });
   }
   const a = lossAcc(net, tr);
   const b = lossAcc(net, te);
@@ -137,7 +152,7 @@ export async function trainPrivate(train: TabularDataset, test: TabularDataset, 
 }
 
 /** N33 노이즈 크기별로 다시 학습해 정확도·ε 비교 */
-export async function privacySweep(train: TabularDataset, test: TabularDataset, noises: number[] = [0, 0.5, 1, 2, 4], opts: Omit<PrivateOptions, 'noise'> = {}) {
+export async function privacySweep(train: Dataset, test: Dataset, noises: number[] = [0, 0.5, 1, 2, 4], opts: Omit<PrivateOptions, 'noise'> = {}) {
   const out: Omit<PrivateResult, 'history'>[] = [];
   for (const noise of noises) {
     const { history: _h, ...r } = await trainPrivate(train, test, { ...opts, noise });
@@ -154,99 +169,119 @@ export interface FederatedOptions {
   learningRate?: number;
   layers?: LayerSpec[];
   seed?: number;
-  /** 행에 group 이 없을 때 나눌 반 수 (기본 4) */
+  /** 반 수 (기본 4, 행에 group 이 있고 mode 가 없으면 group 으로 나눔) */
   clients?: number;
+  /** 'iid' = 고르게 섞어 나눔, 'byclass' = 정답 순으로 잘라 반마다 몇 종류만 */
+  mode?: 'iid' | 'byclass' | 'group';
+  /** 반 안에서 차분 프라이버시 학습 (DP-SGD) */
+  dp?: { noise?: number; clip?: number };
+  /** 비교(반 혼자 학습, 한곳에 모아 학습)도 계산 (기본 true. 큰 그림 데이터에서는 끄면 3배 빠름) */
+  compare?: boolean;
 }
 
 export interface FederatedResult {
-  clients: { name: string; count: number }[];
+  clients: { name: string; count: number; classes: number[] }[];
   /** 라운드마다: 반별 모델(평균 직전)과 평균 모델의 테스트 정확도 */
   history: { round: number; clients: { name: string; accuracy: number }[]; average: number }[];
   /** 마지막 평균 모델 */
   accuracy: number;
-  /** 비교: 반마다 자기 데이터로만 같은 에폭 학습 (평균 안 함) */
-  localOnly: { name: string; count: number; accuracy: number }[];
-  /** 비교: 모든 데이터를 한곳에 모아 학습 (개인정보가 한곳에 모임) */
-  central: number;
+  /** compare: 반마다 자기 데이터로만 같은 에폭 학습 (평균 안 함) */
+  localOnly?: { name: string; count: number; accuracy: number }[];
+  /** compare: 모든 데이터를 한곳에 모아 학습 (개인정보가 한곳에 모임) */
+  central?: number;
+  /** dp 를 켰을 때 대략 ε (반마다) */
+  epsilon?: number | null;
   ms: number;
 }
 
-/** 반 이름별로 행 나누기. group 이 없으면 순서대로 clients 개로 */
-export function splitClients(d: TabularDataset, clients = 4): { name: string; data: TabularDataset }[] {
-  const t = requireTable(d, '반별 나누기');
+/** 반별로 행 나누기 (H24 data_clients). 숫자만 주면 반 수 */
+export function splitClients(d: Dataset, opts: number | { n?: number; mode?: 'iid' | 'byclass' | 'group'; seed?: number } = {}): { name: string; data: TabularDataset }[] {
+  const t = requireTable(asTable(d), '반별 나누기');
+  const o = typeof opts === 'number' ? { n: opts } : opts;
+  const k = Math.max(1, Math.min(20, Math.round(o.n ?? 4)));
+  const mode = o.mode ?? (t.rows.some((r) => r.group !== undefined) ? 'group' : 'iid');
   const map = new Map<string, Row[]>();
-  if (t.rows.some((r) => r.group !== undefined)) {
-    for (const r of t.rows) {
-      const k = r.group ?? '(없음)';
-      if (!map.has(k)) map.set(k, []);
-      map.get(k)!.push(r);
-    }
-  } else {
-    const k = Math.max(1, Math.min(20, Math.round(clients)));
-    t.rows.forEach((r, i) => {
-      const name = `${(i % k) + 1}반`;
-      if (!map.has(name)) map.set(name, []);
-      map.get(name)!.push(r);
-    });
+  const put = (name: string, r: Row) => {
+    if (!map.has(name)) map.set(name, []);
+    map.get(name)!.push(r);
+  };
+  if (mode === 'group') for (const r of t.rows) put(r.group ?? '(없음)', r);
+  else {
+    const rows = new Rng(o.seed ?? 5).shuffle(t.rows.slice());
+    if (mode === 'byclass') rows.sort((a, b) => a.y - b.y);
+    const per = Math.ceil(rows.length / k);
+    rows.forEach((r, i) => put(`${(mode === 'byclass' ? Math.floor(i / per) : i % k) + 1}반`, r));
   }
   return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ko', { numeric: true })).map(([name, rows]) => ({ name, data: { ...t, raw: undefined, name: `${t.name} (${name})`, rows } }));
 }
 
 /** N33 연합학습 (FedAvg): 데이터는 반에 두고, 반별로 학습한 가중치만 모아 행 수로 가중 평균 */
-export async function federatedTrain(train: TabularDataset, test: TabularDataset, opts: FederatedOptions = {}): Promise<FederatedResult> {
+export async function federatedTrain(train: Dataset, test: Dataset, opts: FederatedOptions = {}): Promise<FederatedResult> {
   const t0 = performance.now();
   const tr = classification(train, '연합학습');
   const te = classification(test, '연합학습 평가');
   const rounds = Math.max(1, Math.min(200, Math.round(opts.rounds ?? 10)));
   const local = Math.max(1, Math.min(50, Math.round(opts.localEpochs ?? 1)));
   const seed = opts.seed ?? 42;
-  const o: TrainOptions = { learningRate: opts.learningRate ?? 0.02, batchSize: opts.batchSize ?? 16, optimizer: 'adam', l2: 0 };
-  const parts = splitClients(tr, opts.clients);
-  // 모든 반의 출력 수를 같게: 전체 데이터의 클래스 수
+  const o: TrainOptions = { learningRate: opts.learningRate ?? (opts.dp ? 0.01 : 0.02), batchSize: opts.batchSize ?? (opts.dp ? 32 : 16), optimizer: 'adam', l2: 0 };
+  const parts = splitClients(tr, { n: opts.clients, mode: opts.mode, seed });
   const full = { ...tr, classNames: classNamesOf(tr) };
   const global = makeNet(full, opts.layers, seed);
   const nets = parts.map((_, i) => makeNet(full, opts.layers, seed + 10 + i));
+  const rng = new Rng(seed + 3);
+  const dp = opts.dp ? { noise: Math.max(0, opts.dp.noise ?? 1), clip: opts.dp.clip ?? 1 } : undefined;
   const total = parts.reduce((s, p) => s + p.data.rows.length, 0);
   const history: FederatedResult['history'] = [];
+  let maxSteps = 0;
+  const trainLocal = (net: Network, d: TabularDataset) => {
+    if (dp) return dpEpoch(net, d, { ...dp, o, rng });
+    net.trainEpoch(d.rows.map((r) => r.x), d.rows.map((r) => r.y), o);
+    return 0;
+  };
   for (let r = 0; r < rounds; r++) {
     const g = global.getParams();
     const accs: { name: string; accuracy: number }[] = [];
     const sumW = g.W.map((w) => new Float64Array(w.length));
     const sumB = g.B.map((b) => new Float64Array(b.length));
+    let st = 0;
     parts.forEach((p, i) => {
       const net = nets[i];
       net.setParams(g);
-      const X = p.data.rows.map((row) => row.x);
-      const Y = p.data.rows.map((row) => row.y);
-      for (let e = 0; e < local; e++) net.trainEpoch(X, Y, o);
+      let k = 0;
+      for (let e = 0; e < local; e++) k += trainLocal(net, p.data);
+      st = Math.max(st, k);
       accs.push({ name: p.name, accuracy: lossAcc(net, te).accuracy });
       const w = p.data.rows.length / total;
       const q = net.getParams();
       q.W.forEach((a, l) => a.forEach((v, j) => (sumW[l][j] += v * w)));
       q.B.forEach((a, l) => a.forEach((v, j) => (sumB[l][j] += v * w)));
     });
+    maxSteps += st;
     global.setParams({ W: sumW, B: sumB });
     history.push({ round: r + 1, clients: accs, average: lossAcc(global, te).accuracy });
   }
-  const localOnly = parts.map((p, i) => {
-    const net = makeNet(full, opts.layers, seed + 100 + i);
-    const X = p.data.rows.map((row) => row.x);
-    const Y = p.data.rows.map((row) => row.y);
-    for (let e = 0; e < rounds * local; e++) net.trainEpoch(X, Y, o);
-    return { name: p.name, count: p.data.rows.length, accuracy: lossAcc(net, te).accuracy };
-  });
-  const c = makeNet(full, opts.layers, seed);
-  const X = tr.rows.map((row) => row.x);
-  const Y = tr.rows.map((row) => row.y);
-  for (let e = 0; e < rounds * local; e++) c.trainEpoch(X, Y, o);
-  return {
-    clients: parts.map((p) => ({ name: p.name, count: p.data.rows.length })),
+  const res: FederatedResult = {
+    clients: parts.map((p) => ({ name: p.name, count: p.data.rows.length, classes: [...new Set(p.data.rows.map((x) => x.y))].sort((a, b) => a - b) })),
     history,
     accuracy: history[history.length - 1].average,
-    localOnly,
-    central: lossAcc(c, te).accuracy,
-    ms: performance.now() - t0,
+    ms: 0,
   };
+  if (dp) {
+    const smallest = Math.min(...parts.map((p) => p.data.rows.length));
+    res.epsilon = approxEpsilon({ noise: dp.noise, sampleRate: Math.min(1, o.batchSize / smallest), steps: maxSteps, delta: 1 / smallest });
+  }
+  if (opts.compare !== false) {
+    res.localOnly = parts.map((p, i) => {
+      const net = makeNet(full, opts.layers, seed + 100 + i);
+      for (let e = 0; e < rounds * local; e++) trainLocal(net, p.data);
+      return { name: p.name, count: p.data.rows.length, accuracy: lossAcc(net, te).accuracy };
+    });
+    const c = makeNet(full, opts.layers, seed);
+    for (let e = 0; e < rounds * local; e++) trainLocal(c, tr);
+    res.central = lossAcc(c, te).accuracy;
+  }
+  res.ms = performance.now() - t0;
+  return res;
 }
 
 // ---------- 합성 데이터 ----------

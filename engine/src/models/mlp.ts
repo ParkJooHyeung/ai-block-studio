@@ -42,6 +42,7 @@ export class MLPModel extends BaseModel {
   protected validate(c: ModelConfig) {
     validateLayers(c.layers, '층', 24);
     validateTraining(c);
+    needNumber(c.adversarial, '적대적 학습 세기', 0, 1);
     if (c.loss === 'mse') throw new EngineError('BAD_CONFIG', '지금 신경망은 분류는 교차 엔트로피, 회귀는 mse 를 자동으로 써요. loss 는 비워 두세요.');
   }
 
@@ -81,7 +82,9 @@ export class MLPModel extends BaseModel {
 
   async step(data: Dataset, opts: { validation?: Dataset } = {}): Promise<StepInfo> {
     this.alive();
-    const d = requireTable(data, '신경망');
+    let d = requireTable(data, '신경망');
+    // v0.9 H23 적대적 학습 (cnn 과 같음)
+    if (this.config.adversarial && this.net && d.task === 'classification') d = await this.attackData(d, { eps: this.config.adversarial, include: true, seed: this.epoch + 1 });
     const net = this.build(d);
     this.data = d;
     const X = d.rows.map((r) => r.x);
