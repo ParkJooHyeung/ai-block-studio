@@ -43,7 +43,7 @@ export interface ImageDataset {
   classes: { name: string; samples: ImageInput[] }[];
 }
 
-export type Dataset = TabularDataset | ImageDataset | SequenceDataset | PixelDataset | SegmentationDataset | WordCorpus | Seq2SeqDataset | CaptionDataset | ShapeCaptionDataset | VideoDataset;
+export type Dataset = TabularDataset | ImageDataset | SequenceDataset | PixelDataset | SegmentationDataset | WordCorpus | Seq2SeqDataset | CaptionDataset | ShapeCaptionDataset | VideoDataset | TimeSeries;
 
 /** v0.5: 분할(T8), 낱말(T11), 바꾸기 쌍(T12) */
 export type { SegmentationDataset, WordCorpus, Seq2SeqDataset } from './data/v05';
@@ -62,6 +62,8 @@ import type { QueryPrediction } from './models/detr';
 import type { AudioClip } from './data/audio';
 import type { RagDoc, RagIndex, RagHit } from './data/rag';
 import type { BPEResult } from './data/bpe';
+import type { ForecastResult, TimeSeries } from './ts/timeseries';
+export type { ForecastResult, TimeSeries, AnomalyResult } from './ts/timeseries';
 import type { AttackCurvePoint, AttackResult, ImportanceResult, SaliencyResult } from './eval/trust';
 import type { FederatedOptions, FederatedResult, PrivateOptions, PrivateResult } from './models/private';
 export type { AttackCurvePoint, AttackResult, ImportanceResult, SaliencyResult } from './eval/trust';
@@ -119,7 +121,7 @@ export interface FeatureStat {
 
 // ---------- 모델 ----------
 
-export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic' | 'cnn' | 'yolo' | 'rnn' | 'lstm' | 'unet' | 'word2vec' | 'seq2seq' | 'transformer' | 'vit' | 'gan' | 'vae' | 'contrastive' | 'diffusion' | 'flow' | 'ssm' | 'clip' | 'detr' | 'video_diffusion' | 'captioner';
+export type ModelType = 'knn' | 'linear' | 'mlp' | 'transfer' | 'tree' | 'perceptron' | 'kmeans' | 'logistic' | 'cnn' | 'yolo' | 'rnn' | 'lstm' | 'unet' | 'word2vec' | 'seq2seq' | 'transformer' | 'vit' | 'gan' | 'vae' | 'contrastive' | 'diffusion' | 'flow' | 'ssm' | 'clip' | 'detr' | 'video_diffusion' | 'captioner' | 'forecast_rnn';
 /** 확장: 'linear'(활성화 없음) */
 export type Activation = 'relu' | 'tanh' | 'sigmoid' | 'linear';
 
@@ -129,6 +131,10 @@ export interface LayerSpec {
 }
 
 export interface ModelConfig {
+  /** v0.9 forecast_rnn H32: 셀 (lstm 기본, gru, rnn), 지난 날 수 (기본 28), 예측할 날 수 (기본 1). 은닉 크기는 hidden (기본 16) */
+  cell?: 'lstm' | 'gru' | 'rnn';
+  lags?: number;
+  horizon?: number;
   /** v0.9 mlp·cnn H23: 적대적 학습 세기 eps (0/없음 = 끔). 에폭마다 공격 예제를 새로 만들어 함께 학습 */
   adversarial?: number;
   /** v0.7 ssm: 상태 크기 (기본 16), 선택적으로 잊기 (기본 true) */
@@ -287,6 +293,10 @@ export interface EvalResult {
   meanIoU?: number;
   /** v0.5 seq2seq: accuracy = 통째로 맞힌 비율, charAccuracy = 글자 정확도 */
   charAccuracy?: number;
+  /** v0.9 forecast_rnn: 평균 절대 오차 (horizon 개 평균), 예측 거리별 MAE, 예측값 */
+  mae?: number;
+  maeByHorizon?: number[];
+  forecast?: ForecastResult;
   loss?: number;
   /** v0.5 gan·diffusion(2D 점): 만든 점마다 가장 가까운 데이터 점까지 거리의 평균, 덩어리 중심 3σ 안에 20개 이상 든 덩어리 수 */
   sampleError?: number;
@@ -573,6 +583,8 @@ export interface MLEngine {
   imageEmbeddings?(data: Dataset): Promise<number[][]>;
   /** detr T33: 쿼리마다 예측 (물체 없음 포함, vis_queries) */
   queryPredictions?(rows: { x: ArrayLike<number> }[]): Promise<QueryPrediction[][]>;
+  /** v0.9 forecast_rnn H32: 시험 시점마다 예측 (maeByHorizon 포함) */
+  forecast?(data: Dataset): Promise<ForecastResult>;
   /** captioner T35: 그림마다 설명 문장 */
   caption?(images: { x: ArrayLike<number> }[]): Promise<string[]>;
   // ----- v0.9 4단원 책임 있는 AI (mlp·cnn 분류) -----
@@ -584,6 +596,17 @@ export interface MLEngine {
   attackData?<T extends Dataset>(data: T, opts?: { eps?: number; include?: boolean; n?: number; seed?: number }): Promise<T>;
   /** H20 강조 지도: 그림은 h×w 0~1, 표는 특징별 */
   saliency?(x: number[] | Float32Array | ImageInput, opts?: { label?: number }): Promise<SaliencyResult>;
+  // ----- v0.9 6단원 시계열 (ts/timeseries.ts 참고) -----
+  timeseriesFromJSON(...a: Parameters<typeof import('./ts/timeseries').timeseriesFromJSON>): Promise<ReturnType<typeof import('./ts/timeseries').timeseriesFromJSON>>;
+  tsSplit(...a: Parameters<typeof import('./ts/timeseries').tsSplit>): Promise<ReturnType<typeof import('./ts/timeseries').tsSplit>>;
+  tsWindow(...a: Parameters<typeof import('./ts/timeseries').tsWindow>): Promise<ReturnType<typeof import('./ts/timeseries').tsWindow>>;
+  tsBaseline(...a: Parameters<typeof import('./ts/timeseries').tsBaseline>): Promise<ReturnType<typeof import('./ts/timeseries').tsBaseline>>;
+  tsAutoregress(...a: Parameters<typeof import('./ts/timeseries').tsAutoregress>): Promise<ReturnType<typeof import('./ts/timeseries').tsAutoregress>>;
+  tsInterval(...a: Parameters<typeof import('./ts/timeseries').tsInterval>): Promise<ReturnType<typeof import('./ts/timeseries').tsInterval>>;
+  anomalyZScore(...a: Parameters<typeof import('./ts/timeseries').anomalyZScore>): Promise<ReturnType<typeof import('./ts/timeseries').anomalyZScore>>;
+  anomalyAutoencoder(...a: Parameters<typeof import('./ts/timeseries').anomalyAutoencoder>): Promise<ReturnType<typeof import('./ts/timeseries').anomalyAutoencoder>>;
+  anomalyEval(...a: Parameters<typeof import('./ts/timeseries').anomalyEval>): Promise<ReturnType<typeof import('./ts/timeseries').anomalyEval>>;
+  anomalyCombine(...a: Parameters<typeof import('./ts/timeseries').anomalyCombine>): Promise<ReturnType<typeof import('./ts/timeseries').anomalyCombine>>;
   // ----- v0.9 5단원 강화학습 (rl/rl.ts 참고) -----
   rlBandit(o: Parameters<typeof import('./rl/rl').rlBandit>[0]): Promise<ReturnType<typeof import('./rl/rl').rlBandit>>;
   rlGridTrain(o: Parameters<typeof import('./rl/rl').rlGridTrain>[0]): Promise<ReturnType<typeof import('./rl/rl').rlGridTrain>>;

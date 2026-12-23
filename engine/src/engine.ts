@@ -43,6 +43,8 @@ import { permutationImportance } from './eval/trust';
 import { federatedTrain, generateClassRecords, generateGroupData, privacySweep, splitClients, trainPrivate } from './models/private';
 import { resampleGroups } from './data/preprocess';
 import { rlBandit, rlGridTrain, rlGridEval, rlCartpoleTrain, rlCartpoleEval, rlTicTacToeTrain, rlTicTacToeEval, rlTicTacToeMove } from './rl/rl';
+import { ForecastRNNModel } from './models/forecast';
+import { timeseriesFromJSON, tsSplit, tsWindow, tsBaseline, tsAutoregress, tsInterval, anomalyZScore, anomalyAutoencoder, anomalyEval, anomalyCombine } from './ts/timeseries';
 import { rebalanceGroups, removeWatermark, watermark } from './data/fairness';
 
 export interface EngineOptions {
@@ -111,6 +113,8 @@ export function createModel(type: ModelType, config: ModelConfig = {}): ModelHan
       return new VideoDiffusionModel(config);
     case 'captioner':
       return new CaptionerModel(config);
+    case 'forecast_rnn':
+      return new ForecastRNNModel(config);
     default:
       throw new EngineError('UNKNOWN_MODEL', `'${type}' 모델은 아직 없어요.`);
   }
@@ -288,6 +292,37 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async configurePretrained(o) {
       configurePretrained(o);
+    },
+    // ----- v0.9 6단원 -----
+    async timeseriesFromJSON(...a) {
+      return (timeseriesFromJSON as (...x: unknown[]) => never)(...a);
+    },
+    async tsSplit(...a) {
+      return (tsSplit as (...x: unknown[]) => never)(...a);
+    },
+    async tsWindow(...a) {
+      return (tsWindow as (...x: unknown[]) => never)(...a);
+    },
+    async tsBaseline(...a) {
+      return (tsBaseline as (...x: unknown[]) => never)(...a);
+    },
+    async tsAutoregress(...a) {
+      return (tsAutoregress as (...x: unknown[]) => never)(...a);
+    },
+    async tsInterval(...a) {
+      return (tsInterval as (...x: unknown[]) => never)(...a);
+    },
+    async anomalyZScore(...a) {
+      return (anomalyZScore as (...x: unknown[]) => never)(...a);
+    },
+    async anomalyAutoencoder(...a) {
+      return (anomalyAutoencoder as (...x: unknown[]) => never)(...a);
+    },
+    async anomalyCombine(...a) {
+      return (anomalyCombine as (...x: unknown[]) => never)(...a);
+    },
+    async anomalyEval(...a) {
+      return (anomalyEval as (...x: unknown[]) => never)(...a);
     },
     // ----- v0.9 5단원 -----
     async rlBandit(o) {

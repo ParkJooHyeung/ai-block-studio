@@ -55,11 +55,13 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
             ? 'w' + d.sentences.length + ':' + d.vocab.length
             : d.kind === 'seq2seq'
               ? 'q' + d.pairs.length
-              : 't' + d.rows.length + ':' + d.features.length;
+              : d.kind === 'timeseries'
+                ? 'ts' + d.rows.length + ':' + (d.history?.length ?? 0)
+                : 't' + d.rows.length + ':' + (d.features?.length ?? 0);
 
   /** 데이터셋이면 참조로 바꾼다 (처음이면 먼저 보낸다) */
   async function ref(v: unknown): Promise<unknown> {
-    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence', 'segmentation', 'words', 'seq2seq', 'captions', 'video'].includes((v as any).kind)) return v;
+    if (!v || typeof v !== 'object' || !('kind' in v) || !['table', 'image', 'pixels', 'sequence', 'segmentation', 'words', 'seq2seq', 'captions', 'video', 'timeseries'].includes((v as any).kind)) return v;
     const s = sig(v);
     let e = sent.get(v as object);
     if (!e || e.sig !== s) {
@@ -120,6 +122,7 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
           }
         : {}),
       ...(type === 'detr' ? { detect: (img: unknown, o?: unknown) => mcall('detect', [img, o]), queryPredictions: (r: unknown) => mcall('queryPredictions', [r]) } : {}),
+      ...(type === 'forecast_rnn' ? { forecast: (d: unknown) => mcall('forecast', [d]) } : {}),
       ...(type === 'captioner' ? { caption: (imgs: unknown) => mcall('caption', [imgs]) } : {}),
       ...(type === 'yolo' ? { detect: (img: unknown, o?: unknown) => mcall('detect', [img, o]) } : {}),
       ...(type === 'transformer'
@@ -225,6 +228,16 @@ export function createWorkerEngine(worker: WorkerLike): MLEngine & { terminate()
     rlTicTacToeTrain: (o) => engineCall('rlTicTacToeTrain', o),
     rlTicTacToeEval: (o) => engineCall('rlTicTacToeEval', o),
     rlTicTacToeMove: (o) => engineCall('rlTicTacToeMove', o),
+    timeseriesFromJSON: (...a: unknown[]) => engineCall('timeseriesFromJSON', ...a),
+    tsSplit: (...a: unknown[]) => engineCall('tsSplit', ...a),
+    tsWindow: (...a: unknown[]) => engineCall('tsWindow', ...a),
+    tsBaseline: (...a: unknown[]) => engineCall('tsBaseline', ...a),
+    tsAutoregress: (...a: unknown[]) => engineCall('tsAutoregress', ...a),
+    tsInterval: (...a: unknown[]) => engineCall('tsInterval', ...a),
+    anomalyZScore: (...a: unknown[]) => engineCall('anomalyZScore', ...a),
+    anomalyAutoencoder: (...a: unknown[]) => engineCall('anomalyAutoencoder', ...a),
+    anomalyEval: (...a: unknown[]) => engineCall('anomalyEval', ...a),
+    anomalyCombine: (...a: unknown[]) => engineCall('anomalyCombine', ...a),
     // 모델 손잡이는 이 쪽(메인)에서: 섞은 데이터마다 evaluate 를 부른다
     permutationImportance: (m, d, o) => permutationImportance(m, d, o),
     trainPrivate: (tr, te, o) => engineCall('trainPrivate', tr, te, o),
