@@ -596,6 +596,33 @@ export interface MLEngine {
   attackData?<T extends Dataset>(data: T, opts?: { eps?: number; include?: boolean; n?: number; seed?: number }): Promise<T>;
   /** H20 강조 지도: 그림은 h×w 0~1, 표는 특징별 */
   saliency?(x: number[] | Float32Array | ImageInput, opts?: { label?: number }): Promise<SaliencyResult>;
+  // ----- v0.9 7단원 추천 (rec/rec.ts) -----
+  ratingsFromJSON(...a: Parameters<typeof import('./rec/rec').ratingsFromJSON>): Promise<ReturnType<typeof import('./rec/rec').ratingsFromJSON>>;
+  ratingsSplit(...a: Parameters<typeof import('./rec/rec').ratingsSplit>): Promise<ReturnType<typeof import('./rec/rec').ratingsSplit>>;
+  ratingsNewItems(...a: Parameters<typeof import('./rec/rec').ratingsNewItems>): Promise<ReturnType<typeof import('./rec/rec').ratingsNewItems>>;
+  recPopular(...a: Parameters<typeof import('./rec/rec').recPopular>): Promise<ReturnType<typeof import('./rec/rec').recPopular>>;
+  recUserCF(...a: Parameters<typeof import('./rec/rec').recUserCF>): Promise<ReturnType<typeof import('./rec/rec').recUserCF>>;
+  recNeighbors(...a: Parameters<typeof import('./rec/rec').recNeighbors>): Promise<ReturnType<typeof import('./rec/rec').recNeighbors>>;
+  recContent(...a: Parameters<typeof import('./rec/rec').recContent>): Promise<ReturnType<typeof import('./rec/rec').recContent>>;
+  recProfile(...a: Parameters<typeof import('./rec/rec').recProfile>): Promise<ReturnType<typeof import('./rec/rec').recProfile>>;
+  recMF(...a: Parameters<typeof import('./rec/rec').recMF>): Promise<ReturnType<typeof import('./rec/rec').recMF>>;
+  recRecommend(...a: Parameters<typeof import('./rec/rec').recRecommend>): Promise<ReturnType<typeof import('./rec/rec').recRecommend>>;
+  recEval(...a: Parameters<typeof import('./rec/rec').recEval>): Promise<ReturnType<typeof import('./rec/rec').recEval>>;
+  userSimilarity(...a: Parameters<typeof import('./rec/rec').userSimilarity>): Promise<ReturnType<typeof import('./rec/rec').userSimilarity>>;
+  // ----- v0.9 8단원 라벨링·정제 (data/labeling.ts) -----
+  labelsFromJSON(...a: Parameters<typeof import('./data/labeling').labelsFromJSON>): Promise<ReturnType<typeof import('./data/labeling').labelsFromJSON>>;
+  labelAgreement(...a: Parameters<typeof import('./data/labeling').labelAgreement>): Promise<ReturnType<typeof import('./data/labeling').labelAgreement>>;
+  labelVote(...a: Parameters<typeof import('./data/labeling').labelVote>): Promise<ReturnType<typeof import('./data/labeling').labelVote>>;
+  useLabels(...a: Parameters<typeof import('./data/labeling').useLabels>): Promise<ReturnType<typeof import('./data/labeling').useLabels>>;
+  labelNoise(...a: Parameters<typeof import('./data/labeling').labelNoise>): Promise<ReturnType<typeof import('./data/labeling').labelNoise>>;
+  dirtyTableFromJSON(...a: Parameters<typeof import('./data/labeling').dirtyTableFromJSON>): Promise<ReturnType<typeof import('./data/labeling').dirtyTableFromJSON>>;
+  dataIssues(...a: Parameters<typeof import('./data/labeling').dataIssues>): Promise<ReturnType<typeof import('./data/labeling').dataIssues>>;
+  cleanDuplicates(...a: Parameters<typeof import('./data/labeling').cleanDuplicates>): Promise<ReturnType<typeof import('./data/labeling').cleanDuplicates>>;
+  cleanMissing(...a: Parameters<typeof import('./data/labeling').cleanMissing>): Promise<ReturnType<typeof import('./data/labeling').cleanMissing>>;
+  cleanUnits(...a: Parameters<typeof import('./data/labeling').cleanUnits>): Promise<ReturnType<typeof import('./data/labeling').cleanUnits>>;
+  cleanLabels(...a: Parameters<typeof import('./data/labeling').cleanLabels>): Promise<ReturnType<typeof import('./data/labeling').cleanLabels>>;
+  cleaningEval(...a: Parameters<typeof import('./data/labeling').cleaningEval>): Promise<ReturnType<typeof import('./data/labeling').cleaningEval>>;
+  activeLearning(...a: Parameters<typeof import('./data/labeling').activeLearning>): Promise<ReturnType<typeof import('./data/labeling').activeLearning>>;
   // ----- v0.9 6단원 시계열 (ts/timeseries.ts 참고) -----
   timeseriesFromJSON(...a: Parameters<typeof import('./ts/timeseries').timeseriesFromJSON>): Promise<ReturnType<typeof import('./ts/timeseries').timeseriesFromJSON>>;
   tsSplit(...a: Parameters<typeof import('./ts/timeseries').tsSplit>): Promise<ReturnType<typeof import('./ts/timeseries').tsSplit>>;

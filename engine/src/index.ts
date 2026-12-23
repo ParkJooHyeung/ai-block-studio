@@ -73,3 +73,5 @@ export * from './data/fairness';
 export * from './rl/rl';
 export * from './ts/timeseries';
 export * from './models/forecast';
+export * from './rec/rec';
+export * from './data/labeling';

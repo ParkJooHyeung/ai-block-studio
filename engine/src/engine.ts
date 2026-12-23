@@ -44,6 +44,8 @@ import { federatedTrain, generateClassRecords, generateGroupData, privacySweep, 
 import { resampleGroups } from './data/preprocess';
 import { rlBandit, rlGridTrain, rlGridEval, rlCartpoleTrain, rlCartpoleEval, rlTicTacToeTrain, rlTicTacToeEval, rlTicTacToeMove } from './rl/rl';
 import { ForecastRNNModel } from './models/forecast';
+import { ratingsFromJSON, ratingsSplit, ratingsNewItems, recPopular, recUserCF, recNeighbors, recContent, recProfile, recMF, recRecommend, recEval, userSimilarity } from './rec/rec';
+import { labelsFromJSON, labelAgreement, labelVote, useLabels, labelNoise, dirtyTableFromJSON, dataIssues, cleanDuplicates, cleanMissing, cleanUnits, cleanLabels, cleaningEval, activeLearning } from './data/labeling';
 import { timeseriesFromJSON, tsSplit, tsWindow, tsBaseline, tsAutoregress, tsInterval, anomalyZScore, anomalyAutoencoder, anomalyEval, anomalyCombine } from './ts/timeseries';
 import { rebalanceGroups, removeWatermark, watermark } from './data/fairness';
 
@@ -292,6 +294,82 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async configurePretrained(o) {
       configurePretrained(o);
+    },
+    // ----- v0.9 7·8단원 -----
+    async ratingsFromJSON(...a) {
+      return (ratingsFromJSON as (...x: unknown[]) => never)(...a);
+    },
+    async ratingsSplit(...a) {
+      return (ratingsSplit as (...x: unknown[]) => never)(...a);
+    },
+    async ratingsNewItems(...a) {
+      return (ratingsNewItems as (...x: unknown[]) => never)(...a);
+    },
+    async recPopular(...a) {
+      return (recPopular as (...x: unknown[]) => never)(...a);
+    },
+    async recUserCF(...a) {
+      return (recUserCF as (...x: unknown[]) => never)(...a);
+    },
+    async recNeighbors(...a) {
+      return (recNeighbors as (...x: unknown[]) => never)(...a);
+    },
+    async recContent(...a) {
+      return (recContent as (...x: unknown[]) => never)(...a);
+    },
+    async recProfile(...a) {
+      return (recProfile as (...x: unknown[]) => never)(...a);
+    },
+    async recMF(...a) {
+      return (recMF as (...x: unknown[]) => never)(...a);
+    },
+    async recRecommend(...a) {
+      return (recRecommend as (...x: unknown[]) => never)(...a);
+    },
+    async recEval(...a) {
+      return (recEval as (...x: unknown[]) => never)(...a);
+    },
+    async userSimilarity(...a) {
+      return (userSimilarity as (...x: unknown[]) => never)(...a);
+    },
+    async labelsFromJSON(...a) {
+      return (labelsFromJSON as (...x: unknown[]) => never)(...a);
+    },
+    async labelAgreement(...a) {
+      return (labelAgreement as (...x: unknown[]) => never)(...a);
+    },
+    async labelVote(...a) {
+      return (labelVote as (...x: unknown[]) => never)(...a);
+    },
+    async useLabels(...a) {
+      return (useLabels as (...x: unknown[]) => never)(...a);
+    },
+    async labelNoise(...a) {
+      return (labelNoise as (...x: unknown[]) => never)(...a);
+    },
+    async dirtyTableFromJSON(...a) {
+      return (dirtyTableFromJSON as (...x: unknown[]) => never)(...a);
+    },
+    async dataIssues(...a) {
+      return (dataIssues as (...x: unknown[]) => never)(...a);
+    },
+    async cleanDuplicates(...a) {
+      return (cleanDuplicates as (...x: unknown[]) => never)(...a);
+    },
+    async cleanMissing(...a) {
+      return (cleanMissing as (...x: unknown[]) => never)(...a);
+    },
+    async cleanUnits(...a) {
+      return (cleanUnits as (...x: unknown[]) => never)(...a);
+    },
+    async cleanLabels(...a) {
+      return (cleanLabels as (...x: unknown[]) => never)(...a);
+    },
+    async cleaningEval(...a) {
+      return (cleaningEval as (...x: unknown[]) => never)(...a);
+    },
+    async activeLearning(...a) {
+      return (activeLearning as (...x: unknown[]) => never)(...a);
     },
     // ----- v0.9 6단원 -----
     async timeseriesFromJSON(...a) {
