@@ -317,3 +317,13 @@ table.mini span.bar { display: inline-block; height: 10px; background: #3a6fd8; 
 table.mini tr.on td { font-weight: 600; }
 .legend i { display: inline-block; width: 10px; height: 10px; margin: 0 2px 0 8px; vertical-align: middle; }
 .llm-out { white-space: pre-wrap; background: #f6f7fb; padding: 8px; border-radius: 6px; }
+
+/* ---- 4단원 ---- */
+.adv-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 12px; justify-content: start; align-items: start; margin-top: 6px; }
+.adv-row { display: contents; }
+.clients { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.client { font-size: 12px; }
+.mini-hist { display: flex; align-items: flex-end; gap: 1px; height: 26px; }
+.mini-hist i { display: block; width: 5px; background: #9ab; }
+.line-chart { width: 100%; height: auto; }
+figure .ok { color: #1e7d3c; } figure .bad { color: #c0392b; }

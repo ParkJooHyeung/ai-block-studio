@@ -73,6 +73,10 @@ export interface TrackHooks {
   clearTable(): void;
   /** 표 데이터 (훈련 / 평가용) */
   table(): { train?: TabularDataset; eval?: TabularDataset };
+  /** 4~9단원: 표 데이터 바꾸기 (data/train/test 중 준 것만) */
+  setTable?(p: { data?: TabularDataset; train?: TabularDataset; test?: TabularDataset }): void;
+  /** 표 데이터 전체 (data/train/test) */
+  tables?(): { data?: TabularDataset; train?: TabularDataset; test?: TabularDataset };
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;

@@ -2,6 +2,7 @@
  * 블록 실행기 (F9): 실행 계획을 한 단계씩 엔진 API 로 실행한다.
  * 실행 중 블록 강조, 한 칸 실행, 멈춤, 처음부터, 오류를 블록 옆 말풍선으로.
  */
+import { execUnits, type UnitsResult } from './units';
 import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
 } from '../engine/types';
@@ -12,7 +13,7 @@ import { anyEval, anyTrain, execTrack, trackMetrics, type TrackCtx, type TrackHo
 export interface Bounds { xMin: number; xMax: number; yMin: number; yMax: number }
 
 /** 결과 패널이 그리는 모든 것 */
-export interface ResultState extends TrackResult, ModernResult {
+export interface ResultState extends TrackResult, ModernResult, UnitsResult {
   dataset?: TabularDataset;
   scatter?: { train: TabularDataset; test?: TabularDataset; testLabel?: string; line?: { w: number; b: number } };
   boundary?: { grid: number[][]; gridProb?: number[][]; bounds: Bounds; train: TabularDataset; test?: TabularDataset; classNames: string[]; epoch?: number };
@@ -270,12 +271,15 @@ export class Runner {
       setModel: (m) => { ctx.model = m; ctx.history = []; ctx.lastFit = undefined; },
       clearTable: () => { Object.assign(ctx, { data: undefined, train: undefined, test: undefined, val: undefined, normalized: false }); },
       table: () => ({ train: this.trainSet(ctx), eval: ctx.test ?? ctx.val ?? this.trainSet(ctx) }),
+      setTable: (p) => { for (const k of ['data', 'train', 'test'] as const) if (p[k]) ctx[k] = p[k]; },
+      tables: () => ({ data: ctx.data, train: ctx.train, test: ctx.test }),
     };
   }
 
   private async exec(s: PlanStep, ctx: Ctx, depth: number) {
     const e = this.engine;
     const a = s.args;
+    if (await execUnits(s, ctx, this.trackHooks(ctx))) return;
     if (await execModern(s, ctx, this.trackHooks(ctx))) return;
     if (await execTrack(s, ctx, this.trackHooks(ctx))) return;
     switch (s.op) {
