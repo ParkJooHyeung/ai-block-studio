@@ -195,6 +195,21 @@ metric: `testAccuracy`, `trainAccuracy`, `valAccuracy`, `testMse`, `loss`, `valL
 크기 8/16/32/64 → 손실 2.35/1.05/0.44/0.28, GAN ring8(잡음 2, 64, 188에폭) 5회 모두 8덩어리, 디퓨전 spiral 50단계 sampleError 0.072,
 U-Net 400장 20에폭 mIoU 건너 잇기 0.78 / 없음 0.59, ViT 숫자 2000장 5에폭 0.97, 컬러 도형 2000장 ReLU 4층+드롭아웃 5에폭 0.90 (시그모이드 0.20).
 
+## v0.9 6단원 시계열 예측과 이상 탐지 (H30~H33)
+
+| 블록 | 함수 | 돌려주는 값 |
+|---|---|---|
+| data_timeseries | `timeseriesFromJSON(json)` (canteen, sensor) | { kind: 'timeseries', rows: [{ t, y, dow?, vacation?, anomaly? }] } |
+| ts_split | `engine.tsSplit(s, 80)` | { train, test, cut } (시험 쪽은 훈련 값을 history 로 이어 봄) |
+| ts_window | `engine.tsWindow(s, { size, horizon })` | 표 데이터 (열 '1칸 전' …) |
+| ts_baseline | `engine.tsBaseline(test, { kind: 'mean'|'last'|'ma'|'seasonal', k })` | ForecastResult { t, predicted, actual, mae, rmse } |
+| model_ar | `engine.tsAutoregress(train, test, { lags, calendar })` | + weights[{ name, value }], trainResiduals |
+| ts_interval | `engine.tsInterval(result, { level: 80 })` | + interval { width, lower, upper, coverage } |
+| model_forecast_rnn | `createModel('forecast_rnn', { cell, hidden, lags, horizon })` → `step(train)` 반복 → `forecast(test)` / `evaluate(test)` | mae(거리 평균), maeByHorizon, predicted(1일 뒤) |
+| anomaly_zscore | `engine.anomalyZScore(s, { window, th, mode: 'rolling'|'sameHour'|'stuck' })` | scores, flags, precision, recall, segments |
+| anomaly_autoencoder | `engine.anomalyAutoencoder(s, { window: 24, top: 5, epochs: 20 })` | 같음 + loss |
+| 합치기 | `engine.anomalyCombine(s, [a, b])` | 하나라도 이상이면 이상 |
+
 ## v0.9 5단원 강화학습 (H25~H29)
 
 모두 순수 JS 함수이고, 결과(Q 표, 정책 가중치, 가치 표)는 평범한 객체라 다음 함수에 그대로 넘긴다. 재생은 frames 배열.

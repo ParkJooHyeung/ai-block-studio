@@ -71,3 +71,5 @@ export * from './eval/trust';
 export * from './models/private';
 export * from './data/fairness';
 export * from './rl/rl';
+export * from './ts/timeseries';
+export * from './models/forecast';
