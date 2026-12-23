@@ -929,8 +929,8 @@ export const BLOCKS: BlockSpec[] = [
   },
   {
     type: 'anomaly_zscore', category: 'eval', message: 'z-점수로 이상 찾기 창 %1 기준 %2 비교 %3 %4',
-    args: [{"type": "field_number", "name": "WINDOW", "value": 72, "min": 2, "max": 1000, "precision": 1}, {"type": "field_number", "name": "TH", "value": 3, "min": 0.5, "max": 10}, {"type": "field_dropdown", "name": "MODE", "options": [["같은 시각끼리", "sameHour"], ["바로 앞 창", "window"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
-    help: '평소에서 얼마나 벗어났는지(표준편차 몇 배인지)로 이상한 점을 골라요.',
+    args: [{"type": "field_number", "name": "WINDOW", "value": 72, "min": 2, "max": 1000, "precision": 1}, {"type": "field_number", "name": "TH", "value": 3, "min": 0.5, "max": 10}, {"type": "field_dropdown", "name": "MODE", "options": [["같은 시각끼리", "sameHour"], ["바로 앞 창", "window"], ["값이 멈춘 구간", "stuck"]]}, PREVIEW()], requires: ["data"], preview: 'PREVIEW',
+    help: '평소에서 얼마나 벗어났는지(표준편차 몇 배인지)로 이상한 점을 골라요. 값이 멈춘 구간은 같은 값이 기준 번 이상 이어지면 이상으로 봐요. 이상 찾기 블록을 여러 개 놓으면 결과를 합쳐요.',
   },
   {
     type: 'anomaly_autoencoder', category: 'eval', message: '오토인코더로 이상 찾기 창 %1 상위 %2 % %3',

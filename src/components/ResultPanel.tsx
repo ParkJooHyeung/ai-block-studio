@@ -6,6 +6,7 @@ import { WebcamPanel } from './WebcamPanel';
 import { ClusterView, SigmoidView, StatsView, TreeView, TruthView } from './charts2';
 import { ArithView, CompareView, FillView, GenImagesView, LatentGridView, LatentScatter, ParamsView, PatchesView, PrefCards, ProbeView, ReconView, RewardView, RouterView, SizesView, StyleView, VitAttnView } from './charts4';
 import { RLStageView } from './charts7';
+import { HorizonErrorView, SeriesView, WeightsView } from './charts9';
 import { CvView, DemoLauncher, DrawPad, FilterView, PlanCardView, PRFView, RecordsView, RegressionView, ReportView } from './charts8';
 import { AdversarialView, ClientsView, GroupCountsView, GroupScoresView, ImportanceView, SaliencyView } from './charts6';
 import { HfLoadView, LlmTextView, NextTokensView, TranscriptsView, CaptionsView, CostView, MelView, MicRecorder, QueriesView, RagEvalView, RagView, RetrievedView, SegScoreView, SegView, SpacetimeView, VideoView } from './charts5';
@@ -57,7 +58,7 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
     && !r.patches && !r.vitAttn && !r.fills && !r.recon && !r.latent && !r.latentGrid && !r.genImages && !r.params && !r.style && !r.prefs && !r.compare && !r.router && !r.arith && !r.sizes && !r.probe && !r.rlRewards
     && !r.seg && !r.segScore && !r.captions && !r.retrieved && !r.video && !r.spacetime && !r.rag && !r.ragEval && !r.cost?.length && !r.queries && !r.mel?.length && !r.hfLoad && !r.llmText && !r.nextTokens && !r.transcripts?.length
     && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients && !r.rl
-    && !r.plan && !r.metricsPRF && !r.regression && !r.cv && !r.records && !r.report && !r.demo && !r.filter && !r.drawPad;
+    && !r.plan && !r.metricsPRF && !r.regression && !r.cv && !r.records && !r.report && !r.demo && !r.filter && !r.drawPad && !r.series?.length && !r.tsWeights && !r.horizonError;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -76,6 +77,9 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
       {r.importance && <ImportanceView m={r.importance} />}
       {r.clients && <ClientsView c={r.clients} />}
       {r.rl && <RLStageView v={r.rl} />}
+      {r.series?.map((d) => <SeriesView key={d.title} d={d} />)}
+      {r.tsWeights && <WeightsView w={r.tsWeights} />}
+      {r.horizonError && <HorizonErrorView e={r.horizonError} />}
       {r.drawPad && <DrawPad />}
       {r.filter && <FilterView f={r.filter} />}
       {r.metricsPRF && <PRFView m={r.metricsPRF} />}

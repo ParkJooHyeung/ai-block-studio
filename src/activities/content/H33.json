@@ -159,7 +159,18 @@
    "minutes": 3,
    "widget": "chart",
    "check": null,
-   "answer": "멈춘 구간은 하루 무늬가 사라진 '처음 보는 모양'이라 재구성 오차가 커져 찾을 수 있다(엔진 실측으로 확인)."
+   "answer": "엔진 실측: 정밀도 0.583, 재현율 0.750. 튄 값 10개와 더운 구간 11/12는 찾지만 멈춘 센서 6개는 하나도 못 찾는다. 멈춘 구간의 값은 정상 온도 근처라 24시간 모양이 크게 어긋나지 않기 때문이다."
+  },
+  {
+   "kind": "task",
+   "text": "z-점수 블록을 하나 더 넣어 비교를 '[멈춤 찾기]', 기준 [3]으로 둔다(같은 값이 3번 이상 이어지면 이상). 같은 시각 비교 블록과 함께 두고 실행하면 두 블록이 찍은 이상을 합쳐 채점한다.",
+   "minutes": 4,
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   },
+   "answer": "엔진 실측: 멈춤 찾기만은 정밀도 1.0, 재현율 0.214(멈춤 6개 모두). 같은 시각 비교와 합치면 정밀도 0.929, 재현율 0.929. 이상의 종류마다 알맞은 방법이 다르니 여러 방법을 합친다."
   },
   {
    "kind": "quiz",
@@ -250,21 +261,27 @@
   {
    "id": "H33-c2",
    "title": "멈춘 센서까지",
-   "text": "재현율 0.85 이상을 만들어 보자(멈춘 센서 구간도 찾아야 한다).",
+   "text": "이상 찾기 블록 두 개를 함께 써서 재현율 0.85 이상, 정밀도 0.85 이상을 만들어 보자(멈춘 센서 구간도 찾아야 한다).",
    "goals": [
     {
      "metric": "recall",
+     "op": ">=",
+     "value": 0.85
+    },
+    {
+     "metric": "precision",
      "op": ">=",
      "value": 0.85
     }
    ],
    "constraints": {
     "requireBlocks": [
-     "anomaly_autoencoder"
+     "anomaly_zscore",
+     "eval_anomaly"
     ]
    },
-   "basis": "엔진 실측 필요",
-   "hint": "오토인코더 기준 비율"
+   "basis": "엔진 실측(unit6 v0.9): 같은 시각 비교 + 멈춤 찾기 0.929/0.929, 오토인코더 + 멈춤 찾기 0.643/0.964, 오토인코더만 0.583/0.750",
+   "hint": "같은 값이 계속 이어지는 구간을 찾는 비교 방식"
   }
  ],
  "ethics": "학교가 학생 출입 기록에서 '평소와 다른 행동'을 AI로 찾아 알린다면? 이상 탐지가 감시가 되는 경계는 어디일까?",
@@ -274,7 +291,7 @@
   "reference": "qa/units-reference-values.json → H33",
   "precision": 0.909,
   "recall": 0.714,
-  "note": "anomaly_zscore MODE=window: z = (x − 지난 WINDOW시간 평균) ÷ 지난 WINDOW시간 표준편차. MODE=sameHour: z = (x − 지난 WINDOW÷24일 같은 시각 평균) ÷ (지난 WINDOW시간 동안 '24시간 전과의 차이'의 표준편차). |z| > TH면 이상. 오토인코더는 엔진 실측 필요"
+  "note": "anomaly_zscore MODE=window: z = (x − 지난 WINDOW시간 평균) ÷ 지난 WINDOW시간 표준편차. MODE=sameHour: z = (x − 지난 WINDOW÷24일 같은 시각 평균) ÷ (지난 WINDOW시간 동안 '24시간 전과의 차이'의 표준편차). |z| > TH면 이상. MODE=stuck: 같은 값이 TH번 이상 이어진 구간 전체를 이상으로. 이상 찾기 블록이 여러 개면 eval_anomaly는 찍은 시각을 합쳐(합집합) 채점. 오토인코더 실측 0.583/0.750"
  },
  "commonMistakes": [
   {

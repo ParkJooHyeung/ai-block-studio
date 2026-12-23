@@ -388,3 +388,9 @@ figure .ok { color: #1e7d3c; } figure .bad { color: #c0392b; }
 .kernel span { display: flex; align-items: center; justify-content: center; height: 32px; border: 1px solid #cbd5e1; font-size: 13px; }
 .filter-out { width: 182px; height: 182px; image-rendering: pixelated; border: 1px solid #94a3b8; }
 .home-foot { margin: 32px 0 16px; text-align: center; } .notices h2 { margin-top: 24px; font-size: 18px; } .notices table { margin-top: 6px; }
+/* 6단원 시계열 */
+.ts-chart figcaption { margin-bottom: 4px; }
+.wbars { display: flex; flex-direction: column; gap: 3px; }
+.wbar { display: grid; grid-template-columns: 70px 1fr 48px; gap: 6px; align-items: center; font-size: 12px; }
+.wtrack { position: relative; height: 12px; background: #f1f5f9; border-radius: 4px; }
+.wmid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #94a3b8; }

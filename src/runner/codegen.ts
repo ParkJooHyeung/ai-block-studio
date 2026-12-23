@@ -185,6 +185,20 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'train_selfplay': out.push(`${ind}for game in range(${a.GAMES}):`, `${ind}    history = self_play(V, eps)`, `${ind}    for s in reversed(history): V[s] += alpha * (target - V[s]); target = V[s]`); return;
     case 'eval_vs': out.push(`${ind}print(play_against(${q(a.OPP)}, V, side=${q(a.SIDE)}, games=${a.GAMES}))`); return;
     case 'model_tree': out.push(`${ind}model = DecisionTree(max_depth=${a.DEPTH})`); return;
+    // 6단원
+    case 'data_timeseries': out.push(`${ind}series = load_timeseries(${q(a.NAME)})`); return;
+    case 'vis_series': out.push(`${ind}plot(series)`); return;
+    case 'ts_split': out.push(`${ind}train, test = series[:${a.RATIO}%], series[${a.RATIO}%:]   # 섞지 않고 시간 순서대로`); return;
+    case 'ts_window': out.push(`${ind}X, y = sliding_window(train, size=${a.SIZE})`); return;
+    case 'ts_baseline': out.push(`${ind}forecast = baseline(test, kind=${q(a.KIND)}, k=${a.K})`); return;
+    case 'model_ar': out.push(`${ind}model = AutoRegressive(lags=${a.LAGS}, calendar=${a.CAL === 'on' ? 'True' : 'False'})`); return;
+    case 'model_forecast_rnn': out.push(`${ind}model = Forecaster(${q(a.CELL)}, hidden=${a.HIDDEN}, window=${a.LAGS}, horizon=${a.HORIZON})`); return;
+    case 'eval_forecast': out.push(`${ind}print(mae(test, forecast))`); return;
+    case 'ts_interval': out.push(`${ind}width = quantile(abs(train_residuals), ${Number(a.LEVEL) / 100})   # 예측 ± width`); return;
+    case 'vis_forecast': out.push(`${ind}plot(test, forecast, band=width)`); return;
+    case 'anomaly_zscore': out.push(`${ind}flags |= zscore_anomaly(series, window=${a.WINDOW}, th=${a.TH}, mode=${q(a.MODE)})`); return;
+    case 'anomaly_autoencoder': out.push(`${ind}flags |= autoencoder_anomaly(series, window=${a.WINDOW}, top_percent=${a.TOP})`); return;
+    case 'eval_anomaly': out.push(`${ind}print(precision(truth, flags), recall(truth, flags))`); return;
     // 9단원
     case 'plan_problem': out.push(`${ind}# 문제: ${a.PROBLEM}`, `${ind}# 쓰는 사람: ${a.USER} · 평가 기준: ${a.METRIC} 목표 ${a.TARGET}`); return;
     case 'model_dummy': out.push(`${ind}model = Dummy(${String(a.CLASS) === 'mean' ? 'strategy="mean"' : `constant=${q(a.CLASS)}`})   # 입력을 보지 않는 기준 모델`); return;
