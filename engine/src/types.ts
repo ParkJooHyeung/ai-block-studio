@@ -584,6 +584,15 @@ export interface MLEngine {
   attackData?<T extends Dataset>(data: T, opts?: { eps?: number; include?: boolean; n?: number; seed?: number }): Promise<T>;
   /** H20 강조 지도: 그림은 h×w 0~1, 표는 특징별 */
   saliency?(x: number[] | Float32Array | ImageInput, opts?: { label?: number }): Promise<SaliencyResult>;
+  // ----- v0.9 5단원 강화학습 (rl/rl.ts 참고) -----
+  rlBandit(o: Parameters<typeof import('./rl/rl').rlBandit>[0]): Promise<ReturnType<typeof import('./rl/rl').rlBandit>>;
+  rlGridTrain(o: Parameters<typeof import('./rl/rl').rlGridTrain>[0]): Promise<ReturnType<typeof import('./rl/rl').rlGridTrain>>;
+  rlGridEval(o: Parameters<typeof import('./rl/rl').rlGridEval>[0]): Promise<ReturnType<typeof import('./rl/rl').rlGridEval>>;
+  rlCartpoleTrain(o: Parameters<typeof import('./rl/rl').rlCartpoleTrain>[0]): Promise<ReturnType<typeof import('./rl/rl').rlCartpoleTrain>>;
+  rlCartpoleEval(o: Parameters<typeof import('./rl/rl').rlCartpoleEval>[0]): Promise<ReturnType<typeof import('./rl/rl').rlCartpoleEval>>;
+  rlTicTacToeTrain(o: Parameters<typeof import('./rl/rl').rlTicTacToeTrain>[0]): Promise<ReturnType<typeof import('./rl/rl').rlTicTacToeTrain>>;
+  rlTicTacToeEval(o: Parameters<typeof import('./rl/rl').rlTicTacToeEval>[0]): Promise<ReturnType<typeof import('./rl/rl').rlTicTacToeEval>>;
+  rlTicTacToeMove(o: Parameters<typeof import('./rl/rl').rlTicTacToeMove>[0]): Promise<ReturnType<typeof import('./rl/rl').rlTicTacToeMove>>;
   // ----- v0.9 4단원 책임 있는 AI -----
   /** H20 순열 특징 중요도 (표 데이터, 모든 모델) */
   permutationImportance(model: ModelHandle, data: TabularDataset, opts?: { repeats?: number; seed?: number }): Promise<ImportanceResult>;

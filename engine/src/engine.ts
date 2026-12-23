@@ -42,6 +42,7 @@ import { getTf } from './models/cnn';
 import { permutationImportance } from './eval/trust';
 import { federatedTrain, generateClassRecords, generateGroupData, privacySweep, splitClients, trainPrivate } from './models/private';
 import { resampleGroups } from './data/preprocess';
+import { rlBandit, rlGridTrain, rlGridEval, rlCartpoleTrain, rlCartpoleEval, rlTicTacToeTrain, rlTicTacToeEval, rlTicTacToeMove } from './rl/rl';
 import { rebalanceGroups, removeWatermark, watermark } from './data/fairness';
 
 export interface EngineOptions {
@@ -287,6 +288,31 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
     },
     async configurePretrained(o) {
       configurePretrained(o);
+    },
+    // ----- v0.9 5단원 -----
+    async rlBandit(o) {
+      return rlBandit(o);
+    },
+    async rlGridTrain(o) {
+      return rlGridTrain(o);
+    },
+    async rlGridEval(o) {
+      return rlGridEval(o);
+    },
+    async rlCartpoleTrain(o) {
+      return rlCartpoleTrain(o);
+    },
+    async rlCartpoleEval(o) {
+      return rlCartpoleEval(o);
+    },
+    async rlTicTacToeTrain(o) {
+      return rlTicTacToeTrain(o);
+    },
+    async rlTicTacToeEval(o) {
+      return rlTicTacToeEval(o);
+    },
+    async rlTicTacToeMove(o) {
+      return rlTicTacToeMove(o);
     },
     // ----- v0.9 4단원 -----
     permutationImportance: (m, d, o) => permutationImportance(m, d, o),

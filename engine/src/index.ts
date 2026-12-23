@@ -70,3 +70,4 @@ export * from './pretrained/hf';
 export * from './eval/trust';
 export * from './models/private';
 export * from './data/fairness';
+export * from './rl/rl';
