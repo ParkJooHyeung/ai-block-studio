@@ -43,6 +43,12 @@ export function Home() {
         <span className="small">LeNet · ResNet · YOLO · RNN · LSTM … 신경망이 발전해 온 순서대로, 앞 모델이 막힌 문제를 새 아이디어 하나로 풀어 봐요.</span>
         <span className="small muted">{trackUnlocked(completed) || teacher ? '연표 열기 →' : '🔒 H5 퍼셉트론과 H6 신경망 놀이터를 마치면 열려요 (연표는 볼 수 있어요) →'}</span>
       </a>
+      {teacher && (
+        <a className="track-banner teacher-banner" href="#teacher">
+          <b>📋 교사용 지도안</b>
+          <span className="small">단원별 차시 순서·오개념, 활동별 시간 배분·발문과 예상 답·윤리 발문. 활동 화면의 [📋 지도안] 버튼으로도 열 수 있어요.</span>
+        </a>
+      )}
       <a className="track-banner pb-banner" href="#problems">
         <b>📝 문제 은행</b>
         <span className="small">조립·객관식·계산 문제 {PROBLEMS.length}개. 활동에서 배운 것을 다시 풀며 확인해요.</span>

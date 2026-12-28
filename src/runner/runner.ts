@@ -343,7 +343,7 @@ export class Runner {
       }
       case 'data_split': {
         const d = this.needTable(s, ctx);
-        const { train, test } = await e.split(d, Number(a.RATIO) / 100, this.seed);
+        const { train, test } = await e.split(d, Number(a.RATIO) / 100, a.SEED != null && a.SEED !== '' && Number(a.SEED) !== 0 ? Number(a.SEED) : this.seed);
         ctx.train = train;
         if (a.AS === 'validation') { ctx.val = test; ctx.test = undefined; } else { ctx.test = test; ctx.val = undefined; }
         this.hooks.preview(s.id, `훈련 ${train.rows.length} / ${a.AS === 'validation' ? '검증' : '테스트'} ${test.rows.length}`);
@@ -431,6 +431,7 @@ export class Runner {
       }
       case 'train_step': {
         const m = ctx.model ?? this.fail(s, '먼저 모델 블록이 있어야 해요.');
+        if (!ctx.loops.length) this.hooks.warn(s.id, "한 걸음 학습을 반복 블록 밖에 두면 딱 한 걸음만 배워요. '반복하기' 블록 안에 넣어 보세요.");
         const ext = anyTrain(ctx);
         const st = await m.step(ext ?? this.trainSet(ctx)!, { validation: ext ? (ctx.px?.val ?? ctx.sq?.val) : ctx.val });
         ctx.lastFit = st;

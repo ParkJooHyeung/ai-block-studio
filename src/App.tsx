@@ -4,6 +4,7 @@ import { ActivityPage } from './components/ActivityPage';
 import { Home } from './components/Home';
 import { HistoryTrack } from './components/HistoryTrack';
 import { Notices } from './components/Notices';
+import { TeacherHome } from './components/Teacher';
 import { ProblemBank, QuizProblem } from './components/ProblemBank';
 import { getProblem, problemToActivity } from './problems';
 
@@ -24,6 +25,7 @@ export function App() {
   if (/^#history$/i.test(hash)) return <HistoryTrack />;
   if (/^#problems$/i.test(hash)) return <ProblemBank />;
   if (/^#notices$/i.test(hash)) return <Notices />;
+  if (/^#teacher$/i.test(hash)) return <TeacherHome />;
   const pm = hash.match(/^#(P\d+)(-solution)?$/i);
   if (pm) {
     const p = getProblem(pm[1].toUpperCase());

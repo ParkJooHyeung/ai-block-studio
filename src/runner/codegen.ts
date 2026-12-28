@@ -18,7 +18,7 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'data_csv': out.push(`${ind}data = read_csv(${q(a.FILE)}, label=${q(a.LABEL)})`); return;
     case 'data_features': out.push(`${ind}data = data[[${[a.F1, a.F2].filter((v) => String(v ?? '').trim()).map(q).join(', ')}]]`); return;
     case 'data_normalize': out.push(`${ind}data = standardize(data)   # (x - 평균) / 표준편차`); return;
-    case 'data_split': out.push(`${ind}train, ${a.AS === 'validation' ? 'val' : 'test'} = split(data, train_ratio=${Number(a.RATIO) / 100})`); return;
+    case 'data_split': out.push(`${ind}train, ${a.AS === 'validation' ? 'val' : 'test'} = split(data, train_ratio=${Number(a.RATIO) / 100}, seed=${a.SEED ?? 42})`); return;
     case 'data_take': out.push(`${ind}train = train.sample(${a.N})`); return;
     case 'data_webcam': out.push(`${ind}images[${q(a.CLASS)}] = webcam_photos(${q(a.CLASS)})`); return;
     case 'model_knn': out.push(`${ind}model = KNeighbors(k=${a.K})`); return;

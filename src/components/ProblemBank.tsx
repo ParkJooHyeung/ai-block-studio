@@ -71,6 +71,7 @@ export function QuizProblem({ problem: p }: { problem: Problem }) {
   const [chosen, setChosen] = useState<number | undefined>();
   const [input, setInput] = useState('');
   const [checked, setChecked] = useState<boolean | null>(null);
+  const [wrong, setWrong] = useState(0);
   const idx = PROBLEMS.findIndex((x) => x.id === p.id);
   const next = PROBLEMS[idx + 1];
   const done = !!record.challenges[solvedKey(p.id)];
@@ -78,6 +79,7 @@ export function QuizProblem({ problem: p }: { problem: Problem }) {
   function check(v: number) {
     const ok = p.kind === 'choice' ? v === p.answer : Math.abs(v - (p.answer ?? NaN)) <= (p.tolerance ?? 0);
     setChecked(ok);
+    if (!ok) setWrong((w) => w + 1);
     if (ok && !done) markSolved(p.id, { answer: v });
   }
   return (
@@ -108,7 +110,8 @@ export function QuizProblem({ problem: p }: { problem: Problem }) {
         {checked !== null && (
           <p className={checked ? 'right-text' : 'wrong-text'}>
             {checked ? '정답이에요! ' : p.kind === 'number' && Number.isNaN(parseNumber(input)) ? '숫자로 입력해 주세요.' : '다시 생각해 보세요. '}
-            {checked && p.explain}
+            {(checked || wrong >= 2) && p.explain}
+            {!checked && wrong === 1 && p.explain && <span className="muted"> 한 번 더 틀리면 해설이 나와요.</span>}
           </p>
         )}
         {checked === false && p.hint && <details><summary>힌트</summary><p>{p.hint}</p></details>}

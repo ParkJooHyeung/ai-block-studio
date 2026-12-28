@@ -213,7 +213,7 @@
     "모델이 커져서"
    ],
    "answer": 1,
-   "explain": "",
+   "explain": "풀이를 쓰면 어려운 계산을 여러 토큰에 나눠 하고, 앞에 쓴 중간 결과를 다시 보며 이어 갈 수 있다.",
    "widget": null,
    "check": null
   },
@@ -243,7 +243,7 @@
     "없다"
    ],
    "answer": 1,
-   "explain": "",
+   "explain": "쉬운 질문에 긴 풀이를 쓰면 답은 같아도 토큰·시간·전기가 낭비된다.",
    "widget": null,
    "check": null
   },
