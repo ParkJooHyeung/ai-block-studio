@@ -41,7 +41,8 @@ export function BlockEditor({ toolbox, initial, onReady, onChange, onToast }: Pr
     const ORPHAN = 'ml_orphan';
     const updateOrphans = () => {
       for (const b of ws.getAllBlocks(false)) {
-        const orphan = !b.getParent() && b.type !== 'flow_start';
+        const root = b.getRootBlock();
+        const orphan = root.type !== 'flow_start';
         if (b.hasDisabledReason(ORPHAN) !== orphan) b.setDisabledReason(orphan, ORPHAN);
       }
     };
