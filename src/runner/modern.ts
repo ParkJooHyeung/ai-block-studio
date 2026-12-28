@@ -672,9 +672,10 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
         if (!hfCache[key]) {
           h.preview(s.id, '내려받기 준비 중…');
           try {
-            const tj = await import('@huggingface/transformers');
-            const wasm = tj.env.backends.onnx.wasm as { wasmPaths?: string } | undefined;
-            if (wasm) wasm.wasmPaths = import.meta.env.DEV ? '/node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/' : new URL(`${BASE}ort-hf/`, location.href).href;
+            // 엔진이 쓰는 Transformers.js 사본에 ort wasm 위치를 알려 준다 (앱 쪽 사본에 정하면 엔진은 jsdelivr 로 간다)
+            const wasmPaths = import.meta.env.DEV ? '/node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/' : new URL(`${BASE}ort-hf/`, location.href).href;
+            const conf = (eng?.configureHf ?? ((await import('../../engine/src')) as unknown as Record<string, unknown>).configureHf) as ((o: unknown) => Promise<void>) | undefined;
+            await conf?.({ wasmPaths });
           } catch { /* 엔진이 오류를 알려 준다 */ }
           const files = new Map<string, { loadedMB: number; totalMB: number }>();
           try {
