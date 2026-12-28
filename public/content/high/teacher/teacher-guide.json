@@ -10385,11 +10385,11 @@
    "challenges": [
     {
      "title": "윤곽 따라 그리기",
-     "text": "평균 IoU 0.55를 넘겨 보자."
+     "text": "평균 IoU 0.5를 넘겨 보자."
     },
     {
      "title": "건너 잇기 없이",
-     "text": "건너 잇기를 끈 채 평균 IoU 0.4를 넘겨 보자."
+     "text": "건너 잇기를 끈 채 평균 IoU 0.35를 넘겨 보자."
     }
    ],
    "dataset": "segmentation",
