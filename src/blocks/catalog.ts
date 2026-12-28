@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (32×32, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship'], ['화단 식물 (건강·병듦)', 'plants'], ['생활 습관과 모의고사 점수', 'habits'], ['지저분한 과일 데이터', 'fruit_dirty'], ['두 반달 (잡음, 400점)', 'moons_noisy_400']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (16×16, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship'], ['화단 식물 (건강·병듦)', 'plants'], ['생활 습관과 모의고사 점수', 'habits'], ['지저분한 과일 데이터', 'fruit_dirty'], ['두 반달 (잡음, 400점)', 'moons_noisy_400']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -1293,9 +1293,9 @@ export const BLOCKS: BlockSpec[] = [
     help: '다음 토큰 확률 상위 10개를 막대로 보여 줍니다.',
   },
   {
-    type: 'model_detr', category: 'model', message: 'DETR 쿼리 %1 개',
-    args: [{"type": "field_number", "name": "QUERIES", "value": 8, "min": 1, "max": 32, "precision": 1}], requires: ["data"], provides: ["model"],
-    help: '작은 CNN과 트랜스포머 디코더로 쿼리마다 상자 하나와 클래스(또는 ’없음’)를 냅니다. 학습 때 일대일 짝 맞추기로 채점합니다.',
+    type: 'model_detr', category: 'model', message: 'DETR 쿼리 %1 개 · 시작 %2',
+    args: [{"type": "field_number", "name": "QUERIES", "value": 8, "min": 1, "max": 32, "precision": 1}, {"type": "field_dropdown", "name": "START", "options": [["미리 30에폭 학습한 상태", "pre"], ["처음부터", "scratch"]]}], requires: ["data"], provides: ["model"],
+    help: '작은 CNN과 트랜스포머 디코더로 쿼리마다 상자 하나와 클래스(또는 ’없음’)를 냅니다. 학습 때 일대일 짝 맞추기로 채점합니다. 처음부터 30에폭은 GPU 없는 기기에서 3분 넘게 걸려서, 쿼리 3·5·8개는 미리 30에폭 학습한 상태에서 이어 학습할 수 있어요.',
   },
   {
     type: 'vis_queries', category: 'vis', message: '쿼리별 상자 보기',

@@ -552,6 +552,8 @@ export class YoloModel extends CNNModel {
   protected defaultBlocks(): LayerBlock[] {
     return [
       // 8-16-32-32: 16-32-32-64 와 정확도가 같고(30에폭 P·R 약 0.85~0.88) 소프트웨어 WebGL 에서 에폭당 19초 → 8초
+      // 맨 앞에서 먼저 2배로 줄이면(64 → 32) 계산이 약 3분의 1로 줄어 GPU 없는 기기에서도 30에폭이 2분 안에 든다
+      { kind: 'pool', size: 2 },
       { kind: 'conv', filters: 8, kernel: 3, activation: 'relu' },
       { kind: 'pool', size: 2 },
       { kind: 'conv', filters: 16, kernel: 3, activation: 'relu' },
@@ -559,7 +561,6 @@ export class YoloModel extends CNNModel {
       { kind: 'conv', filters: 32, kernel: 3, activation: 'relu' },
       { kind: 'pool', size: 2 },
       { kind: 'conv', filters: 32, kernel: 3, activation: 'relu' },
-      { kind: 'pool', size: 2 },
     ];
   }
 

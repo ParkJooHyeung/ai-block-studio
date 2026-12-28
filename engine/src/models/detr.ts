@@ -55,6 +55,16 @@ export function hungarian(cost: number[][]): number[] {
  * 배우는 쿼리 queries 개가 (서로 셀프 어텐션 + 그림 조각에 크로스 어텐션) 해서 쿼리마다 [클래스 또는 '물체 없음', 상자] 를 하나씩 낸다.
  * 학습 때는 헝가리안 매칭으로 쿼리와 정답을 일대일로 짝지어, 짝이 없는 쿼리는 '물체 없음' 을 배우게 한다. 그래서 NMS 가 필요 없다.
  */
+export interface DetrCheckpoint {
+  kind: 'detr';
+  queries: number;
+  dim: number;
+  size: number;
+  epochs: number;
+  classNames: string[];
+  vars: Record<string, { shape: number[]; b64: string }>;
+}
+
 export class DETRModel extends TfModel {
   readonly type = 'detr' as const;
   readonly task = 'classification' as const;
@@ -75,7 +85,7 @@ export class DETRModel extends TfModel {
   }
 
   protected structuralChange(a: ModelConfig, b: ModelConfig) {
-    return a.queries !== b.queries || a.seed !== b.seed || a.dim !== b.dim;
+    return a.queries !== b.queries || a.seed !== b.seed || a.dim !== b.dim || a.checkpoint !== b.checkpoint;
   }
 
   protected resetState() {
@@ -142,7 +152,19 @@ export class DETRModel extends TfModel {
     this.param('Wb2', [D, 4], 0.01);
     this.param('bb2', [4], 0);
     this.vars.bb2.assign(this.tf!.tensor1d([0, 0, -1.5, -1.5]));
+    // 미리 학습한 체크포인트에서 이어 학습 (GPU 없는 기기에서 30에폭 처음부터는 3~4분 걸려서)
+    const ck = this.config.checkpoint as DetrCheckpoint | undefined;
+    if (ck) {
+      if (ck.queries !== Q || ck.dim !== D || ck.size !== d.height) throw new EngineError('BAD_CONFIG', `미리 학습한 DETR 은 쿼리 ${ck.queries}개·${ck.size}×${ck.size} 그림용이에요.`);
+      this.loadVars(ck.vars);
+      this.epoch = ck.epochs;
+    }
     return d;
+  }
+
+  /** 체크포인트 만들기 (scripts/build-detr.ts) */
+  async exportCheckpoint(): Promise<DetrCheckpoint> {
+    return { kind: 'detr', queries: this.Q, dim: this.D, size: this.shape![0], epochs: this.epoch, classNames: this.classNames.slice(), vars: await this.exportVars() };
   }
 
   private images(rows: PixelDataset['rows']) {
@@ -160,9 +182,10 @@ export class DETRModel extends TfModel {
     const D = this.D;
     const Q = this.Q;
     const conv = (z: TF.Tensor4D, K: TF.Tensor, b: TF.Tensor) => tf.maxPool(tf.relu(tf.add(tf.conv2d(z, K as TF.Tensor4D, 1, 'same'), b)) as TF.Tensor4D, 2, 2, 'valid');
-    let f = conv(x, v.K1, v.k1);
+    // 맨 앞에서 2배로 줄이고(64 → 32) 마지막 풀링을 빼서 격자는 그대로 8×8. 몸통 계산이 약 4분의 1
+    let f = conv(tf.avgPool(x, 2, 2, 'valid') as TF.Tensor4D, v.K1, v.k1);
     f = conv(f, v.K2, v.k2);
-    f = conv(f, v.K3, v.k3);
+    f = tf.relu(tf.add(tf.conv2d(f, v.K3 as TF.Tensor4D, 1, 'same'), v.k3)) as TF.Tensor4D;
     let mem = tf.add(tf.reshape(f, [B, this.grid, D]), v.pos) as TF.Tensor3D;
     mem = transformerBlock(tf, mem, v, 0, 2, false).x;
     // 쿼리 = 배우는 벡터 + 기준점 위치 정보
@@ -210,7 +233,7 @@ export class DETRModel extends TfModel {
     const Q = this.Q;
     const K = this.C + 1;
     const order = this.rng.shuffle(d.rows.map((_, i) => i));
-    const bs = this.config.batchSize ?? 16;
+    const bs = this.config.batchSize ?? 32; // 16 → 32: 매칭용 읽어 오기가 반으로 줄어 에폭 7초 → 5.7초, 정밀도도 올랐다
     let sum = 0;
     let n = 0;
     for (let s = 0; s < order.length; s += bs) {

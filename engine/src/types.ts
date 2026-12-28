@@ -141,6 +141,8 @@ export interface ModelConfig {
   state?: number;
   /** v0.7 DETR 쿼리 수 */
   queries?: number;
+  /** v0.9.4 DETR: 미리 학습한 체크포인트 (public/models/detr_q{N}.json 내용). 주면 그 상태에서 이어 학습 */
+  checkpoint?: unknown;
   /** v0.7 DETR 뒤집기 데이터 불리기 (기본 켬) */
   augment?: boolean;
   /** v0.7 영상 디퓨전: 시공간 패치 두께 (기본 2, 크기는 patch 기본 4), 프레임 함께 (기본 true) */
