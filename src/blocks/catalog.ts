@@ -131,11 +131,10 @@ export const BLOCKS: BlockSpec[] = [
     args: [
       { type: 'field_number', name: 'RATIO', value: 80, min: 10, max: 95, precision: 1 },
       { type: 'field_dropdown', name: 'AS', options: [['테스트용', 'test'], ['검증용', 'validation']] },
-      // 기본 42(카드 기준값이 이 순서로 재어짐). 0 이면 실행마다 무작위, 1 이상이면 그 번호로 늘 같은 순서
       { type: 'field_number', name: 'SEED', value: 42, min: 0, max: 99999, precision: 1 },
     ],
     requires: ['data'], provides: ['split'], preview: 'PREVIEW',
-    help: '데이터를 무작위로 섞어 훈련용과 테스트(또는 검증)용으로 나눠요. 모델은 훈련용만 보고 배워요. 섞는 순서 번호가 같으면 늘 같게 섞고, 0으로 두면 실행할 때마다 다르게 섞어요.',
+    help: '데이터를 섞어 훈련용과 테스트(또는 검증)용으로 나눠요. 모델은 훈련용만 보고 배워요. 섞는 순서 숫자가 같으면 늘 똑같이 나뉘고, 숫자를 바꾸면 다르게 섞여요. 0이면 실행할 때마다 새로 섞어요.',
   },
   {
     type: 'data_take', category: 'data', message: '훈련 데이터 %1 개만 쓰기',
@@ -1017,7 +1016,7 @@ export const BLOCKS: BlockSpec[] = [
   },
   {
     type: 'filter_edit', category: 'model', message: '필터 %1 %2 %3 / %4 %5 %6 / %7 %8 %9',
-    args: [{"type": "field_number", "name": "W1", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W2", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W3", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W4", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W5", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W6", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W7", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W8", "value": 0, "min": -5, "max": 5}, {"type": "field_number", "name": "W9", "value": 0, "min": -5, "max": 5}], requires: ["data"],
+    args: [{"type": "field_number", "name": "W1", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W2", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W3", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W4", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W5", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W6", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W7", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W8", "value": 0, "min": -9, "max": 9}, {"type": "field_number", "name": "W9", "value": 0, "min": -9, "max": 9}], requires: ["data"],
     help: '3×3 필터 숫자를 직접 정해요. 왼쪽 위부터 줄 순서예요.',
   },
   {

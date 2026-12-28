@@ -15,6 +15,7 @@ import { BlockEditor } from './BlockEditor';
 import { GuidePanel } from './GuidePanel';
 import { photoStore } from './photos';
 import { ResultPanel, type Tab } from './ResultPanel';
+import { TeacherPanel } from './Teacher';
 
 type Progress = SavedProject['progress'];
 
@@ -35,6 +36,9 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   const [blockInfo, setBlockInfo] = useState<string | null>(null);
   const [wsVersion, setWsVersion] = useState(0);
   const [showCode, setShowCode] = useState(false);
+  const [teacher, setTeacher] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  useEffect(() => { store.getSettings().then((x) => setTeacher(!!x.teacherMode)); }, [store]);
   const [record, setRecord] = useState<ProgressRecord | null>(null);
   const [grades, setGrades] = useState<Record<string, GradeResult>>({});
 
@@ -182,6 +186,8 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     const nr = makeRunner();
     runner.current = nr;
     const res = await nr.run(plan, { stepMode, seed: seed ?? (useSolution ? 42 : undefined) });
+    const loose = ws.current.getTopBlocks(false).filter((b) => b.type !== 'flow_start' && !b.isShadow()).length;
+    if (loose) showToast(`'실행하면' 아래에 붙지 않은 블록 묶음 ${loose}개는 실행되지 않았어요. 흐리게 보이는 블록을 이어 붙여 보세요.`);
     if (res.ok) {
       setRuns((n) => n + 1);
       lastMetrics.current = res.metrics;
@@ -254,8 +260,15 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     try {
       const p = parseProjectFile(await f.text());
       if (p.activityId !== activity.id) { showToast(`이 파일은 ${p.activityId} 활동의 작품이에요.`); return; }
-      ws.current?.clear();
-      Blockly.serialization.workspaces.load(p.workspace as Record<string, unknown>, ws.current!);
+      const backup = Blockly.serialization.workspaces.save(ws.current!);
+      try {
+        ws.current?.clear();
+        Blockly.serialization.workspaces.load(p.workspace as Record<string, unknown>, ws.current!);
+      } catch {
+        ws.current?.clear();
+        Blockly.serialization.workspaces.load(backup, ws.current!);
+        throw new Error('작품 파일의 블록을 읽지 못했어요. 지금 블록은 그대로 두었어요.');
+      }
       setProgress(p.progress); save(p.progress);
       showToast('작품을 불러왔어요.');
     } catch (e) { showToast((e as Error).message); }
@@ -295,6 +308,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
           <span className={`status s-${status}`}>{STATUS_TEXT[status]}</span>
         </div>
         <div className="file-controls">
+          {teacher && !activity.problem && <button className={`btn ghost ${showGuide ? 'on' : ''}`} onClick={() => setShowGuide(!showGuide)}>📋 지도안</button>}
           <button className={`btn ghost ${showCode ? 'on' : ''}`} onClick={() => { setShowCode(!showCode); setTab(showCode ? 'chart' : 'code'); }}>{'</>'} 코드</button>
           <button className="btn ghost" onClick={exportProject}>내보내기</button>
           <label className="btn ghost">가져오기<input type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} /></label>
@@ -302,6 +316,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
           <span className="muted small">{useSolution ? '모범 답안 (저장 안 함)' : savedAt ? `기기에 저장됨 ${new Date(savedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
         </div>
       </header>
+      {showGuide && <TeacherPanel id={activity.id} onClose={() => setShowGuide(false)} />}
       <div className="workspace-row">
         <GuidePanel activity={activity} progress={progress} canNext={checkOk(activity.steps[progress.step]?.check)} onStep={goStep} onQuiz={answerQuiz} onAssembleHint={assembleHint}
           grades={grades} record={record} onComplete={completeActivity} />

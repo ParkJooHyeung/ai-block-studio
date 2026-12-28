@@ -190,7 +190,7 @@
     "학습이 빨라진다"
    ],
    "answer": 1,
-   "explain": "",
+   "explain": "규제는 벡터가 커지지 않게 눌러 학습 별점을 외우는 것(과적합)을 막는다. 너무 크면 벡터가 0 근처로 눌려 아무것도 못 배운다(과소적합).",
    "widget": null,
    "check": null
   },
@@ -205,7 +205,7 @@
     "광고가 정확해져 좋기만 하다"
    ],
    "answer": 1,
-   "explain": "",
+   "explain": "취향 벡터는 숫자일 뿐이지만, 어떤 노래를 언제 듣는지에서 나이·기분·성향을 짐작할 수 있어 개인정보다.",
    "widget": null,
    "check": null
   }
@@ -267,6 +267,7 @@
  "glossary": [
   "matrix_factorization",
   "embedding",
+  "dot_product",
   "gradient_descent",
   "overfitting",
   "regularization"

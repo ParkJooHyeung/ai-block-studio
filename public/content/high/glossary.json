@@ -1610,6 +1610,750 @@
       "unit": 3,
       "definition": "말소리를 글자로 바꾸는 일. Whisper는 멜 스펙트로그램을 보고 트랜스포머가 글자를 쓴다.",
       "formula": null
+    },
+    {
+      "id": "bias",
+      "ko": "편향",
+      "en": "bias (fairness)",
+      "unit": 4,
+      "definition": "데이터나 모델이 특정 집단에 체계적으로 유리하거나 불리한 결과를 내는 것. 신경망의 편향(b)과는 다른 뜻이다.",
+      "formula": null
+    },
+    {
+      "id": "group_metric",
+      "ko": "집단별 지표",
+      "en": "group-wise metric",
+      "unit": 4,
+      "definition": "전체 정확도 대신 집단(지역, 성별 등)마다 따로 잰 정확도·재현율. 전체 숫자에 가려진 차이를 드러낸다.",
+      "formula": null
+    },
+    {
+      "id": "underrepresentation",
+      "ko": "과소 대표",
+      "en": "underrepresentation",
+      "unit": 4,
+      "definition": "어떤 집단의 데이터가 실제 비율보다 훨씬 적게 들어간 것. 모델이 그 집단을 잘 배우지 못한다.",
+      "formula": null
+    },
+    {
+      "id": "proxy_feature",
+      "ko": "대리 특징",
+      "en": "proxy feature",
+      "unit": 4,
+      "definition": "민감한 특징(지역, 성별)을 빼도 그것과 관련 깊어 사실상 같은 정보를 주는 다른 특징.",
+      "formula": null
+    },
+    {
+      "id": "fairness",
+      "ko": "공정성",
+      "en": "fairness",
+      "unit": 4,
+      "definition": "AI의 결과가 집단에 따라 부당하게 달라지지 않는 성질. 무엇을 공정하다고 볼지는 여러 정의가 있고 서로 부딪히기도 한다.",
+      "formula": null
+    },
+    {
+      "id": "adversarial_example",
+      "ko": "적대적 예제",
+      "en": "adversarial example",
+      "unit": 4,
+      "definition": "사람 눈에는 거의 같지만 모델이 틀리게 읽도록 아주 조금 바꾼 입력.",
+      "formula": null
+    },
+    {
+      "id": "fgsm",
+      "ko": "FGSM 공격",
+      "en": "fast gradient sign method",
+      "unit": 4,
+      "definition": "손실이 커지는 방향(기울기의 부호)으로 모든 픽셀을 세기 ε만큼 한 번에 바꾸는 공격(2014).",
+      "formula": "x'=x+\\epsilon\\cdot\\mathrm{sign}(\\nabla_x L)"
+    },
+    {
+      "id": "robustness",
+      "ko": "강건성",
+      "en": "robustness",
+      "unit": 4,
+      "definition": "입력이 조금 바뀌거나 잡음·공격·틀린 라벨이 섞여도 모델의 성능이 크게 무너지지 않는 성질.",
+      "formula": null
+    },
+    {
+      "id": "adversarial_training",
+      "ko": "적대적 학습",
+      "en": "adversarial training",
+      "unit": 4,
+      "definition": "학습할 때 적대적 예제를 만들어 정답과 함께 섞어 배우게 해 공격에 강하게 만드는 방법.",
+      "formula": null
+    },
+    {
+      "id": "explainability",
+      "ko": "설명 가능성",
+      "en": "explainability",
+      "unit": 4,
+      "definition": "모델이 왜 그런 예측을 했는지 사람이 이해할 수 있게 보여 주는 성질과 방법.",
+      "formula": null
+    },
+    {
+      "id": "permutation_importance",
+      "ko": "순열 중요도",
+      "en": "permutation importance",
+      "unit": 4,
+      "definition": "특징 하나의 값을 무작위로 섞었을 때 정확도가 얼마나 떨어지는지로 그 특징의 중요도를 재는 방법.",
+      "formula": null
+    },
+    {
+      "id": "saliency_map",
+      "ko": "강조 지도",
+      "en": "saliency map",
+      "unit": 4,
+      "definition": "입력 그림의 픽셀마다 예측에 얼마나 영향을 주었는지를 색으로 칠한 그림.",
+      "formula": null
+    },
+    {
+      "id": "shortcut_learning",
+      "ko": "지름길 학습",
+      "en": "shortcut learning",
+      "unit": 4,
+      "definition": "모델이 진짜 특징 대신 우연히 정답과 함께 나타난 쉬운 단서(워터마크, 배경)로 맞히는 것.",
+      "formula": null
+    },
+    {
+      "id": "federated_learning",
+      "ko": "연합학습",
+      "en": "federated learning",
+      "unit": 4,
+      "definition": "데이터를 한곳에 모으지 않고, 각자 기기에서 학습한 모델의 가중치만 모아 평균 내는 학습 방법.",
+      "formula": null
+    },
+    {
+      "id": "differential_privacy",
+      "ko": "차분 프라이버시",
+      "en": "differential privacy",
+      "unit": 4,
+      "definition": "학습에 잡음을 넣어, 데이터 한 명이 있든 없든 결과가 거의 같게 만드는 개인정보 보호 방법. ε가 작을수록 보호가 강하다.",
+      "formula": null
+    },
+    {
+      "id": "privacy",
+      "ko": "개인정보 보호",
+      "en": "privacy",
+      "unit": 4,
+      "definition": "개인을 알아볼 수 있는 정보가 동의 없이 모이거나 드러나지 않도록 지키는 것.",
+      "formula": null
+    },
+    {
+      "id": "non_iid",
+      "ko": "고르지 않은 데이터 분포",
+      "en": "non-IID data",
+      "unit": 4,
+      "definition": "참여자마다 데이터의 종류가 크게 다른 것(한 반은 0~1만, 다른 반은 8~9만). 연합학습을 어렵게 한다.",
+      "formula": null
+    },
+    {
+      "id": "agent",
+      "ko": "에이전트",
+      "en": "agent",
+      "unit": 5,
+      "definition": "환경을 보고 행동을 골라 보상을 받으며 배우는 주체.",
+      "formula": null
+    },
+    {
+      "id": "reward",
+      "ko": "보상",
+      "en": "reward",
+      "unit": 5,
+      "definition": "에이전트의 행동 뒤 환경이 주는 점수. 에이전트는 보상의 합을 크게 하도록 배운다.",
+      "formula": null
+    },
+    {
+      "id": "exploration_exploitation",
+      "ko": "탐험과 활용",
+      "en": "exploration vs. exploitation",
+      "unit": 5,
+      "definition": "아는 것 중 가장 좋은 것을 고를지(활용), 모르는 것을 시도해 볼지(탐험) 사이의 맞바꿈.",
+      "formula": null
+    },
+    {
+      "id": "epsilon_greedy",
+      "ko": "ε-탐욕",
+      "en": "epsilon-greedy",
+      "unit": 5,
+      "definition": "확률 ε로 무작위 행동(탐험), 나머지는 지금 가장 좋아 보이는 행동(활용)을 고르는 방법.",
+      "formula": null
+    },
+    {
+      "id": "q_learning",
+      "ko": "Q-러닝",
+      "en": "Q-learning",
+      "unit": 5,
+      "definition": "상태마다 행동의 가치 Q를 표로 기억하고, 받은 보상과 다음 상태의 가장 큰 Q로 조금씩 고치는 강화학습 방법.",
+      "formula": "Q(s,a)\\leftarrow Q(s,a)+\\alpha\\,[r+\\gamma\\max_{a'}Q(s',a')-Q(s,a)]"
+    },
+    {
+      "id": "state",
+      "ko": "상태",
+      "en": "state",
+      "unit": 5,
+      "definition": "에이전트가 행동을 고를 때 보는 환경의 현재 모습. 미로에서는 지금 있는 칸이다.",
+      "formula": null
+    },
+    {
+      "id": "q_table",
+      "ko": "Q 표",
+      "en": "Q-table",
+      "unit": 5,
+      "definition": "줄이 상태, 칸이 행동인 표. 각 칸에 그 상태에서 그 행동을 했을 때 앞으로 받을 보상의 기댓값을 적는다.",
+      "formula": null
+    },
+    {
+      "id": "discount_factor",
+      "ko": "할인율",
+      "en": "discount factor",
+      "unit": 5,
+      "definition": "미래 보상을 지금 가치로 바꿀 때 곱하는 수 γ(0~1). 작을수록 가까운 보상만 중요하게 본다.",
+      "formula": null
+    },
+    {
+      "id": "episode",
+      "ko": "에피소드(판)",
+      "en": "episode",
+      "unit": 5,
+      "definition": "처음 상태에서 시작해 목표에 닿거나 끝날 때까지의 한 판.",
+      "formula": null
+    },
+    {
+      "id": "policy_gradient",
+      "ko": "정책 경사",
+      "en": "policy gradient",
+      "unit": 5,
+      "definition": "정책 신경망이 고른 행동 중 결과가 좋았던 것의 확률을 기울기로 직접 올리는 학습 방법.",
+      "formula": null
+    },
+    {
+      "id": "policy",
+      "ko": "정책",
+      "en": "policy",
+      "unit": 5,
+      "definition": "상태를 보고 어떤 행동을 할지 정하는 규칙. 표, 신경망, 확률 분포로 나타낸다.",
+      "formula": null
+    },
+    {
+      "id": "continuous_state",
+      "ko": "연속 상태",
+      "en": "continuous state",
+      "unit": 5,
+      "definition": "막대 각도처럼 값이 끝없이 많아 표로 다 적을 수 없는 상태. 신경망으로 정책을 나타낸다.",
+      "formula": null
+    },
+    {
+      "id": "return",
+      "ko": "누적 보상",
+      "en": "return",
+      "unit": 5,
+      "definition": "한 판 동안(또는 지금부터 끝까지) 받은 보상의 합. 할인율을 곱해 더하기도 한다.",
+      "formula": "G_t=r_t+\\gamma r_{t+1}+\\gamma^2 r_{t+2}+\\dots"
+    },
+    {
+      "id": "baseline",
+      "ko": "기준선",
+      "en": "baseline",
+      "unit": 6,
+      "definition": "간단한 비교 기준. 예측에서는 '어제 값', '평균'처럼 학습이 거의 없는 방법이고, 정책 경사에서는 평균 누적 보상을 빼 흔들림을 줄이는 값이다.",
+      "formula": null
+    },
+    {
+      "id": "reward_hacking",
+      "ko": "보상 해킹",
+      "en": "reward hacking",
+      "unit": 5,
+      "definition": "에이전트가 설계자의 의도 대신 보상 규칙의 빈틈을 이용해 점수만 높이는 것.",
+      "formula": null
+    },
+    {
+      "id": "reward_design",
+      "ko": "보상 설계",
+      "en": "reward design",
+      "unit": 5,
+      "definition": "원하는 행동이 나오도록 보상의 종류와 크기를 정하는 일. 작은 차이로 전혀 다른 행동이 나온다.",
+      "formula": null
+    },
+    {
+      "id": "specification_gaming",
+      "ko": "명세 게이밍",
+      "en": "specification gaming",
+      "unit": 5,
+      "definition": "목표를 글자 그대로는 이루지만 사람이 원한 뜻과는 다르게 이루는 것. 보상 해킹을 포함한다.",
+      "formula": null
+    },
+    {
+      "id": "self_play",
+      "ko": "자기 대전",
+      "en": "self-play",
+      "unit": 5,
+      "definition": "에이전트가 자기 자신과 겨루며 배우는 방법. 알파고 제로가 이 방법으로 배웠다.",
+      "formula": null
+    },
+    {
+      "id": "state_value",
+      "ko": "상태 가치",
+      "en": "state value",
+      "unit": 5,
+      "definition": "그 상태에서 시작했을 때 앞으로 기대되는 결과(이길 확률 등). 틱택토 판 모양마다 숫자 하나를 적는다.",
+      "formula": null
+    },
+    {
+      "id": "game_tree",
+      "ko": "게임 트리",
+      "en": "game tree",
+      "unit": 5,
+      "definition": "현재 판에서 가능한 모든 수와 그다음 수를 가지처럼 펼친 그림. 틱택토는 수천 개, 바둑은 우주의 원자보다 많다.",
+      "formula": null
+    },
+    {
+      "id": "time_series",
+      "ko": "시계열",
+      "en": "time series",
+      "unit": 6,
+      "definition": "시간 순서대로 기록한 값. 시간 순서를 지켜 나누고 평가해야 한다.",
+      "formula": null
+    },
+    {
+      "id": "moving_average",
+      "ko": "이동평균",
+      "en": "moving average",
+      "unit": 6,
+      "definition": "최근 k개 값의 평균. 들쭉날쭉한 값을 부드럽게 하거나 다음 값을 예측하는 기준선으로 쓴다.",
+      "formula": "\\hat y_t=\\frac1k\\sum_{j=1}^{k}y_{t-j}"
+    },
+    {
+      "id": "seasonality",
+      "ko": "계절성",
+      "en": "seasonality",
+      "unit": 6,
+      "definition": "일정한 주기로 되풀이되는 무늬. 요일, 하루 시간, 방학처럼 주기가 있다.",
+      "formula": null
+    },
+    {
+      "id": "mae",
+      "ko": "평균 절대 오차",
+      "en": "mean absolute error, MAE",
+      "unit": 6,
+      "definition": "예측과 실제의 차이를 절댓값으로 평균 낸 값. 단위가 원래 값과 같아 해석하기 쉽다.",
+      "formula": "\\mathrm{MAE}=\\frac1n\\sum|y_i-\\hat y_i|"
+    },
+    {
+      "id": "autoregression",
+      "ko": "자기회귀",
+      "en": "autoregression, AR",
+      "unit": 6,
+      "definition": "자기 자신의 과거 값들을 특징으로 하는 선형 회귀로 다음 값을 예측하는 모델.",
+      "formula": "\\hat y_t=\\sum_{j=1}^{k}w_jy_{t-j}+b"
+    },
+    {
+      "id": "lag_feature",
+      "ko": "시차 특징",
+      "en": "lag feature",
+      "unit": 6,
+      "definition": "1일 전, 7일 전처럼 과거 시점의 값을 특징으로 쓴 것. 창 길이가 시차 특징 개수다.",
+      "formula": null
+    },
+    {
+      "id": "prediction_interval",
+      "ko": "예측 구간",
+      "en": "prediction interval",
+      "unit": 6,
+      "definition": "'80% 확률로 이 범위 안'처럼 예측의 불확실성을 범위로 나타낸 것. 시험 기간의 적중률로 믿을 만한지 확인한다.",
+      "formula": null
+    },
+    {
+      "id": "forecast_horizon",
+      "ko": "예측 거리",
+      "en": "forecast horizon",
+      "unit": 6,
+      "definition": "얼마나 먼 미래를 예측하는지(1일 뒤, 7일 뒤). 멀수록 오차가 커진다.",
+      "formula": null
+    },
+    {
+      "id": "multi_step_forecast",
+      "ko": "여러 걸음 예측",
+      "en": "multi-step forecast",
+      "unit": 6,
+      "definition": "다음 하나가 아니라 다음 여러 시점을 한꺼번에 예측하는 것.",
+      "formula": null
+    },
+    {
+      "id": "anomaly_detection",
+      "ko": "이상 탐지",
+      "en": "anomaly detection",
+      "unit": 6,
+      "definition": "평소와 크게 다른 값이나 구간을 찾는 일. 정답 라벨이 거의 없을 때가 많다.",
+      "formula": null
+    },
+    {
+      "id": "z_score",
+      "ko": "z-점수",
+      "en": "z-score",
+      "unit": 6,
+      "definition": "값이 평균에서 표준편차 몇 개만큼 떨어졌는지. |z|가 3보다 크면 아주 드문 값이다.",
+      "formula": "z=\\frac{x-\\mu}{\\sigma}"
+    },
+    {
+      "id": "reconstruction_error",
+      "ko": "재구성 오차",
+      "en": "reconstruction error",
+      "unit": 6,
+      "definition": "오토인코더가 입력을 줄였다가 되살린 결과와 원래 입력의 차이. 처음 보는 모양일수록 커서 이상 탐지에 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "recommender_system",
+      "ko": "추천 시스템",
+      "en": "recommender system",
+      "unit": 7,
+      "definition": "사용자가 좋아할 만한 물건(책, 영상, 상품)을 골라 보여 주는 시스템.",
+      "formula": null
+    },
+    {
+      "id": "rating_matrix",
+      "ko": "별점 행렬",
+      "en": "rating matrix",
+      "unit": 7,
+      "definition": "줄이 사용자, 칸이 물건인 별점표. 대부분 빈칸이고, 추천은 빈칸을 예측하는 일이다.",
+      "formula": null
+    },
+    {
+      "id": "collaborative_filtering",
+      "ko": "협업 필터링",
+      "en": "collaborative filtering",
+      "unit": 7,
+      "definition": "물건의 내용 대신 '누가 무엇을 좋아했나'만으로 추천하는 방법. 취향이 비슷한 사람의 선택을 빌린다.",
+      "formula": null
+    },
+    {
+      "id": "rmse",
+      "ko": "평균 제곱근 오차",
+      "en": "root mean squared error, RMSE",
+      "unit": 7,
+      "definition": "오차를 제곱해 평균 낸 뒤 제곱근을 씌운 값. 단위가 원래 값과 같고, 큰 오차에 더 민감하다.",
+      "formula": "\\mathrm{RMSE}=\\sqrt{\\frac1n\\sum(y_i-\\hat y_i)^2}"
+    },
+    {
+      "id": "cold_start",
+      "ko": "차가운 시작",
+      "en": "cold start problem",
+      "unit": 7,
+      "definition": "새 사용자나 새 물건은 기록이 없어 협업 필터링으로 추천할 수 없는 문제.",
+      "formula": null
+    },
+    {
+      "id": "content_based_filtering",
+      "ko": "콘텐츠 기반 추천",
+      "en": "content-based filtering",
+      "unit": 7,
+      "definition": "물건의 특징(장르, 주제)과 사용자의 취향을 맞춰 추천하는 방법.",
+      "formula": null
+    },
+    {
+      "id": "user_profile",
+      "ko": "사용자 프로필",
+      "en": "user profile",
+      "unit": 7,
+      "definition": "사용자의 기록으로 만든 취향 요약. 예: 장르마다 평소보다 별점을 얼마나 높게 주는지.",
+      "formula": null
+    },
+    {
+      "id": "matrix_factorization",
+      "ko": "행렬 분해",
+      "en": "matrix factorization",
+      "unit": 7,
+      "definition": "사용자와 물건을 각각 짧은 벡터로 나타내고, 두 벡터의 내적으로 별점을 예측하는 추천 모델.",
+      "formula": "\\hat r_{u,i}=\\mu+b_u+b_i+\\mathbf p_u\\cdot\\mathbf q_i"
+    },
+    {
+      "id": "regularization",
+      "ko": "규제",
+      "en": "regularization",
+      "unit": 7,
+      "definition": "가중치가 너무 커지지 않도록 손실에 벌점을 더해 과적합을 막는 방법.",
+      "formula": "L'=L+\\lambda\\lVert w\\rVert^2"
+    },
+    {
+      "id": "filter_bubble",
+      "ko": "필터 버블",
+      "en": "filter bubble",
+      "unit": 7,
+      "definition": "추천이 이미 좋아하는 것만 계속 보여 주어 다른 정보와 의견을 만나지 못하게 되는 현상.",
+      "formula": null
+    },
+    {
+      "id": "diversity",
+      "ko": "다양성",
+      "en": "diversity",
+      "unit": 7,
+      "definition": "추천 목록 안의 물건들이 서로 얼마나 다른지. 이 도구에서는 상위 5권의 서로 다른 장르 수로 잰다.",
+      "formula": null
+    },
+    {
+      "id": "catalog_coverage",
+      "ko": "추천 커버리지",
+      "en": "catalog coverage",
+      "unit": 7,
+      "definition": "전체 물건 중 누군가에게 한 번이라도 추천된 물건의 비율. 낮으면 일부 인기 물건만 계속 추천된다.",
+      "formula": null
+    },
+    {
+      "id": "reranking",
+      "ko": "재정렬",
+      "en": "re-ranking",
+      "unit": 7,
+      "definition": "예측 점수로 뽑은 후보의 순서를 다양성·공정성 같은 다른 기준을 더해 다시 정하는 일.",
+      "formula": null
+    },
+    {
+      "id": "labeling",
+      "ko": "라벨링",
+      "en": "data labeling",
+      "unit": 8,
+      "definition": "데이터에 정답을 붙이는 일. 대부분 사람이 하며, 사람의 판단이라 틀릴 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "inter_annotator_agreement",
+      "ko": "라벨러 간 일치도",
+      "en": "inter-annotator agreement",
+      "unit": 8,
+      "definition": "여러 사람이 같은 데이터에 붙인 라벨이 얼마나 같은지. 라벨 품질을 짐작하는 데 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "cohen_kappa",
+      "ko": "코헨 카파",
+      "en": "Cohen's kappa",
+      "unit": 8,
+      "definition": "두 사람의 일치율에서 우연히 같을 확률을 뺀 일치 정도. 1이면 완전 일치, 0이면 우연 수준.",
+      "formula": "\\kappa=\\frac{p_o-p_e}{1-p_e}"
+    },
+    {
+      "id": "majority_vote",
+      "ko": "다수결",
+      "en": "majority vote",
+      "unit": 8,
+      "definition": "여러 라벨(또는 모델의 예측) 중 가장 많이 나온 것을 고르는 방법.",
+      "formula": null
+    },
+    {
+      "id": "label_noise",
+      "ko": "라벨 잡음",
+      "en": "label noise",
+      "unit": 8,
+      "definition": "정답 라벨 중 일부가 틀린 것. 모델이 틀린 것까지 배우게 한다.",
+      "formula": null
+    },
+    {
+      "id": "data_cleaning",
+      "ko": "데이터 정제",
+      "en": "data cleaning",
+      "unit": 8,
+      "definition": "중복, 빈칸, 단위 오류, 오타 같은 데이터의 문제를 찾아 고치는 일.",
+      "formula": null
+    },
+    {
+      "id": "missing_values",
+      "ko": "결측값(빈칸)",
+      "en": "missing values",
+      "unit": 8,
+      "definition": "기록되지 않아 비어 있는 값. 그 줄을 지우거나 평균 등으로 채운다. 빈칸 자체가 정보일 때도 있다.",
+      "formula": null
+    },
+    {
+      "id": "duplicate_data",
+      "ko": "중복 데이터",
+      "en": "duplicate records",
+      "unit": 8,
+      "definition": "같은 줄이 두 번 이상 들어간 것. 훈련과 시험에 함께 들어가면 점수가 부풀려진다.",
+      "formula": null
+    },
+    {
+      "id": "data_quality",
+      "ko": "데이터 품질",
+      "en": "data quality",
+      "unit": 8,
+      "definition": "데이터가 정확하고, 빠짐없고, 일관되고, 목적에 맞는 정도.",
+      "formula": null
+    },
+    {
+      "id": "active_learning",
+      "ko": "능동 학습",
+      "en": "active learning",
+      "unit": 8,
+      "definition": "모델이 배울 게 많은 데이터를 골라 사람에게 라벨을 요청하며 학습하는 방법. 라벨 비용을 줄인다.",
+      "formula": null
+    },
+    {
+      "id": "uncertainty_sampling",
+      "ko": "불확실성 표본 추출",
+      "en": "uncertainty sampling",
+      "unit": 8,
+      "definition": "모델이 가장 헷갈려하는(예측 확률이 반반에 가까운) 데이터부터 라벨을 붙이는 방법.",
+      "formula": null
+    },
+    {
+      "id": "learning_curve",
+      "ko": "학습 곡선",
+      "en": "learning curve",
+      "unit": 8,
+      "definition": "데이터(라벨) 수나 학습 횟수에 따라 성능이 어떻게 변하는지 그린 그래프.",
+      "formula": null
+    },
+    {
+      "id": "labeling_cost",
+      "ko": "라벨링 비용",
+      "en": "labeling cost",
+      "unit": 8,
+      "definition": "라벨을 붙이는 데 드는 시간과 돈. 전문가가 필요한 의료 영상은 특히 비싸다.",
+      "formula": null
+    },
+    {
+      "id": "data_card",
+      "ko": "데이터 카드",
+      "en": "data card, datasheet",
+      "unit": 8,
+      "definition": "데이터의 목적, 출처, 라벨링 방법, 한계, 권장 사용을 적은 설명서.",
+      "formula": null
+    },
+    {
+      "id": "data_documentation",
+      "ko": "데이터 문서화",
+      "en": "data documentation",
+      "unit": 8,
+      "definition": "데이터를 어떻게 모으고 고쳤는지 기록해 다른 사람이 검토하고 다시 만들 수 있게 하는 일.",
+      "formula": null
+    },
+    {
+      "id": "problem_definition",
+      "ko": "문제 정의",
+      "en": "problem definition",
+      "unit": 9,
+      "definition": "누구의 어떤 문제를 풀지, 무엇을 성공으로 볼지(지표와 목표)를 모델보다 먼저 정하는 일.",
+      "formula": null
+    },
+    {
+      "id": "class_imbalance",
+      "ko": "클래스 불균형",
+      "en": "class imbalance",
+      "unit": 9,
+      "definition": "한 클래스가 다른 클래스보다 훨씬 많은 것. 정확도가 높아 보여도 적은 클래스를 하나도 못 찾을 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "f1_score",
+      "ko": "F1 점수",
+      "en": "F1 score",
+      "unit": 9,
+      "definition": "정밀도와 재현율의 조화 평균. 둘 중 하나라도 낮으면 낮아진다.",
+      "formula": "F_1=\\frac{2PR}{P+R}"
+    },
+    {
+      "id": "experiment_design",
+      "ko": "실험 설계",
+      "en": "experiment design",
+      "unit": 9,
+      "definition": "비교할 조건, 같게 둘 조건, 반복 횟수, 지표를 미리 정해 공정하고 믿을 만한 결론을 얻게 하는 일.",
+      "formula": null
+    },
+    {
+      "id": "cross_validation",
+      "ko": "교차검증",
+      "en": "k-fold cross-validation",
+      "unit": 1,
+      "definition": "데이터를 k조각으로 나눠 한 조각씩 돌아가며 시험으로 쓰고, k번의 결과를 평균 내는 평가 방법.",
+      "formula": null
+    },
+    {
+      "id": "standard_deviation",
+      "ko": "표준편차",
+      "en": "standard deviation",
+      "unit": 9,
+      "definition": "값들이 평균에서 평균적으로 얼마나 떨어져 있는지. 실험 결과의 흔들림 크기를 나타낸다.",
+      "formula": "s=\\sqrt{\\frac1n\\sum(a_i-\\bar a)^2}"
+    },
+    {
+      "id": "fair_comparison",
+      "ko": "공정한 비교",
+      "en": "fair comparison",
+      "unit": 9,
+      "definition": "같은 데이터, 같은 나눔, 같은 반복, 같은 지표로 모델을 비교하는 것.",
+      "formula": null
+    },
+    {
+      "id": "grid_search",
+      "ko": "격자 탐색",
+      "en": "grid search",
+      "unit": 1,
+      "definition": "하이퍼파라미터 후보 값을 모두 시도해 검증 성능이 가장 좋은 값을 고르는 방법.",
+      "formula": null
+    },
+    {
+      "id": "data_science_workflow",
+      "ko": "데이터 과학 과정",
+      "en": "data science workflow",
+      "unit": 9,
+      "definition": "질문 세우기 → 데이터 탐색 → 모델과 평가 → 결론과 한계 → 공유의 흐름.",
+      "formula": null
+    },
+    {
+      "id": "correlation_causation",
+      "ko": "상관과 인과",
+      "en": "correlation vs. causation",
+      "unit": 9,
+      "definition": "두 값이 함께 변한다(상관)고 해서 하나가 다른 하나의 원인(인과)인 것은 아니다. 숨은 다른 원인이 있을 수 있다.",
+      "formula": null
+    },
+    {
+      "id": "demo",
+      "ko": "데모",
+      "en": "demo",
+      "unit": 9,
+      "definition": "다른 사람이 모델을 직접 써 볼 수 있게 만든 화면.",
+      "formula": null
+    },
+    {
+      "id": "model_card",
+      "ko": "모델 카드",
+      "en": "model card",
+      "unit": 9,
+      "definition": "모델의 목적, 학습 데이터, 성능, 한계, 쓰면 안 되는 곳을 적은 설명서(2019).",
+      "formula": null
+    },
+    {
+      "id": "communication",
+      "ko": "결과 소통",
+      "en": "communication of results",
+      "unit": 9,
+      "definition": "결과를 숫자와 함께 근거·불확실성·한계까지 듣는 사람이 이해하게 전하는 일.",
+      "formula": null
+    },
+    {
+      "id": "limitations",
+      "ko": "한계",
+      "en": "limitations",
+      "unit": 9,
+      "definition": "모델이나 결과가 잘 맞지 않는 경우와 그 이유. 알려 주어야 사용자가 알맞게 쓴다.",
+      "formula": null
+    },
+    {
+      "id": "filter",
+      "ko": "필터(커널)",
+      "en": "filter, kernel",
+      "unit": 3,
+      "definition": "합성곱에서 그림 위를 밀며 곱하고 더하는 작은 숫자표(예: 3×3). 숫자 배치에 따라 찾는 무늬가 달라진다.",
+      "formula": null
+    },
+    {
+      "id": "edge_detection",
+      "ko": "경계 검출",
+      "en": "edge detection",
+      "unit": 3,
+      "definition": "밝기가 갑자기 바뀌는 곳(경계)을 찾는 일. 한쪽 음수, 반대쪽 양수인 필터로 한다.",
+      "formula": null
     }
   ]
 }

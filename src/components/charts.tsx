@@ -207,7 +207,7 @@ export function Network({ n }: { n: Inspection }) {
   return (
     <figure>
       <figcaption>신경망 그림 · {arch.join(' → ')}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="fit" role="img" aria-label="신경망 구조">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W, height: "auto" }} className="fit" role="img" aria-label="신경망 구조">
         {lines}
         {arch.map((k, l) => Array.from({ length: Math.min(k, 12) }, (_, j) => {
           const a = n.activations?.[l]?.[j];

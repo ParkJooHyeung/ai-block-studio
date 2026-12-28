@@ -343,8 +343,7 @@ export class Runner {
       }
       case 'data_split': {
         const d = this.needTable(s, ctx);
-        const fixed = Number(a.SEED);
-        const { train, test } = await e.split(d, Number(a.RATIO) / 100, fixed > 0 ? fixed : this.seed);
+        const { train, test } = await e.split(d, Number(a.RATIO) / 100, a.SEED != null && a.SEED !== '' && Number(a.SEED) !== 0 ? Number(a.SEED) : this.seed);
         ctx.train = train;
         if (a.AS === 'validation') { ctx.val = test; ctx.test = undefined; } else { ctx.test = test; ctx.val = undefined; }
         this.hooks.preview(s.id, `훈련 ${train.rows.length} / ${a.AS === 'validation' ? '검증' : '테스트'} ${test.rows.length}`);
@@ -432,17 +431,12 @@ export class Runner {
       }
       case 'train_step': {
         const m = ctx.model ?? this.fail(s, '먼저 모델 블록이 있어야 해요.');
+        if (!ctx.loops.length) this.hooks.warn(s.id, "한 걸음 학습을 반복 블록 밖에 두면 딱 한 걸음만 배워요. '반복하기' 블록 안에 넣어 보세요.");
         const ext = anyTrain(ctx);
         const st = await m.step(ext ?? this.trainSet(ctx)!, { validation: ext ? (ctx.px?.val ?? ctx.sq?.val) : ctx.val });
         ctx.lastFit = st;
         this.pushHistory(ctx, st, this.stepMode);
         this.hooks.preview(s.id, `${st.epoch}걸음 · ${this.lossText(st)}`);
-        if (!ctx.loops.length) {
-          // 반복 밖이면 한 걸음뿐이라 경로가 안 그려진다: 오류 대신 안내 (발산 경고와는 따로 띄운다)
-          const msg = "'한 걸음 학습'은 한 번에 한 걸음만 움직여요. '반복' 블록 안에 넣으면 여러 걸음 내려가는 길이 그려져요.";
-          this.hooks.panel((p) => ({ ...p, messages: [...p.messages, `ℹ ${msg}`].slice(-5) }));
-          this.hooks.warn(s.id, msg);
-        }
         if (st.diverged) { ctx.diverged = true; this.warnOnce(ctx, s, '손실이 폭발했어요(발산). 학습률이 너무 커서 골짜기를 넘어 튕겨 나가요.'); }
         break;
       }

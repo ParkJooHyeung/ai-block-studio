@@ -1,7 +1,7 @@
 {
  "version": "0.1",
  "level": "high",
- "count": 201,
+ "count": 268,
  "note": "문제 은행. build = 빈 작업대(또는 부품 일부)에서 조립해 goals를 모두 통과하면 정답(도전 카드와 같은 채점). choice·number는 바로 채점. startBlocks: 난이도 1 = 부품 모두, 2 = 데이터 블록만, 3 = ▶만.",
  "problems": [
   {
@@ -12281,6 +12281,3124 @@
    "answer": 781,
    "tolerance": 0,
    "explain": "2595 × log₁₀2 ≈ 2595 × 0.301 ≈ 781."
+  },
+  {
+   "id": "P202",
+   "activity": "H11",
+   "unit": 4,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "지역 비율 맞추기",
+   "text": "장학금 데이터에서 나 지역 비율을 30%로 늘려 학습하고 지역별 정확도를 재자. 전체 정확도 80% 이상, 두 지역 차이 0.07 이하.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "data_drop_feature",
+    "data_rebalance",
+    "model_tree",
+    "train_fit",
+    "eval_accuracy",
+    "eval_group",
+    "vis_table",
+    "vis_group_counts"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "scholarship"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
+    },
+    {
+     "metric": "groupGap",
+     "op": "<=",
+     "value": 0.07
+    }
+   ],
+   "hint": "나누기 뒤에 비율 맞추기",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "scholarship"
+     }
+    },
+    {
+     "type": "vis_group_counts",
+     "fields": {
+      "GROUP": "지역"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "data_rebalance",
+     "fields": {
+      "GROUP": "지역",
+      "RATIO": 30
+     }
+    },
+    {
+     "type": "model_tree",
+     "fields": {
+      "DEPTH": 3
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_accuracy"
+    },
+    {
+     "type": "eval_group",
+     "fields": {
+      "GROUP": "지역"
+     }
+    }
+   ],
+   "basis": "직접 계산(시드 20개): 비율 30% 전체 0.844, 차이 0.054",
+   "constraints": {
+    "requireBlocks": [
+     "data_rebalance",
+     "eval_group"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "scholarship"
+     }
+    },
+    {
+     "type": "vis_group_counts",
+     "fields": {
+      "GROUP": "지역"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "data_rebalance",
+     "fields": {
+      "GROUP": "지역",
+      "RATIO": 30
+     }
+    },
+    {
+     "type": "model_tree",
+     "fields": {
+      "DEPTH": 3
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_accuracy"
+    },
+    {
+     "type": "eval_group",
+     "fields": {
+      "GROUP": "지역"
+     }
+    }
+   ]
+  },
+  {
+   "id": "P203",
+   "activity": "H11",
+   "unit": 4,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "집단 정확도 차이",
+   "text": "가 지역 정확도 0.86, 나 지역 0.78이면 집단 정확도 차이(groupGap)는?",
+   "answer": 0.08,
+   "tolerance": 0.001,
+   "explain": "0.86 − 0.78 = 0.08."
+  },
+  {
+   "id": "P204",
+   "activity": "H11",
+   "unit": 4,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "대리 특징",
+   "text": "'지역' 열을 빼도 지역별 차이가 남는 이유로 가장 알맞은 것은?",
+   "choices": [
+    "모델이 지역을 기억해서",
+    "다른 특징(봉사 시간 등)이 지역과 관련되어 지역 정보를 대신 전하기 때문",
+    "데이터가 너무 많아서",
+    "차이가 사라진다"
+   ],
+   "answer": 1,
+   "explain": "직접 계산: 지역을 빼도 차이 0.079."
+  },
+  {
+   "id": "P205",
+   "activity": "H23",
+   "unit": 4,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "공격에 버티는 숫자 모델",
+   "text": "적대적 학습(세기 0.1)으로 숫자 모델을 학습하고, 세기 0.1 공격 뒤 정확도 70% 이상을 만들자.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "model_nn",
+    "model_layer",
+    "train_epochs",
+    "eval_accuracy",
+    "attack_fgsm",
+    "vis_adversarial",
+    "train_adversarial"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "attackedAccuracy",
+     "op": ">=",
+     "value": 0.7
+    }
+   ],
+   "hint": "학습 블록을 적대적 학습으로",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "digits"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_nn",
+     "inputs": {
+      "LAYERS": [
+       {
+        "type": "model_layer",
+        "fields": {
+         "UNITS": 64,
+         "ACT": "relu"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "train_adversarial",
+     "fields": {
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "train_epochs",
+     "fields": {
+      "EPOCHS": 5
+     }
+    },
+    {
+     "type": "eval_accuracy"
+    },
+    {
+     "type": "attack_fgsm",
+     "fields": {
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "vis_adversarial"
+    }
+   ],
+   "basis": "엔진 실측(unit4 v0.9): 적대적 학습 0.1 → 공격 0.750",
+   "constraints": {
+    "requireBlocks": [
+     "train_adversarial",
+     "attack_fgsm"
+    ]
+   }
+  },
+  {
+   "id": "P206",
+   "activity": "H23",
+   "unit": 4,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "FGSM 한 픽셀",
+   "text": "픽셀 값 0.4, 기울기 부호 −1, 세기 0.1이면 공격 뒤 픽셀 값은?",
+   "answer": 0.3,
+   "tolerance": 0.001,
+   "explain": "0.4 + 0.1 × (−1) = 0.3."
+  },
+  {
+   "id": "P207",
+   "activity": "H23",
+   "unit": 4,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "적대적 학습의 대가",
+   "text": "적대적 학습을 하면 보통 생기는 일은?",
+   "choices": [
+    "학습 시간이 줄어든다",
+    "학습 시간이 늘고, 학습에 쓴 세기보다 센 공격에는 여전히 약하다",
+    "모든 공격에 완벽해진다",
+    "원래 정확도가 0이 된다"
+   ],
+   "answer": 1,
+   "explain": "엔진 실측: 학습 시간 약 2배."
+  },
+  {
+   "id": "P208",
+   "activity": "H20",
+   "unit": 4,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "지름길 학습",
+   "text": "훈련 데이터의 모든 7에 구석 점이 찍혀 있으면, 점 없는 7 그림의 정확도는?",
+   "choices": [
+    "오른다",
+    "크게 떨어진다: 모델이 획 대신 점을 보고 7이라고 배웠다",
+    "같다",
+    "100%가 된다"
+   ],
+   "answer": 1,
+   "explain": "엔진 실측: 점 비율 100% → cleanAccuracy 0.10."
+  },
+  {
+   "id": "P209",
+   "activity": "H20",
+   "unit": 4,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "순열 중요도",
+   "text": "원래 정확도 0.93, 무게를 섞은 뒤 0.61이면 무게의 순열 중요도(정확도 하락)는?",
+   "answer": 0.32,
+   "tolerance": 0.001,
+   "explain": "0.93 − 0.61 = 0.32."
+  },
+  {
+   "id": "P210",
+   "activity": "H24",
+   "unit": 4,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "모으지 않고 학습",
+   "text": "숫자 데이터를 5개 반에 고르게 나누고 연합학습 10라운드로 테스트 정확도 90% 이상을 만들자.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "data_clients",
+    "model_nn",
+    "model_layer",
+    "train_epochs",
+    "train_federated",
+    "train_dp",
+    "eval_accuracy",
+    "vis_clients"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "digits"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "hint": "반 나누기 → 신경망 → 연합학습",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "digits"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "data_clients",
+     "fields": {
+      "N": 5,
+      "MODE": "iid"
+     }
+    },
+    {
+     "type": "model_nn",
+     "inputs": {
+      "LAYERS": [
+       {
+        "type": "model_layer",
+        "fields": {
+         "UNITS": 64,
+         "ACT": "relu"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "train_federated",
+     "fields": {
+      "ROUNDS": 10,
+      "EPOCHS": 1
+     }
+    },
+    {
+     "type": "eval_accuracy"
+    }
+   ],
+   "basis": "엔진 실측(unit4 v0.9): iid 10라운드 1.00",
+   "constraints": {
+    "requireBlocks": [
+     "train_federated",
+     "data_clients"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "digits"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "data_clients",
+     "fields": {
+      "N": 5,
+      "MODE": "iid"
+     }
+    },
+    {
+     "type": "model_nn",
+     "inputs": {
+      "LAYERS": [
+       {
+        "type": "model_layer",
+        "fields": {
+         "UNITS": 64,
+         "ACT": "relu"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "train_federated",
+     "fields": {
+      "ROUNDS": 10,
+      "EPOCHS": 1
+     }
+    },
+    {
+     "type": "eval_accuracy"
+    }
+   ]
+  },
+  {
+   "id": "P211",
+   "activity": "H24",
+   "unit": 4,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "가중치 평균",
+   "text": "세 반의 가중치가 0.2, 0.5, 0.8이면 연합학습(단순 평균) 뒤 가중치는?",
+   "answer": 0.5,
+   "tolerance": 0.001,
+   "explain": "(0.2 + 0.5 + 0.8) ÷ 3 = 0.5."
+  },
+  {
+   "id": "P212",
+   "activity": "H24",
+   "unit": 4,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "차분 프라이버시의 ε",
+   "text": "차분 프라이버시에서 잡음을 키우면?",
+   "choices": [
+    "ε가 커지고 보호가 약해진다",
+    "ε가 작아지고 보호가 강해지며 정확도는 조금 떨어진다",
+    "정확도가 오른다",
+    "아무 변화 없다"
+   ],
+   "answer": 1,
+   "explain": "엔진 실측: 잡음 0 → 2에서 0.999 → 0.935."
+  },
+  {
+   "id": "P213",
+   "activity": "H25",
+   "unit": 5,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "슬롯머신 300점",
+   "text": "슬롯머신 5대를 ε-탐욕(ε = 0.1)으로 500번 당겨 총 보상 300 이상을 받아 보자.",
+   "toolbox": [
+    "env_bandit",
+    "agent_epsilon",
+    "run_steps",
+    "vis_rewards",
+    "vis_values"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_bandit",
+     "fields": {
+      "ARMS": 5
+     }
+    },
+    {
+     "type": "agent_epsilon",
+     "fields": {
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "run_steps",
+     "fields": {
+      "STEPS": 500
+     }
+    },
+    {
+     "type": "vis_rewards"
+    },
+    {
+     "type": "vis_values"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "totalReward",
+     "op": ">=",
+     "value": 300
+    }
+   ],
+   "hint": "ε를 0으로 두면 처음 고른 머신에 갇힌다.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_bandit",
+     "fields": {
+      "ARMS": 5
+     }
+    },
+    {
+     "type": "agent_epsilon",
+     "fields": {
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "run_steps",
+     "fields": {
+      "STEPS": 500
+     }
+    },
+    {
+     "type": "vis_rewards"
+    },
+    {
+     "type": "vis_values"
+    }
+   ],
+   "basis": "시드 200개 평균 315.3, 엔진 315.2. 한 번 실행은 ±20쯤 흔들림",
+   "constraints": {
+    "requireBlocks": [
+     "agent_epsilon"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_bandit",
+     "fields": {
+      "ARMS": 5
+     }
+    },
+    {
+     "type": "agent_epsilon",
+     "fields": {
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "run_steps",
+     "fields": {
+      "STEPS": 500
+     }
+    },
+    {
+     "type": "vis_rewards"
+    },
+    {
+     "type": "vis_values"
+    }
+   ]
+  },
+  {
+   "id": "P214",
+   "activity": "H25",
+   "unit": 5,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "평균 보상 갱신",
+   "text": "머신의 평균 보상 추정이 0.5(4번 당김)이고 이번에 1점을 받았다. 새 평균은?",
+   "answer": 0.6,
+   "tolerance": 0.001,
+   "explain": "(0.5 × 4 + 1) ÷ 5 = 0.6."
+  },
+  {
+   "id": "P215",
+   "activity": "H26",
+   "unit": 5,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "미로 최단 경로",
+   "text": "7×7 미로에서 Q-러닝으로 50판 학습해 출구까지 16걸음에 가는 정책을 만들자.",
+   "toolbox": [
+    "env_grid",
+    "agent_q",
+    "train_episodes",
+    "vis_qtable",
+    "vis_episode",
+    "eval_policy"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_grid",
+     "fields": {
+      "MAP": "maze7",
+      "STEP": -0.01,
+      "GOAL": 1,
+      "COIN": 0
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "successRate",
+     "op": ">=",
+     "value": 1.0
+    },
+    {
+     "metric": "avgSteps",
+     "op": "<=",
+     "value": 16
+    }
+   ],
+   "hint": "환경 → 에이전트 → 판 학습 → 정책 시험",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_grid",
+     "fields": {
+      "MAP": "maze7",
+      "STEP": -0.01,
+      "GOAL": 1,
+      "COIN": 0
+     }
+    },
+    {
+     "type": "agent_q",
+     "fields": {
+      "ALPHA": 0.5,
+      "GAMMA": 0.9,
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "train_episodes",
+     "fields": {
+      "EPISODES": 50
+     }
+    },
+    {
+     "type": "vis_qtable"
+    },
+    {
+     "type": "eval_policy"
+    },
+    {
+     "type": "vis_episode"
+    }
+   ],
+   "basis": "시드 50개: 30판부터 성공 1.0, 걸음 16.0",
+   "constraints": {
+    "requireBlocks": [
+     "agent_q",
+     "eval_policy"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_grid",
+     "fields": {
+      "MAP": "maze7",
+      "STEP": -0.01,
+      "GOAL": 1,
+      "COIN": 0
+     }
+    },
+    {
+     "type": "agent_q",
+     "fields": {
+      "ALPHA": 0.5,
+      "GAMMA": 0.9,
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "train_episodes",
+     "fields": {
+      "EPISODES": 50
+     }
+    },
+    {
+     "type": "vis_qtable"
+    },
+    {
+     "type": "eval_policy"
+    },
+    {
+     "type": "vis_episode"
+    }
+   ]
+  },
+  {
+   "id": "P216",
+   "activity": "H26",
+   "unit": 5,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 3,
+   "title": "Q 값 고치기",
+   "text": "Q(s,a) = 0, 보상 −0.01, 다음 상태 최대 Q = 0.5, α = 0.5, γ = 0.9이면 새 Q(s,a)는? (소수 셋째 자리)",
+   "answer": 0.22,
+   "tolerance": 0.001,
+   "explain": "0 + 0.5 × (−0.01 + 0.45 − 0) = 0.22."
+  },
+  {
+   "id": "P217",
+   "activity": "H26",
+   "unit": 5,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "할인율",
+   "text": "γ를 0.9에서 0.1로 낮추면 에이전트는?",
+   "choices": [
+    "먼 미래 보상을 더 중시한다",
+    "바로 앞 보상만 중시해 먼 출구의 가치가 잘 전해지지 않는다",
+    "더 빨리 배운다",
+    "변화 없다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P218",
+   "activity": "H27",
+   "unit": 5,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "누적 보상",
+   "text": "할인율 0.5로 보상 1, 1, 1을 받았다. 처음 시점의 누적 보상은?",
+   "answer": 1.75,
+   "tolerance": 0.001,
+   "explain": "1 + 0.5 + 0.25 = 1.75."
+  },
+  {
+   "id": "P219",
+   "activity": "H27",
+   "unit": 5,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "기준선",
+   "text": "정책 경사에서 기준선(평균 누적 보상)을 빼는 이유는?",
+   "choices": [
+    "보상을 늘리려고",
+    "모든 판이 양수 보상이어도 평균보다 나은 행동만 확률을 올려 흔들림을 줄이려고",
+    "학습을 멈추려고",
+    "신경망을 줄이려고"
+   ],
+   "answer": 1,
+   "explain": "엔진 실측: 300판 기준선 켬 200/139/200, 끔 151/129/166."
+  },
+  {
+   "id": "P220",
+   "activity": "H28",
+   "unit": 5,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "보상 해킹",
+   "text": "동전 보상이 출구 보상보다 상대적으로 크면 에이전트는?",
+   "choices": [
+    "출구로 곧장 간다",
+    "동전 칸을 왔다 갔다 하며 점수만 쌓고 출구에 가지 않는다",
+    "멈춘다",
+    "미로를 부순다"
+   ],
+   "answer": 1,
+   "explain": "직접 계산: 동전 0.5 → 도착률 0.02."
+  },
+  {
+   "id": "P221",
+   "activity": "H28",
+   "unit": 5,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "줍고 나가기",
+   "text": "동전 미로에서 동전 0.1, 출구 10으로 보상을 정해 출구 도착률 100%와 동전 1번 이상을 만들자.",
+   "toolbox": [
+    "env_grid",
+    "agent_q",
+    "train_episodes",
+    "vis_qtable",
+    "vis_episode",
+    "eval_policy"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "goalRate",
+     "op": ">=",
+     "value": 1.0
+    },
+    {
+     "metric": "coinsPerRun",
+     "op": ">=",
+     "value": 1
+    }
+   ],
+   "hint": "출구 보상을 키우자.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_grid",
+     "fields": {
+      "MAP": "coin5",
+      "STEP": -0.01,
+      "GOAL": 10,
+      "COIN": 0.1
+     }
+    },
+    {
+     "type": "agent_q",
+     "fields": {
+      "ALPHA": 0.5,
+      "GAMMA": 0.9,
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "train_episodes",
+     "fields": {
+      "EPISODES": 300
+     }
+    },
+    {
+     "type": "eval_policy"
+    },
+    {
+     "type": "vis_episode"
+    }
+   ],
+   "basis": "직접 계산 도착 0.92·동전 4.2번, 엔진 0.94·3.2번. 시드에 따라 흔들림",
+   "constraints": {
+    "requireBlocks": [
+     "env_grid"
+    ]
+   }
+  },
+  {
+   "id": "P222",
+   "activity": "H29",
+   "unit": 5,
+   "tier": "challenge",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "지지 않는 후공",
+   "text": "틱택토 에이전트를 자기 대전 5000판으로 학습하고, 후공으로 무작위 상대에게 지는 비율 5% 이하를 만들자.",
+   "toolbox": [
+    "env_tictactoe",
+    "agent_value",
+    "train_selfplay",
+    "eval_vs",
+    "play_human",
+    "vis_values"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_tictactoe"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "lossRate",
+     "op": "<=",
+     "value": 0.05
+    }
+   ],
+   "hint": "자기 대전 판 수",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_tictactoe"
+    },
+    {
+     "type": "agent_value",
+     "fields": {
+      "ALPHA": 0.3,
+      "EPS": 0.2
+     }
+    },
+    {
+     "type": "train_selfplay",
+     "fields": {
+      "GAMES": 5000
+     }
+    },
+    {
+     "type": "eval_vs",
+     "fields": {
+      "OPP": "random",
+      "SIDE": "second",
+      "GAMES": 1000
+     }
+    },
+    {
+     "type": "play_human"
+    }
+   ],
+   "basis": "직접 계산 0.035, 엔진 0.010~0.041",
+   "constraints": {
+    "requireBlocks": [
+     "train_selfplay",
+     "eval_vs"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_tictactoe"
+    },
+    {
+     "type": "agent_value",
+     "fields": {
+      "ALPHA": 0.3,
+      "EPS": 0.2
+     }
+    },
+    {
+     "type": "train_selfplay",
+     "fields": {
+      "GAMES": 5000
+     }
+    },
+    {
+     "type": "eval_vs",
+     "fields": {
+      "OPP": "random",
+      "SIDE": "second",
+      "GAMES": 1000
+     }
+    },
+    {
+     "type": "play_human"
+    }
+   ]
+  },
+  {
+   "id": "P223",
+   "activity": "H29",
+   "unit": 5,
+   "tier": "challenge",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "틱택토 첫 수",
+   "text": "빈 3×3 판에서 선공과 후공이 한 수씩 두는 경우의 수는?",
+   "answer": 72,
+   "tolerance": 0,
+   "explain": "9 × 8 = 72가지.",
+   "unitLabel": "가지"
+  },
+  {
+   "id": "P224",
+   "activity": "H30",
+   "unit": 6,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "같은 요일 기준선",
+   "text": "매점 판매량을 시간 순서로 나누고, 지난주 같은 요일 기준선으로 MAE 15 이하를 만들자.",
+   "toolbox": [
+    "data_timeseries",
+    "vis_series",
+    "ts_split",
+    "ts_window",
+    "ts_baseline",
+    "eval_forecast",
+    "vis_forecast"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    },
+    {
+     "type": "vis_series"
+    },
+    {
+     "type": "ts_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "ts_baseline",
+     "fields": {
+      "KIND": "seasonal",
+      "K": 7
+     }
+    },
+    {
+     "type": "eval_forecast"
+    },
+    {
+     "type": "vis_forecast"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 15
+    }
+   ],
+   "hint": "기준선 종류",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    },
+    {
+     "type": "vis_series"
+    },
+    {
+     "type": "ts_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "ts_baseline",
+     "fields": {
+      "KIND": "seasonal",
+      "K": 7
+     }
+    },
+    {
+     "type": "eval_forecast"
+    },
+    {
+     "type": "vis_forecast"
+    }
+   ],
+   "basis": "직접 계산 12.38",
+   "constraints": {
+    "requireBlocks": [
+     "ts_split",
+     "ts_baseline"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    },
+    {
+     "type": "vis_series"
+    },
+    {
+     "type": "ts_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "ts_baseline",
+     "fields": {
+      "KIND": "seasonal",
+      "K": 7
+     }
+    },
+    {
+     "type": "eval_forecast"
+    },
+    {
+     "type": "vis_forecast"
+    }
+   ]
+  },
+  {
+   "id": "P225",
+   "activity": "H30",
+   "unit": 6,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "이동평균 기준선",
+   "text": "이동평균 기준선 하나로 MAE 36 이하를 만들자.",
+   "toolbox": [
+    "data_timeseries",
+    "vis_series",
+    "ts_split",
+    "ts_window",
+    "ts_baseline",
+    "eval_forecast",
+    "vis_forecast"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 36
+    }
+   ],
+   "hint": "한 주는 며칠?",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    },
+    {
+     "type": "vis_series"
+    },
+    {
+     "type": "ts_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "ts_baseline",
+     "fields": {
+      "KIND": "moving",
+      "K": 7
+     }
+    },
+    {
+     "type": "eval_forecast"
+    },
+    {
+     "type": "vis_forecast"
+    }
+   ],
+   "basis": "직접 계산 K 7 35.69",
+   "constraints": {
+    "requireBlocks": [
+     "ts_baseline"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    },
+    {
+     "type": "vis_series"
+    },
+    {
+     "type": "ts_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "ts_baseline",
+     "fields": {
+      "KIND": "moving",
+      "K": 7
+     }
+    },
+    {
+     "type": "eval_forecast"
+    },
+    {
+     "type": "vis_forecast"
+    }
+   ]
+  },
+  {
+   "id": "P226",
+   "activity": "H30",
+   "unit": 6,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "이동평균",
+   "text": "판매량 12, 18, 30이면 최근 3일 이동평균 예측은?",
+   "answer": 20,
+   "tolerance": 0,
+   "explain": "(12 + 18 + 30) ÷ 3 = 20.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P227",
+   "activity": "H30",
+   "unit": 6,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "MAE",
+   "text": "실제 50, 60, 70에 예측 55, 55, 55이면 MAE는? (소수 첫째 자리)",
+   "answer": 8.3,
+   "tolerance": 0.1,
+   "explain": "(5 + 5 + 15) ÷ 3 ≈ 8.3.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P228",
+   "activity": "H31",
+   "unit": 6,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "기준선 넘는 자기회귀",
+   "text": "지난 14일과 요일·방학 정보로 자기회귀 모델을 학습해 MAE 11 이하를 만들자.",
+   "toolbox": [
+    "data_timeseries",
+    "vis_series",
+    "ts_split",
+    "ts_baseline",
+    "model_ar",
+    "train_fit",
+    "eval_forecast",
+    "vis_forecast",
+    "vis_weights",
+    "ts_interval"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 11
+    }
+   ],
+   "hint": "창 길이와 달력",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    },
+    {
+     "type": "ts_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "model_ar",
+     "fields": {
+      "LAGS": 14,
+      "CAL": "on"
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_forecast"
+    }
+   ],
+   "basis": "직접 계산 10.46",
+   "constraints": {
+    "requireBlocks": [
+     "model_ar"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "canteen"
+     }
+    },
+    {
+     "type": "ts_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "model_ar",
+     "fields": {
+      "LAGS": 14,
+      "CAL": "on"
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_forecast"
+    }
+   ]
+  },
+  {
+   "id": "P229",
+   "activity": "H31",
+   "unit": 6,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "가장 큰 가중치",
+   "text": "매점 판매량 자기회귀(창 7일)가 가장 큰 가중치를 준 날은?",
+   "choices": [
+    "어제",
+    "3일 전",
+    "7일 전(지난주 같은 요일)",
+    "모두 같다"
+   ],
+   "answer": 2,
+   "explain": "직접 계산: 7일 전 0.792, 어제 0.172."
+  },
+  {
+   "id": "P230",
+   "activity": "H31",
+   "unit": 6,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "구간 적중률",
+   "text": "80% 예측 구간에 시험 146일 중 124일이 들었다. 적중률은? (소수 셋째 자리)",
+   "answer": 0.849,
+   "tolerance": 0.001,
+   "explain": "124 ÷ 146 ≈ 0.849."
+  },
+  {
+   "id": "P231",
+   "activity": "H32",
+   "unit": 6,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "LSTM 입출력",
+   "text": "창 28일, 예측 7일, 특징은 판매량과 요일 원핫 7개다. 한 번에 넣는 숫자는 몇 개인가?",
+   "answer": 224,
+   "tolerance": 0,
+   "explain": "28일 × (1 + 7) = 224개.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P232",
+   "activity": "H32",
+   "unit": 6,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "먼 예측",
+   "text": "7일 뒤 예측 MAE가 1일 뒤보다 큰 이유는?",
+   "choices": [
+    "모델이 작아서",
+    "그 사이 날들의 실제 값을 모르고 불확실성이 쌓여서",
+    "데이터가 많아서",
+    "크지 않다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P233",
+   "activity": "H33",
+   "unit": 6,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "같은 시각과 비교",
+   "text": "온도 센서에서 어제·그제 같은 시각과 비교하는 z-점수로 재현율 0.7 이상, 정밀도 0.8 이상을 만들자.",
+   "toolbox": [
+    "data_timeseries",
+    "vis_series",
+    "anomaly_zscore",
+    "anomaly_autoencoder",
+    "train_epochs",
+    "eval_anomaly",
+    "vis_anomaly"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.7
+    },
+    {
+     "metric": "precision",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "hint": "비교 방식",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_timeseries",
+     "fields": {
+      "NAME": "sensor"
+     }
+    },
+    {
+     "type": "vis_series"
+    },
+    {
+     "type": "anomaly_zscore",
+     "fields": {
+      "WINDOW": 72,
+      "TH": 3,
+      "MODE": "sameHour"
+     }
+    },
+    {
+     "type": "eval_anomaly"
+    },
+    {
+     "type": "vis_anomaly"
+    }
+   ],
+   "basis": "직접 계산 0.909/0.714",
+   "constraints": {
+    "requireBlocks": [
+     "anomaly_zscore",
+     "eval_anomaly"
+    ]
+   }
+  },
+  {
+   "id": "P234",
+   "activity": "H33",
+   "unit": 6,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "z-점수",
+   "text": "평균 21℃, 표준편차 0.4℃일 때 22.2℃의 z-점수는?",
+   "answer": 3,
+   "tolerance": 0.001,
+   "explain": "(22.2 − 21) ÷ 0.4 = 3."
+  },
+  {
+   "id": "P235",
+   "activity": "H33",
+   "unit": 6,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "이상 재현율",
+   "text": "정답 이상 28개 중 20개를 찾았다. 재현율은? (소수 셋째 자리)",
+   "answer": 0.714,
+   "tolerance": 0.001,
+   "explain": "20 ÷ 28 ≈ 0.714."
+  },
+  {
+   "id": "P236",
+   "activity": "H42",
+   "unit": 9,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "놓치지 않는 진단",
+   "text": "화단 식물 데이터로 결정트리(깊이 3)를 학습해 F1 0.75 이상을 만들자.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "plan_problem",
+    "model_dummy",
+    "model_tree",
+    "train_fit",
+    "eval_accuracy",
+    "eval_metrics",
+    "eval_confusion",
+    "data_weight",
+    "vis_group_counts"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "plants"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "f1",
+     "op": ">=",
+     "value": 0.75
+    }
+   ],
+   "hint": "정확도 대신 F1",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "plants"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_tree",
+     "fields": {
+      "DEPTH": 3
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_metrics"
+    }
+   ],
+   "basis": "직접 계산 F1 0.802",
+   "constraints": {
+    "requireBlocks": [
+     "eval_metrics"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "plants"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_tree",
+     "fields": {
+      "DEPTH": 3
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_metrics"
+    }
+   ]
+  },
+  {
+   "id": "P237",
+   "activity": "H42",
+   "unit": 9,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "F1",
+   "text": "정밀도 0.8, 재현율 0.6이면 F1은? (소수 셋째 자리)",
+   "answer": 0.686,
+   "tolerance": 0.001,
+   "explain": "2 × 0.8 × 0.6 ÷ 1.4 ≈ 0.686."
+  },
+  {
+   "id": "P238",
+   "activity": "H42",
+   "unit": 9,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "항상 건강",
+   "text": "식물 500포기 중 병든 식물이 47포기다. '항상 건강'만 말하는 모델의 정확도는? (소수 셋째 자리)",
+   "answer": 0.906,
+   "tolerance": 0.001,
+   "explain": "453 ÷ 500 = 0.906. 재현율은 0이다."
+  },
+  {
+   "id": "P239",
+   "activity": "H43",
+   "unit": 9,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "결과 표로 비교",
+   "text": "과일(무게·당도)을 정규화하고 KNN(K = 5)과 결정트리(깊이 3)를 5겹 교차검증 × 시드 3개로 결과 표에 기록하자. 가장 좋은 평균 0.92 이상.",
+   "toolbox": [
+    "data_sample",
+    "data_features",
+    "data_split",
+    "data_normalize",
+    "model_knn",
+    "model_tree",
+    "train_fit",
+    "eval_accuracy",
+    "eval_cv",
+    "flow_seeds",
+    "exp_record",
+    "vis_results_table"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "cvAccuracy",
+     "op": ">=",
+     "value": 0.92
+    }
+   ],
+   "hint": "시드 반복 안에 두 모델",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit"
+     }
+    },
+    {
+     "type": "data_features",
+     "fields": {
+      "F1": "무게(g)",
+      "F2": "당도(Brix)"
+     }
+    },
+    {
+     "type": "flow_seeds",
+     "fields": {
+      "N": 3
+     },
+     "inputs": {
+      "DO": [
+       {
+        "type": "data_normalize"
+       },
+       {
+        "type": "model_knn",
+        "fields": {
+         "K": 5
+        }
+       },
+       {
+        "type": "eval_cv",
+        "fields": {
+         "FOLDS": 5
+        }
+       },
+       {
+        "type": "exp_record",
+        "fields": {
+         "NAME": "KNN 5"
+        }
+       },
+       {
+        "type": "model_tree",
+        "fields": {
+         "DEPTH": 3
+        }
+       },
+       {
+        "type": "eval_cv",
+        "fields": {
+         "FOLDS": 5
+        }
+       },
+       {
+        "type": "exp_record",
+        "fields": {
+         "NAME": "트리 3"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "vis_results_table"
+    }
+   ],
+   "basis": "직접 계산 KNN 0.922, 트리 0.909",
+   "constraints": {
+    "requireBlocks": [
+     "flow_seeds",
+     "eval_cv",
+     "exp_record"
+    ]
+   }
+  },
+  {
+   "id": "P240",
+   "activity": "H43",
+   "unit": 9,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 3,
+   "title": "평균과 흔들림",
+   "text": "정확도 0.9, 1.0, 0.8의 표준편차(모집단)는? (소수 셋째 자리)",
+   "answer": 0.082,
+   "tolerance": 0.001,
+   "explain": "편차 0, 0.1, −0.1 → √(0.02 ÷ 3) ≈ 0.082."
+  },
+  {
+   "id": "P241",
+   "activity": "H43",
+   "unit": 9,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "차이가 있다고 말하려면",
+   "text": "모델 A 0.927 ± 0.038, B 0.909 ± 0.04이면 가장 알맞은 결론은?",
+   "choices": [
+    "A가 확실히 낫다",
+    "차이가 흔들림보다 작아 비슷하다고 보는 것이 안전하다",
+    "B가 낫다",
+    "실험을 그만둔다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P242",
+   "activity": "H12",
+   "unit": 9,
+   "tier": "challenge",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "기준선 넘는 점수 예측",
+   "text": "생활 습관 설문 네 특징으로 선형 회귀를 학습해 모의고사 점수 MAE 7 이하를 만들자.",
+   "toolbox": [
+    "plan_problem",
+    "data_sample",
+    "data_csv",
+    "data_features",
+    "data_split",
+    "data_normalize",
+    "vis_table",
+    "vis_scatter",
+    "vis_stats",
+    "model_linear",
+    "model_dummy",
+    "model_tree",
+    "model_knn",
+    "model_nn",
+    "model_layer",
+    "train_fit",
+    "train_epochs",
+    "eval_accuracy",
+    "eval_metrics",
+    "eval_regression",
+    "eval_cv",
+    "flow_seeds",
+    "exp_record",
+    "vis_results_table",
+    "eval_importance",
+    "export_report"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "habits"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 7
+    }
+   ],
+   "hint": "특징을 모두 쓰자.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "habits"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_linear"
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_regression"
+    }
+   ],
+   "basis": "직접 계산 6.18, 평균만 8.59",
+   "constraints": {
+    "requireBlocks": [
+     "eval_regression"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "habits"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_linear"
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_regression"
+    }
+   ]
+  },
+  {
+   "id": "P243",
+   "activity": "H12",
+   "unit": 9,
+   "tier": "challenge",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "상관과 인과",
+   "text": "'휴대폰 사용이 많은 학생의 점수가 낮다'는 결과로 할 수 있는 말은?",
+   "choices": [
+    "휴대폰을 끊으면 점수가 오른다",
+    "둘이 함께 나타나는 경향이 있다. 원인인지는 이 데이터로 알 수 없다",
+    "관계가 없다",
+    "모든 학생에게 해당한다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P244",
+   "activity": "H44",
+   "unit": 9,
+   "tier": "challenge",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "좋은 데모",
+   "text": "데모 화면에 꼭 함께 적어야 할 것은?",
+   "choices": [
+    "모델 이름만",
+    "모델이 잘 못하는 경우와 쓰면 안 되는 곳",
+    "만든 사람 사진",
+    "코드 전체"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P245",
+   "activity": "H8",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "윤곽 필터",
+   "text": "그림판에 숫자를 그리고 가운데 8, 나머지 −1인 윤곽 필터를 만들어 적용하자.",
+   "toolbox": [
+    "data_draw",
+    "data_sample",
+    "filter_edit",
+    "vis_filter_result",
+    "data_split",
+    "model_nn",
+    "layer_conv",
+    "layer_pool",
+    "layer_flatten",
+    "model_layer",
+    "train_epochs",
+    "eval_accuracy",
+    "vis_filters",
+    "vis_featuremaps"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_draw"
+    },
+    {
+     "type": "filter_edit",
+     "fields": {
+      "W1": -1,
+      "W2": -1,
+      "W3": -1,
+      "W4": -1,
+      "W5": 8,
+      "W6": -1,
+      "W7": -1,
+      "W8": -1,
+      "W9": -1
+     }
+    },
+    {
+     "type": "vis_filter_result"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "filterSum",
+     "op": ">=",
+     "value": 0
+    },
+    {
+     "metric": "filterSum",
+     "op": "<=",
+     "value": 0
+    },
+    {
+     "metric": "filterCenterMax",
+     "op": ">=",
+     "value": 1
+    }
+   ],
+   "hint": "칸 순서는 가로줄",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_draw"
+    },
+    {
+     "type": "filter_edit",
+     "fields": {
+      "W1": -1,
+      "W2": -1,
+      "W3": -1,
+      "W4": -1,
+      "W5": 8,
+      "W6": -1,
+      "W7": -1,
+      "W8": -1,
+      "W9": -1
+     }
+    },
+    {
+     "type": "vis_filter_result"
+    }
+   ],
+   "basis": "계산: 합 0, 가운데가 최대",
+   "constraints": {
+    "requireBlocks": [
+     "filter_edit",
+     "vis_filter_result"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_draw"
+    },
+    {
+     "type": "filter_edit",
+     "fields": {
+      "W1": -1,
+      "W2": -1,
+      "W3": -1,
+      "W4": -1,
+      "W5": 8,
+      "W6": -1,
+      "W7": -1,
+      "W8": -1,
+      "W9": -1
+     }
+    },
+    {
+     "type": "vis_filter_result"
+    }
+   ]
+  },
+  {
+   "id": "P246",
+   "activity": "H8",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "필터 한 칸",
+   "text": "그림 [1 1 0 / 1 1 0 / 1 1 0]에 필터 [−1 0 1 / −1 0 1 / −1 0 1]을 겹쳐 계산한 값은?",
+   "answer": -3,
+   "tolerance": 0,
+   "explain": "왼쪽 줄 −1 × 1 × 3 + 오른쪽 줄 1 × 0 × 3 = −3."
+  },
+  {
+   "id": "P247",
+   "activity": "H8",
+   "unit": 3,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "특징맵 크기",
+   "text": "32×32 그림에 5×5 필터를 채움 없이 적용하면 특징맵 한 변은?",
+   "answer": 28,
+   "tolerance": 0,
+   "explain": "32 − 5 + 1 = 28.",
+   "unitLabel": "칸"
+  },
+  {
+   "id": "P248",
+   "activity": "H14",
+   "unit": 1,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "가장 좋은 K 찾기",
+   "text": "K를 1부터 15까지 바꾸며 5겹 교차검증 정확도를 결과 표에 기록하고, 0.935 이상인 K를 찾자.",
+   "toolbox": [
+    "data_sample",
+    "data_features",
+    "data_split",
+    "data_normalize",
+    "model_knn",
+    "train_fit",
+    "eval_accuracy",
+    "eval_cv",
+    "flow_range",
+    "exp_record",
+    "vis_results_table"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "cvAccuracy",
+     "op": ">=",
+     "value": 0.935
+    }
+   ],
+   "hint": "범위 반복 안에 KNN·교차검증·기록",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit"
+     }
+    },
+    {
+     "type": "data_features",
+     "fields": {
+      "F1": "무게(g)",
+      "F2": "당도(Brix)"
+     }
+    },
+    {
+     "type": "data_normalize"
+    },
+    {
+     "type": "flow_range",
+     "fields": {
+      "VAR": "K",
+      "FROM": 1,
+      "TO": 15
+     },
+     "inputs": {
+      "DO": [
+       {
+        "type": "model_knn",
+        "fields": {
+         "K": 1
+        }
+       },
+       {
+        "type": "eval_cv",
+        "fields": {
+         "FOLDS": 5
+        }
+       },
+       {
+        "type": "exp_record",
+        "fields": {
+         "NAME": "K={K}"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "vis_results_table"
+    }
+   ],
+   "basis": "직접 계산 K = 13 → 0.94",
+   "constraints": {
+    "requireBlocks": [
+     "flow_range",
+     "eval_cv",
+     "exp_record"
+    ]
+   }
+  },
+  {
+   "id": "P249",
+   "activity": "H14",
+   "unit": 1,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "학습 횟수",
+   "text": "K 후보 10개를 10겹 교차검증으로 비교하면 모델을 몇 번 학습하나?",
+   "answer": 100,
+   "tolerance": 0,
+   "explain": "10 × 10 = 100번.",
+   "unitLabel": "번"
+  },
+  {
+   "id": "P250",
+   "activity": "H34",
+   "unit": 7,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "비슷한 친구 추천",
+   "text": "도서관 별점으로 이웃 10명 사용자 기반 추천을 만들어 RMSE 0.96 이하를 만들자.",
+   "toolbox": [
+    "data_ratings",
+    "vis_ratings",
+    "ratings_split",
+    "rec_popular",
+    "rec_user_cf",
+    "eval_rec",
+    "vis_neighbors",
+    "vis_recommend"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_ratings",
+     "fields": {
+      "NAME": "books"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "rmse",
+     "op": "<=",
+     "value": 0.96
+    }
+   ],
+   "hint": "인기 추천 대신 이웃 추천",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_ratings",
+     "fields": {
+      "NAME": "books"
+     }
+    },
+    {
+     "type": "vis_ratings"
+    },
+    {
+     "type": "ratings_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "rec_user_cf",
+     "fields": {
+      "K": 10
+     }
+    },
+    {
+     "type": "eval_rec"
+    },
+    {
+     "type": "vis_neighbors",
+     "fields": {
+      "USER": 1
+     }
+    },
+    {
+     "type": "vis_recommend",
+     "fields": {
+      "USER": 1
+     }
+    }
+   ],
+   "basis": "직접 계산 0.946",
+   "constraints": {
+    "requireBlocks": [
+     "rec_user_cf",
+     "eval_rec"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_ratings",
+     "fields": {
+      "NAME": "books"
+     }
+    },
+    {
+     "type": "vis_ratings"
+    },
+    {
+     "type": "ratings_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "rec_user_cf",
+     "fields": {
+      "K": 10
+     }
+    },
+    {
+     "type": "eval_rec"
+    },
+    {
+     "type": "vis_neighbors",
+     "fields": {
+      "USER": 1
+     }
+    },
+    {
+     "type": "vis_recommend",
+     "fields": {
+      "USER": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P251",
+   "activity": "H34",
+   "unit": 7,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "RMSE",
+   "text": "숨긴 별점 5, 3, 4에 예측 4, 3, 2면 RMSE는? (소수 셋째 자리)",
+   "answer": 1.291,
+   "tolerance": 0.001,
+   "explain": "√((1 + 0 + 4) ÷ 3) ≈ 1.291."
+  },
+  {
+   "id": "P252",
+   "activity": "H34",
+   "unit": 7,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "빈칸 비율",
+   "text": "학생 90명, 책 42권 별점표에 별점이 1,074개다. 빈칸 비율은? (소수 셋째 자리)",
+   "answer": 0.716,
+   "tolerance": 0.001,
+   "explain": "1 − 1,074 ÷ 3,780 ≈ 0.716."
+  },
+  {
+   "id": "P253",
+   "activity": "H35",
+   "unit": 7,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "새 책 추천",
+   "text": "새 책 6권을 넣고 장르 취향 추천으로 새 책 별점 RMSE 0.85 이하를 만들자.",
+   "toolbox": [
+    "data_ratings",
+    "vis_ratings",
+    "ratings_split",
+    "data_new_items",
+    "rec_popular",
+    "rec_user_cf",
+    "rec_content",
+    "eval_rec",
+    "vis_profile",
+    "vis_recommend"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_ratings",
+     "fields": {
+      "NAME": "books"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "rmse",
+     "op": "<=",
+     "value": 0.85
+    }
+   ],
+   "hint": "협업 필터링은 새 책을 모른다.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_ratings",
+     "fields": {
+      "NAME": "books"
+     }
+    },
+    {
+     "type": "ratings_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "data_new_items",
+     "fields": {
+      "N": 6
+     }
+    },
+    {
+     "type": "rec_content"
+    },
+    {
+     "type": "eval_rec"
+    },
+    {
+     "type": "vis_profile",
+     "fields": {
+      "USER": 1
+     }
+    },
+    {
+     "type": "vis_recommend",
+     "fields": {
+      "USER": 1
+     }
+    }
+   ],
+   "basis": "직접 계산 0.811",
+   "constraints": {
+    "requireBlocks": [
+     "data_new_items",
+     "rec_content"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_ratings",
+     "fields": {
+      "NAME": "books"
+     }
+    },
+    {
+     "type": "ratings_split",
+     "fields": {
+      "RATIO": 80
+     }
+    },
+    {
+     "type": "data_new_items",
+     "fields": {
+      "N": 6
+     }
+    },
+    {
+     "type": "rec_content"
+    },
+    {
+     "type": "eval_rec"
+    },
+    {
+     "type": "vis_profile",
+     "fields": {
+      "USER": 1
+     }
+    },
+    {
+     "type": "vis_recommend",
+     "fields": {
+      "USER": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P254",
+   "activity": "H35",
+   "unit": 7,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "차가운 시작",
+   "text": "다음 중 협업 필터링이 추천하기 가장 어려운 것은?",
+   "choices": [
+    "오래된 인기 책",
+    "어제 들어와 아무도 안 읽은 책",
+    "별점이 많은 책",
+    "만화책"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P255",
+   "activity": "H36",
+   "unit": 7,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "벡터 수",
+   "text": "학생 200명, 책 50권, 차원 8인 행렬 분해의 벡터 숫자는 모두 몇 개인가? (치우침 제외)",
+   "answer": 2000,
+   "tolerance": 0,
+   "explain": "(200 + 50) × 8 = 2,000개.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "P256",
+   "activity": "H36",
+   "unit": 7,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "내적 예측",
+   "text": "μ = 3.2, b_u = −0.3, b_i = 0.4, p_u = (0.5, 1), q_i = (1, −0.2)이면 예측 별점은?",
+   "answer": 3.6,
+   "tolerance": 0.001,
+   "explain": "3.2 − 0.3 + 0.4 + (0.5 − 0.2) = 3.6."
+  },
+  {
+   "id": "P257",
+   "activity": "H37",
+   "unit": 7,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "장르 수",
+   "text": "다섯 학생의 상위 5권 장르 수가 3, 4, 5, 3, 5면 평균 장르 수는?",
+   "answer": 4,
+   "tolerance": 0,
+   "explain": "20 ÷ 5 = 4."
+  },
+  {
+   "id": "P258",
+   "activity": "H37",
+   "unit": 7,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "재정렬",
+   "text": "λ = 0.5, 이미 추리 2권을 골랐다. 추리 책 4.6점과 역사 책 3.8점 중 다음 책은?",
+   "choices": [
+    "추리 (4.6 − 1.0 = 3.6 < 3.8이라 역사)",
+    "역사",
+    "추리",
+    "둘 다"
+   ],
+   "answer": 1,
+   "explain": "추리는 4.6 − 0.5 × 2 = 3.6, 역사는 3.8이라 역사를 고른다."
+  },
+  {
+   "id": "P259",
+   "activity": "H38",
+   "unit": 8,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "다수결로 95%",
+   "text": "세 사람의 라벨을 다수결로 합쳐 학습하고 테스트 정확도 95% 이상을 만들자.",
+   "toolbox": [
+    "data_labels",
+    "vis_label_compare",
+    "eval_agreement",
+    "label_vote",
+    "label_use",
+    "data_split",
+    "data_normalize",
+    "model_knn",
+    "train_fit",
+    "eval_accuracy"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_labels",
+     "fields": {
+      "NAME": "fruit_labels"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "hint": "다수결로 합치기 → 다수결 라벨 쓰기",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_labels",
+     "fields": {
+      "NAME": "fruit_labels"
+     }
+    },
+    {
+     "type": "vis_label_compare"
+    },
+    {
+     "type": "eval_agreement",
+     "fields": {
+      "A": "가",
+      "B": "나"
+     }
+    },
+    {
+     "type": "label_vote"
+    },
+    {
+     "type": "label_use",
+     "fields": {
+      "WHO": "다수결"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "data_normalize"
+    },
+    {
+     "type": "model_knn",
+     "fields": {
+      "K": 5
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_accuracy"
+    }
+   ],
+   "basis": "직접 계산 0.962",
+   "constraints": {
+    "requireBlocks": [
+     "label_vote",
+     "label_use"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_labels",
+     "fields": {
+      "NAME": "fruit_labels"
+     }
+    },
+    {
+     "type": "vis_label_compare"
+    },
+    {
+     "type": "eval_agreement",
+     "fields": {
+      "A": "가",
+      "B": "나"
+     }
+    },
+    {
+     "type": "label_vote"
+    },
+    {
+     "type": "label_use",
+     "fields": {
+      "WHO": "다수결"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "data_normalize"
+    },
+    {
+     "type": "model_knn",
+     "fields": {
+      "K": 5
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_accuracy"
+    }
+   ]
+  },
+  {
+   "id": "P260",
+   "activity": "H38",
+   "unit": 8,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "카파",
+   "text": "일치율 0.9, 우연 일치 0.4이면 카파는? (소수 셋째 자리)",
+   "answer": 0.833,
+   "tolerance": 0.001,
+   "explain": "(0.9 − 0.4) ÷ 0.6 ≈ 0.833."
+  },
+  {
+   "id": "P261",
+   "activity": "H38",
+   "unit": 8,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "진짜 라벨이 없을 때",
+   "text": "진짜 라벨이 없을 때 의심스러운 라벨러를 찾는 방법은?",
+   "choices": [
+    "가장 빨리 끝낸 사람",
+    "다른 사람들과의 카파가 유독 낮은 사람",
+    "라벨을 많이 붙인 사람",
+    "찾을 수 없다"
+   ],
+   "answer": 1,
+   "explain": "직접 계산: 다가 들어간 쌍만 낮다(0.512, 0.47)."
+  },
+  {
+   "id": "P262",
+   "activity": "H40",
+   "unit": 8,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 2,
+   "title": "데이터 문제 0",
+   "text": "지저분한 과일 데이터를 중복·단위·오타·빈칸(평균) 순서로 정리해 남은 문제 0, 줄 수 150을 만들자.",
+   "toolbox": [
+    "data_sample",
+    "vis_table",
+    "vis_stats",
+    "vis_issues",
+    "clean_duplicates",
+    "clean_missing",
+    "clean_units",
+    "clean_labels",
+    "data_split",
+    "data_normalize",
+    "model_knn",
+    "train_fit",
+    "eval_accuracy"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit_dirty"
+     }
+    }
+   ],
+   "goals": [
+    {
+     "metric": "dataIssues",
+     "op": "<=",
+     "value": 0
+    },
+    {
+     "metric": "rowCount",
+     "op": ">=",
+     "value": 150
+    }
+   ],
+   "hint": "빈칸을 지우지 말고 채우자.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit_dirty"
+     }
+    },
+    {
+     "type": "clean_duplicates"
+    },
+    {
+     "type": "clean_units",
+     "fields": {
+      "FEATURE": "무게(g)",
+      "BELOW": 5,
+      "TIMES": 1000
+     }
+    },
+    {
+     "type": "clean_labels"
+    },
+    {
+     "type": "clean_missing",
+     "fields": {
+      "MODE": "mean"
+     }
+    },
+    {
+     "type": "vis_issues"
+    }
+   ],
+   "basis": "정리 블록 네 개로 0, 150줄",
+   "constraints": {
+    "requireBlocks": [
+     "vis_issues"
+    ]
+   },
+   "assembleGuide": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit_dirty"
+     }
+    },
+    {
+     "type": "clean_duplicates"
+    },
+    {
+     "type": "clean_units",
+     "fields": {
+      "FEATURE": "무게(g)",
+      "BELOW": 5,
+      "TIMES": 1000
+     }
+    },
+    {
+     "type": "clean_labels"
+    },
+    {
+     "type": "clean_missing",
+     "fields": {
+      "MODE": "mean"
+     }
+    },
+    {
+     "type": "vis_issues"
+    }
+   ]
+  },
+  {
+   "id": "P263",
+   "activity": "H40",
+   "unit": 8,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "중복 제거",
+   "text": "165줄 중 15줄이 다른 줄과 완전히 같은 복사본이다. 중복을 지우면 몇 줄인가?",
+   "answer": 150,
+   "tolerance": 0,
+   "explain": "165 − 15 = 150줄.",
+   "unitLabel": "줄"
+  },
+  {
+   "id": "P264",
+   "activity": "H40",
+   "unit": 8,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 2,
+   "title": "정리 순서",
+   "text": "kg으로 적은 무게가 섞여 있을 때 먼저 해야 할 것은?",
+   "choices": [
+    "빈칸을 평균으로 채운다",
+    "단위를 고친다. 그다음 평균을 내야 평균이 맞다",
+    "모두 지운다",
+    "순서는 상관없다"
+   ],
+   "answer": 1,
+   "explain": ""
+  },
+  {
+   "id": "P265",
+   "activity": "H39",
+   "unit": 8,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 2,
+   "title": "아낀 라벨",
+   "text": "능동 학습으로 라벨 40개만에 300개 전부와 같은 정확도를 얻었다. 라벨을 몇 % 아꼈나? (소수 첫째 자리)",
+   "answer": 86.7,
+   "tolerance": 0.1,
+   "explain": "260 ÷ 300 ≈ 86.7%.",
+   "unitLabel": "%"
+  },
+  {
+   "id": "P266",
+   "activity": "H39",
+   "unit": 8,
+   "tier": "advanced",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "헷갈리는 점",
+   "text": "KNN(이웃 5개) 능동 학습에서 먼저 물어볼 점은?",
+   "choices": [
+    "이웃 투표 5 : 0",
+    "이웃 투표 4 : 1",
+    "이웃 투표 3 : 2",
+    "모두 같다"
+   ],
+   "answer": 2,
+   "explain": ""
+  },
+  {
+   "id": "P267",
+   "activity": "H41",
+   "unit": 8,
+   "tier": "advanced",
+   "kind": "build",
+   "difficulty": 3,
+   "title": "잡음에 강한 KNN",
+   "text": "훈련 라벨 20%를 틀리게 바꾸고도 테스트 정확도 95% 이상을 만들자.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "data_label_noise",
+    "data_normalize",
+    "model_knn",
+    "train_fit",
+    "eval_accuracy",
+    "flow_seeds",
+    "exp_record",
+    "vis_results_table",
+    "data_card",
+    "export_report"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    },
+    {
+     "metric": "labelNoise",
+     "op": ">=",
+     "value": 20
+    }
+   ],
+   "hint": "K를 키우자.",
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "data_label_noise",
+     "fields": {
+      "RATE": 20
+     }
+    },
+    {
+     "type": "data_normalize"
+    },
+    {
+     "type": "model_knn",
+     "fields": {
+      "K": 15
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_accuracy"
+    }
+   ],
+   "basis": "직접 계산(시드 20개) K 15 0.962, K 1 0.75",
+   "constraints": {
+    "requireBlocks": [
+     "data_label_noise"
+    ]
+   }
+  },
+  {
+   "id": "P268",
+   "activity": "H41",
+   "unit": 8,
+   "tier": "advanced",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "이웃 중 틀린 라벨",
+   "text": "라벨 잡음 40%, 이웃 15개면 틀린 라벨을 가진 이웃은 평균 몇 개인가?",
+   "answer": 6,
+   "tolerance": 0,
+   "explain": "15 × 0.4 = 6개.",
+   "unitLabel": "개"
   }
  ]
 }
