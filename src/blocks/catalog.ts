@@ -1187,7 +1187,7 @@ export const BLOCKS: BlockSpec[] = [
   },
   {
     type: 'data_segment', category: 'data', message: '분할 데이터 %1 장 %2',
-    args: [{"type": "field_number", "name": "N", "value": 400, "min": 20, "max": 2000, "precision": 1}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
+    args: [{"type": "field_number", "name": "N", "value": 240, "min": 20, "max": 2000, "precision": 1}, PREVIEW()], provides: ["data"], preview: 'PREVIEW',
     help: '64×64 도형 장면과, 픽셀마다 배경·동그라미·네모·세모를 적은 정답 지도를 만듭니다.',
   },
   {

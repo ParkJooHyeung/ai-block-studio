@@ -2354,6 +2354,14 @@
       "unit": 3,
       "definition": "밝기가 갑자기 바뀌는 곳(경계)을 찾는 일. 한쪽 음수, 반대쪽 양수인 필터로 한다.",
       "formula": null
+    },
+    {
+      "id": "dot_product",
+      "ko": "내적",
+      "en": "dot product",
+      "unit": 7,
+      "definition": "두 벡터의 같은 칸끼리 곱해 모두 더한 값. 방향이 비슷하고 길이가 길수록 크다. 행렬 분해의 별점 예측, 어텐션 점수에 쓴다.",
+      "formula": "\\mathbf a\\cdot\\mathbf b=\\sum_j a_jb_j"
     }
   ]
 }

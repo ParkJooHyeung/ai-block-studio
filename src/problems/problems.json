@@ -6375,7 +6375,7 @@
      "type": "eval_detect"
     }
    ],
-   "basis": "엔진 실측 20에폭: 정밀도 0.84, 재현율 0.82",
+   "basis": "이전 엔진 v0.7 실측 20에폭: 정밀도 0.84, 재현율 0.82. v0.9.4(몸통 경량화)는 30에폭 0.918/0.918이고 20에폭은 재측정 대기",
    "constraints": {
     "requireBlocks": [
      "model_yolo",
@@ -6530,7 +6530,7 @@
      "type": "eval_detect"
     }
    ],
-   "basis": "엔진 실측 30에폭: 정밀도 0.89",
+   "basis": "엔진 실측 v0.9.4 30에폭: 정밀도 0.918",
    "constraints": {
     "requireBlocks": [
      "vis_grid"
@@ -9371,7 +9371,7 @@
    "kind": "build",
    "difficulty": 3,
    "title": "AlexNet 축소판 조립",
-   "text": "컬러 도형으로 ReLU 합성곱 층 4개 + 드롭아웃 망을 조립해 학습하고 에폭 시간을 재자. 블록은 신경망 안쪽까지 모두 17개 이하.",
+   "text": "컬러 도형으로 ReLU 합성곱 층 4개 + 드롭아웃 망을 조립해 학습하고 에폭 시간을 재자. 블록은 신경망 안쪽까지 모두 17개 이하로, 테스트 정확도 0.8을 넘겨 보자.",
    "toolbox": [
     "data_sample",
     "data_split",
@@ -9401,6 +9401,11 @@
      "metric": "blocks",
      "op": "<=",
      "value": 17
+    },
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
     }
    ],
    "hint": "",
@@ -9510,7 +9515,7 @@
      "type": "vis_loss_curve"
     }
    ],
-   "basis": "모범 16블록(바깥 8 + 신경망 안쪽 8). 정확도 목표는 엔진 실측 후 추가",
+   "basis": "모범 16블록(바깥 8 + 신경망 안쪽 8). 엔진 실측 v0.9.4(16×16, 5에폭): 0.833",
    "constraints": {
     "requireBlocks": [
      "layer_dropout",
@@ -11585,7 +11590,7 @@
    "kind": "build",
    "difficulty": 3,
    "title": "DETR 조립",
-   "text": "쿼리 8개 DETR을 조립해 학습하고 쿼리별 상자와 탐지 성적을 보이자. NMS는 쓰지 않는다.",
+   "text": "쿼리 8개 DETR을 조립해 학습하고 쿼리별 상자와 탐지 성적을 보이자. NMS 없이 재현율 0.7을 넘겨 보자.",
    "toolbox": [
     "data_sample",
     "data_split",
@@ -11610,6 +11615,11 @@
      "metric": "blocks",
      "op": "<=",
      "value": 8
+    },
+    {
+     "metric": "recall",
+     "op": ">=",
+     "value": 0.7
     }
    ],
    "hint": "신뢰도로 '없음'에 가까운 상자를 거르자.",
@@ -11639,7 +11649,7 @@
     {
      "type": "train_epochs",
      "fields": {
-      "EPOCHS": 30
+      "EPOCHS": 10
      }
     },
     {
@@ -11658,7 +11668,7 @@
      "type": "eval_detect"
     }
    ],
-   "basis": "모범 8블록. 정밀도·재현율 목표는 엔진 실측 후 추가",
+   "basis": "모범 8블록. 엔진 실측 v0.9.4(사전학습 30에폭 + 10에폭): 정밀도 0.506, 재현율 0.816",
    "constraints": {
     "requireBlocks": [
      "model_detr",
