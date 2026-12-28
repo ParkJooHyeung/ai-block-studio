@@ -71,3 +71,21 @@ describe('N2 KNN', () => {
     await expect(new KNNModel().predict([1, 2])).rejects.toMatchObject({ code: 'NOT_TRAINED' });
   });
 });
+
+describe('H2 섞는 순서 45 (QA 2026-12-21 1번)', () => {
+  // 화면 순서와 같게: 특징 고르기 → (정규화) → 나누기(시드 45) → KNN
+  const run = async (norm: boolean, k: number) => {
+    let d = selectFeatures(sample('fruit'), ['무게(g)', '당도(Brix)']);
+    if (norm) d = normalize(d).data;
+    const { train, test } = split(d, 0.8, 45);
+    const m = new KNNModel({ k });
+    await m.fit(train);
+    return (await m.evaluate(test)).accuracy!;
+  };
+  it('정규화 전 0.80, 후 K3 1.00 · K5 0.967', async () => {
+    expect(await run(false, 3)).toBeCloseTo(0.8, 3);
+    expect(await run(false, 5)).toBeCloseTo(0.8, 3);
+    expect(await run(true, 3)).toBeCloseTo(1.0, 3);
+    expect(await run(true, 5)).toBeCloseTo(0.967, 2);
+  });
+});

@@ -343,7 +343,8 @@ export class Runner {
       }
       case 'data_split': {
         const d = this.needTable(s, ctx);
-        const { train, test } = await e.split(d, Number(a.RATIO) / 100, this.seed);
+        const fixed = Number(a.SEED);
+        const { train, test } = await e.split(d, Number(a.RATIO) / 100, fixed > 0 ? fixed : this.seed);
         ctx.train = train;
         if (a.AS === 'validation') { ctx.val = test; ctx.test = undefined; } else { ctx.test = test; ctx.val = undefined; }
         this.hooks.preview(s.id, `훈련 ${train.rows.length} / ${a.AS === 'validation' ? '검증' : '테스트'} ${test.rows.length}`);
@@ -436,6 +437,12 @@ export class Runner {
         ctx.lastFit = st;
         this.pushHistory(ctx, st, this.stepMode);
         this.hooks.preview(s.id, `${st.epoch}걸음 · ${this.lossText(st)}`);
+        if (!ctx.loops.length) {
+          // 반복 밖이면 한 걸음뿐이라 경로가 안 그려진다: 오류 대신 안내 (발산 경고와는 따로 띄운다)
+          const msg = "'한 걸음 학습'은 한 번에 한 걸음만 움직여요. '반복' 블록 안에 넣으면 여러 걸음 내려가는 길이 그려져요.";
+          this.hooks.panel((p) => ({ ...p, messages: [...p.messages, `ℹ ${msg}`].slice(-5) }));
+          this.hooks.warn(s.id, msg);
+        }
         if (st.diverged) { ctx.diverged = true; this.warnOnce(ctx, s, '손실이 폭발했어요(발산). 학습률이 너무 커서 골짜기를 넘어 튕겨 나가요.'); }
         break;
       }
