@@ -254,7 +254,7 @@ export async function execU78(s: PlanStep, c: Ctx, h: TrackHooks): Promise<boole
       const l = x.lab;
       if (!l || a.AS === 'validation') return false;
       const n = l.fruit.rows.length;
-      const r = rng(h.seed);
+      const r = rng(Number(a.SEED) > 0 ? Number(a.SEED) : h.seed);
       const idx = Array.from({ length: n }, (_, i) => i);
       for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
       const cut = Math.round((Number(a.RATIO) / 100) * n);

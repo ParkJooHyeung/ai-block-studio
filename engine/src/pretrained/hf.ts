@@ -37,8 +37,13 @@ async function tjs(): Promise<TJS> {
 }
 
 /** 모델 파일 위치 바꾸기 (학교에서 내려받아 둔 사본 등). remoteHost 예: 'https://huggingface.co/' */
-export async function configureHf(o: { remoteHost?: string; localModelPath?: string; allowRemote?: boolean }) {
+export async function configureHf(o: { remoteHost?: string; localModelPath?: string; allowRemote?: boolean; wasmPaths?: string }) {
   const { env } = await tjs();
+  // ort wasm 위치: 정하지 않으면 Transformers.js 가 cdn.jsdelivr.net 에서 받는다 (학교망에서 막히기 쉬움)
+  if (o.wasmPaths) {
+    const wasm = env.backends.onnx.wasm as { wasmPaths?: string } | undefined;
+    if (wasm) wasm.wasmPaths = o.wasmPaths;
+  }
   if (o.remoteHost) env.remoteHost = o.remoteHost;
   if (o.localModelPath) env.localModelPath = o.localModelPath;
   if (o.allowRemote !== undefined) env.allowRemoteModels = o.allowRemote;
