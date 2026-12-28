@@ -45,6 +45,31 @@ export abstract class TfModel extends BaseModel {
     return this.vars[name];
   }
 
+  /** 변수 전부를 이름 → {shape, 값(base64 float32)} 로 (미리 학습한 체크포인트 만들기용) */
+  async exportVars(): Promise<Record<string, { shape: number[]; b64: string }>> {
+    const out: Record<string, { shape: number[]; b64: string }> = {};
+    for (const [k, v] of Object.entries(this.vars)) {
+      const u8 = new Uint8Array(((await v.data()) as Float32Array).slice().buffer);
+      let s = '';
+      for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+      out[k] = { shape: v.shape.slice(), b64: btoa(s) };
+    }
+    return out;
+  }
+
+  /** exportVars 결과를 지금 변수에 덮어쓰기 (이름·모양이 같아야 함) */
+  protected loadVars(w: Record<string, { shape: number[]; b64: string }>) {
+    const tf = this.tf!;
+    for (const [k, v] of Object.entries(this.vars)) {
+      const e = w[k];
+      if (!e || e.shape.join() !== v.shape.join()) throw new Error(`체크포인트에 ${k} (${v.shape.join('×')}) 가 없거나 모양이 달라요.`);
+      const s = atob(e.b64);
+      const u8 = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+      v.assign(tf.tensor(new Float32Array(u8.buffer), e.shape));
+    }
+  }
+
   protected optimizer() {
     const lr = this.config.learningRate ?? this.defaultLr();
     if (!this.opt) this.opt = this.tf!.train.adam(lr);

@@ -17,7 +17,7 @@ export interface Seq2SeqDataset { kind: 'seq2seq'; name: string; srcVocab: strin
 interface BPEResult { data: SequenceDataset; merges: { a: string; b: string; token: string; count: number }[]; vocabSize: number; avgTokens: number; avgChars: number }
 interface SizeResult { size: { depth: number; dim: number; heads: number; context: number }; params: number; loss: number; valLoss?: number; ms: number }
 interface V05Engine {
-  generatePixels(kind: 'color_shapes', o: { n?: number; seed?: number }): Promise<PixelDataset>;
+  generatePixels(kind: 'color_shapes', o: { n?: number; size?: number; seed?: number }): Promise<PixelDataset>;
   textToWords(text: string[], o?: { minCount?: number; name?: string }): Promise<WordCorpus>;
   generateDateTask(o: { n: number; seed?: number }): Promise<Seq2SeqDataset>;
   splitPairs(d: Seq2SeqDataset, ratio?: number, seed?: number): Promise<{ train: Seq2SeqDataset; test: Seq2SeqDataset }>;
@@ -244,7 +244,7 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       if (a.NAME !== 'color_shapes') return false;
       const e = v05(h, s);
       h.preview(s.id, '만드는 중…');
-      const ds = await e.generatePixels('color_shapes', { n: 2000, seed: 7 });
+      const ds = await e.generatePixels('color_shapes', { n: 2000, size: 16, seed: 7 }) // 16×16: GPU 없는 기기에서 5에폭이 2분 안에 (32×32 는 5분);
       h.clearTable();
       Object.assign(t, { px: { data: ds }, sq: undefined, ot: undefined, shifted: false, det: undefined });
       h.preview(s.id, `🖼 ${ds.rows.length}장 · ${ds.classNames.length}종`);
@@ -940,7 +940,7 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     }
     case 'data_segment': {
       const e = vc(h, s);
-      const ds = await e.generateSegmentation({ n: Number(a.N), seed: 13 });
+      const ds = await e.generateSegmentation({ n: Number(a.N), size: 24, seed: 13 }) /* 24×24: 학습 시간 약 0.56배 */;
       h.clearTable();
       Object.assign(t, { ot: { data: ds }, px: undefined, sq: undefined, det: undefined });
       h.preview(s.id, `${ds.rows.length}장`);
@@ -1125,7 +1125,17 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
     case 'model_detr': {
       const px = need(h, s, t.px, "DETR 앞에 '도형 장면' 데이터가 있어야 해요.");
       if (!px.data.rows[0]?.boxes) h.fail(s, '정답 상자가 있는 도형 장면 데이터로 학습해요.');
-      setM(h, await vc(h, s).createModel('detr', { queries: Number(a.QUERIES), seed: h.seed } as never));
+      const q = Number(a.QUERIES);
+      let checkpoint: unknown;
+      if (a.START !== 'scratch') {
+        if (![3, 5, 8].includes(q)) h.fail(s, "미리 학습한 상태는 쿼리 3·5·8개만 있어요. 다른 개수는 시작을 '처음부터'로 바꿔 주세요.");
+        h.preview(s.id, '미리 학습한 상태 불러오는 중…');
+        const r = await fetch(`${BASE}models/detr_q${q}.json`).catch(() => undefined);
+        if (!r?.ok) h.fail(s, '미리 학습한 DETR 파일을 받지 못했어요. 인터넷 연결을 확인하거나 시작을 ‘처음부터’로 바꿔 주세요.');
+        checkpoint = await r!.json();
+        h.preview(s.id, `✔ 30에폭 학습한 상태에서 시작`);
+      }
+      setM(h, await vc(h, s).createModel('detr', { queries: q, seed: h.seed, ...(checkpoint ? { checkpoint } : {}) } as never));
       return true;
     }
     case 'vis_queries': {
