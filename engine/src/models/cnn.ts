@@ -331,7 +331,9 @@ export class CNNModel extends BaseModel {
     this.gradNorms = [...sums.entries()].filter(([k]) => !k.endsWith('_proj')).map(([layer, v]) => ({ layer, norm: v / batches }));
     this.gradHistory.push(this.gradNorms.map((g) => g.norm));
     const ms = performance.now() - t0;
-    const info: StepInfo = { epoch: this.epoch, ...(await this.measure(d)), ms, backend: tf.getBackend() };
+    // 에폭마다 보여 주는 훈련 손실·정확도는 고르게 뽑은 300장으로 잰다 (전부 재면 에폭 시간의 3~4할이 여기 든다)
+    const probe = d.rows.length > 300 ? { ...d, rows: Array.from({ length: 300 }, (_, i) => d.rows[Math.floor((i * d.rows.length) / 300)]) } : d;
+    const info: StepInfo = { epoch: this.epoch, ...(await this.measure(probe)), ms, backend: tf.getBackend() };
     if (!Number.isFinite(info.loss!)) info.diverged = true;
     if (opts.validation) {
       const v = await this.measure(requirePixels(opts.validation, '검증'));

@@ -467,17 +467,20 @@ export class TransformerModel extends TfModel {
     const tf = this.tf!;
     const { C } = this.cfg;
     const ctx = seqs.map((s) => s.slice(-C));
-    const T = Math.max(...ctx.map((c) => c.length));
-    const buf = new Int32Array(ctx.length * T);
+    // 길이·묶음 수를 16 단위로 올려 모양 가짓수를 줄인다. WebGL 은 새 모양마다 셰이더를 다시 만들어서
+    // 한 글자씩 길어지는 생성에서 이게 대부분의 시간이었다 (앞만 보는 어텐션이라 오른쪽 채움은 결과에 영향 없음)
+    const T = Math.min(C, Math.ceil(Math.max(...ctx.map((c) => c.length)) / 16) * 16);
+    const B = Math.ceil(ctx.length / 16) * 16;
+    const buf = new Int32Array(B * T);
     ctx.forEach((c, b) => buf.set(c, b * T));
-    const x = tf.tensor2d(buf, [ctx.length, T], 'int32');
+    const x = tf.tensor2d(buf, [B, T], 'int32');
     const last = tf.tensor1d(
       ctx.map((c, b) => b * T + c.length - 1),
       'int32',
     );
     const p = tf.tidy(() => {
       const lg = this.forward(x).logits;
-      return tf.softmax(tf.gather(tf.reshape(lg, [ctx.length * T, -1]), last));
+      return tf.softmax(tf.gather(tf.reshape(lg, [B * T, -1]), last));
     });
     const out = (await p.array()) as number[][];
     tf.dispose([x, last, p]);

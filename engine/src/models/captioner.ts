@@ -277,13 +277,15 @@ export class CaptionerModel extends TfModel {
       const vis = tf.tidy(() => this.visualTokens(x));
       const seqs: number[][] = part.map(() => []);
       const done = new Array(B).fill(false);
+      // 길이를 늘 maxLen 으로 채워 모양을 하나로 (WebGL 이 걸음마다 셰이더를 새로 만들지 않게). 앞만 보는 마스크라 결과는 같다
+      const L = this.maxLen;
       for (let t = 0; t < this.maxLen && done.some((v) => !v); t++) {
-        const inp = new Int32Array(B * (t + 1));
+        const inp = new Int32Array(B * L);
         seqs.forEach((q, b) => {
-          inp[b * (t + 1)] = this.V;
-          q.forEach((id, j) => (inp[b * (t + 1) + j + 1] = id));
+          inp[b * L] = this.V;
+          q.forEach((id, j) => (inp[b * L + j + 1] = id));
         });
-        const ids = tf.tensor2d(inp, [B, t + 1], 'int32');
+        const ids = tf.tensor2d(inp, [B, L], 'int32');
         const nxt = tf.tidy(() => tf.argMax(tf.squeeze(tf.slice(this.decode(vis, ids), [0, t, 0], [B, 1, this.V]), [1]), -1));
         const a = (await nxt.array()) as number[];
         tf.dispose([ids, nxt]);
