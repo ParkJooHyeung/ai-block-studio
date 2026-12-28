@@ -274,8 +274,9 @@ export async function execModern(s: PlanStep, t: TrackCtx & { md?: ModernCtx }, 
       if (!t.ot || t.px || t.sq) return false;
       const e = v05(h, s);
       const ratio = Number(a.RATIO) / 100;
+      const seed = Number(a.SEED) > 0 ? Number(a.SEED) : h.seed;
       const d = t.ot.data as unknown as Seq2SeqDataset | WordCorpus;
-      const r = d.kind === 'seq2seq' ? await e.splitPairs(d, ratio, h.seed) : await e.splitAny(d, ratio, h.seed);
+      const r = d.kind === 'seq2seq' ? await e.splitPairs(d, ratio, seed) : await e.splitAny(d, ratio, seed);
       t.ot = { data: t.ot.data, train: r.train as unknown as Dataset, ...(a.AS === 'val' ? { val: r.test as unknown as Dataset } : { test: r.test as unknown as Dataset }) };
       const n = (x: unknown) => ((x as Seq2SeqDataset).pairs ?? (x as WordCorpus).sentences ?? (x as { rows: unknown[] }).rows).length;
       h.preview(s.id, `훈련 ${n(r.train)} · ${a.AS === 'val' ? '검증' : '테스트'} ${n(r.test)}`);

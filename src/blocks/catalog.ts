@@ -131,11 +131,11 @@ export const BLOCKS: BlockSpec[] = [
     args: [
       { type: 'field_number', name: 'RATIO', value: 80, min: 10, max: 95, precision: 1 },
       { type: 'field_dropdown', name: 'AS', options: [['테스트용', 'test'], ['검증용', 'validation']] },
-      // 0 이면 실행마다 무작위, 1 이상이면 그 번호로 늘 같은 순서로 섞는다 (모두 같은 결과를 보며 비교할 때)
-      { type: 'field_number', name: 'SEED', value: 0, min: 0, max: 99999, precision: 1 },
+      // 기본 42(카드 기준값이 이 순서로 재어짐). 0 이면 실행마다 무작위, 1 이상이면 그 번호로 늘 같은 순서
+      { type: 'field_number', name: 'SEED', value: 42, min: 0, max: 99999, precision: 1 },
     ],
     requires: ['data'], provides: ['split'], preview: 'PREVIEW',
-    help: '데이터를 무작위로 섞어 훈련용과 테스트(또는 검증)용으로 나눠요. 모델은 훈련용만 보고 배워요. 섞는 순서가 0이면 실행할 때마다 다르게, 다른 번호면 늘 같게 섞어요.',
+    help: '데이터를 무작위로 섞어 훈련용과 테스트(또는 검증)용으로 나눠요. 모델은 훈련용만 보고 배워요. 섞는 순서 번호가 같으면 늘 같게 섞고, 0으로 두면 실행할 때마다 다르게 섞어요.',
   },
   {
     type: 'data_take', category: 'data', message: '훈련 데이터 %1 개만 쓰기',

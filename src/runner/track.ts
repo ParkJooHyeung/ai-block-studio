@@ -214,7 +214,7 @@ export async function execTrack(s: PlanStep, t: TrackCtx, h: TrackHooks): Promis
     case 'data_split': {
       const ext = t.px ?? t.sq;
       if (!ext) return false;
-      const { train, test } = await e.splitAny!(ext.data as PixelDataset, Number(a.RATIO) / 100, h.seed);
+      const { train, test } = await e.splitAny!(ext.data as PixelDataset, Number(a.RATIO) / 100, Number(a.SEED) > 0 ? Number(a.SEED) : h.seed);
       ext.train = train as never;
       if (a.AS === 'validation') { ext.val = test as never; ext.test = undefined; } else { ext.test = test as never; ext.val = undefined; }
       const n = (d: PixelDataset | SequenceDataset) => (d.kind === 'pixels' ? d.rows.length : d.sequences.length);
