@@ -16,6 +16,8 @@ export interface UNetSpec {
   name: string;
   /** 조건 입력 채널 수 (디퓨전: 시간 1 + 이름표 K). 주면 두 번째 입력을 받아 모든 단계에 크기를 맞춰 이어 붙인다 */
   condChannels?: number;
+  /** 가중치 초기값 시드. 주면 층마다 seed + 번호로 정해서 같은 시드면 늘 같은 출발점 (없으면 TF.js 기본: 실행마다 다름) */
+  seed?: number;
 }
 
 /**
@@ -27,7 +29,9 @@ export function buildUNet(tf: typeof TF, s: UNetSpec): TF.LayersModel {
   if (s.size % 2 ** s.levels !== 0) throw new EngineError('BAD_CONFIG', `그림 크기(${s.size})가 2^${s.levels} 로 나누어떨어져야 해요. 단계 수를 줄이세요.`);
   const L = tf.layers;
   const input = tf.input({ shape: [s.size, s.size, s.inChannels], name: `${s.name}_in` });
-  const conv = (x: TF.SymbolicTensor, f: number, nm: string) => L.conv2d({ filters: f, kernelSize: 3, padding: 'same', activation: 'relu', name: `${s.name}_${nm}` }).apply(x) as TF.SymbolicTensor;
+  let k = 0;
+  const init = () => (s.seed === undefined ? undefined : tf.initializers.glorotUniform({ seed: s.seed + 101 * ++k }));
+  const conv = (x: TF.SymbolicTensor, f: number, nm: string) => L.conv2d({ filters: f, kernelSize: 3, padding: 'same', activation: 'relu', kernelInitializer: init(), name: `${s.name}_${nm}` }).apply(x) as TF.SymbolicTensor;
   const cond = s.condChannels ? tf.input({ shape: [s.size, s.size, s.condChannels], name: `${s.name}_cond` }) : undefined;
   // 단계 level 의 크기(size / 2^level)에 맞춘 조건 맵
   const condAt: TF.SymbolicTensor[] = [];
@@ -51,7 +55,7 @@ export function buildUNet(tf: typeof TF, s: UNetSpec): TF.LayersModel {
     if (s.skip) x = L.concatenate({ name: `${s.name}_skip${i}` }).apply([x, saved[i - 1]]) as TF.SymbolicTensor;
     x = conv(conv(withCond(x, i - 1, `cin_u${i}`), f, `up${i}_a`), f, `up${i}_b`);
   }
-  const out = L.conv2d({ filters: s.outChannels, kernelSize: 1, padding: 'same', activation: s.outActivation, name: `${s.name}_out` }).apply(x) as TF.SymbolicTensor;
+  const out = L.conv2d({ filters: s.outChannels, kernelSize: 1, padding: 'same', activation: s.outActivation, kernelInitializer: init(), name: `${s.name}_out` }).apply(x) as TF.SymbolicTensor;
   return tf.model({ inputs: cond ? [input, cond] : input, outputs: out, name: s.name });
 }
 
@@ -124,6 +128,7 @@ export class UNetModel extends TfModel {
       skip: this.config.skip ?? true,
       outActivation: 'softmax',
       name: 'unet',
+      seed: this.config.seed ?? 42,
     };
     this.classNames = d.classNames.slice();
     this.net = buildUNet(tf, this.spec);
