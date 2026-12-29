@@ -629,7 +629,7 @@ export class DiffusionModel extends PixelGenModel {
     }
     if (h !== w) throw new EngineError('BAD_INPUT', '디퓨전 모델은 정사각형 그림만 받아요.');
     // 입력 채널: 그림 c + 시간 1 + 조건 K (원-핫, 빈 조건은 모두 0)
-    this.net = buildUNet(tf, { size: h, inChannels: c, condChannels: 1 + this.K, outChannels: c, levels: this.config.levels ?? 2, filters: this.config.filters ?? 16, skip: true, outActivation: 'linear', name: 'denoise' });
+    this.net = buildUNet(tf, { size: h, inChannels: c, condChannels: 1 + this.K, outChannels: c, levels: this.config.levels ?? 2, filters: this.config.filters ?? 16, skip: true, outActivation: 'linear', name: 'denoise', seed: this.config.seed ?? 42 });
   }
 
   /** 그림도 한 줄로 펴서 MLP 로 다루는가 (config.denoiser 'mlp') */
