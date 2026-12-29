@@ -1,5 +1,5 @@
 import { EngineError } from '../core/errors';
-import { checkDim, classNamesOf, gridPoints, isImageInput, numClasses, requireTable, toGrid } from '../core/util';
+import { checkDim, classNamesOf, gridPoints, imageToVector, isImageInput, numClasses, requireTable, toGrid } from '../core/util';
 import { buildEval } from '../eval/metrics';
 import type { Dataset, EvalResult, ImageInput, InspectRequest, Inspection, ModelConfig, Prediction, Row, StepInfo, TabularDataset } from '../types';
 import { BaseModel, needNumber } from './base';
@@ -97,7 +97,11 @@ export class KNNModel extends BaseModel {
 
   async predict(x: number[] | ImageInput): Promise<Prediction> {
     const d = this.trained();
-    if (isImageInput(x)) throw new EngineError('BAD_INPUT', '이웃 찾기 모델은 사진을 직접 받을 수 없어요.');
+    if (isImageInput(x)) {
+      // v0.9.7 그림으로 배운 모델이면 그림을 같은 방법으로 바꿔 받는다
+      if (!d.imageSize) throw new EngineError('BAD_INPUT', '이웃 찾기 모델은 사진을 직접 받을 수 없어요.');
+      x = imageToVector(x, d.imageSize);
+    }
     checkDim(x, d.features.length, '예측');
     return this.predictRow(x);
   }

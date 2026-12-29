@@ -15,6 +15,8 @@ export interface Row {
 }
 
 export interface TabularDataset {
+  /** v0.9.7 그림(ImageDataset)에서 바꾼 표면 그림 한 변 크기. 예측 때 그림을 같은 크기로 바꾼다 */
+  imageSize?: number;
   kind: 'table';
   name: string;
   features: string[];
@@ -271,6 +273,8 @@ export interface Prediction {
 }
 
 export interface EvalResult {
+  /** v0.9.7 분류: 시험 예시마다 맞힘·틀림 (그림 카드용, 앞 200개) */
+  items?: { index: number; label: number; predicted: number; correct: boolean; confidence?: number }[];
   /** v0.7 점 생성: 데이터 점마다 가장 가까운 만든 점까지 평균 거리 (덮는 정도) */
   coverageError?: number;
   /** v0.6 vae: 복원 오차 (픽셀 평균제곱오차, 픽셀 0~1) */
