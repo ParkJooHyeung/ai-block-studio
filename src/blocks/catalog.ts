@@ -81,7 +81,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 데이터 ----------
   {
     type: 'data_sample', category: 'data', message: '예제 데이터 불러오기 %1',
-    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (16×16, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship'], ['화단 식물 (건강·병듦)', 'plants'], ['생활 습관과 모의고사 점수', 'habits'], ['지저분한 과일 데이터', 'fruit_dirty'], ['두 반달 (잡음, 400점)', 'moons_noisy_400'], ['반려동물 측정', 'pets'], ['키와 발 크기', 'foot_height'], ['걷기 시간과 걸음 수', 'walk_steps'], ['생활 습관 설문 (정답 없음)', 'sleep_habits'], ['급식 잔반', 'lunch_waste'], ['날씨와 매점 판매', 'snack_weather'], ['새 급식 메뉴 설문', 'menu_survey']] }],
+    args: [{ type: 'field_dropdown', name: 'NAME', options: [['과일 (무게·당도)', 'fruit'], ['공부 시간-점수', 'study'], ['과일 + 이상값', 'fruit_outlier'], ['공부 시간-합격', 'study_pass'], ['손글씨 숫자 (28×28)', 'digits'], ['도형 장면 (64×64, 정답 상자)', 'shapes'], ['짧은 한국어 문장', 'ko_sentences'], ['컬러 도형 (16×16, 5종)', 'color_shapes'], ['존댓말 문장', 'ko_polite'], ['장학금 심사 기록 (지역 가·나)', 'scholarship'], ['화단 식물 (건강·병듦)', 'plants'], ['생활 습관과 모의고사 점수', 'habits'], ['지저분한 과일 데이터', 'fruit_dirty'], ['두 반달 (잡음, 400점)', 'moons_noisy_400'], ['반려동물 측정', 'pets'], ['키와 발 크기', 'foot_height'], ['걷기 시간과 걸음 수', 'walk_steps'], ['생활 습관 설문 (정답 없음)', 'sleep_habits'], ['급식 잔반', 'lunch_waste'], ['날씨와 매점 판매', 'snack_weather'], ['새 급식 메뉴 설문', 'menu_survey'], ['과일 카드', 'fruit_cards'], ['동물 카드', 'animal_cards'], ['사과 카드 (빨간 사과만)', 'apples_red_only'], ['사과 카드 (빨강·초록 섞음)', 'apples_mixed'], ['기온과 아이스크림', 'icecream_days'], ['도형 낙서 카드', 'shape_doodles']] }],
     provides: ['data'], preview: 'PREVIEW',
     help: '도구에 들어 있는 연습용 데이터를 불러와요. 손글씨 숫자·도형 장면은 그림, 한국어 문장은 글자 순서 데이터예요.',
     inside: ['파일 읽기', '숫자 열은 특징, 마지막 열은 정답(레이블)으로 정하기'],
@@ -165,6 +165,13 @@ export const BLOCKS: BlockSpec[] = [
     args: [{ type: 'field_input', name: 'CLASS', text: '사과' }, PREVIEW()],
     provides: ['images'], preview: 'PREVIEW',
     help: '결과 패널의 [웹캠] 탭에서 이 이름의 사진을 찍어 모아요. 분류마다 블록을 하나씩 놓아요.',
+  },
+  {
+    type: 'data_doodle', category: 'data', message: '그림 예시 모으기 %1 %2',
+    args: [{ type: 'field_input', name: 'CLASS', text: '동그라미' }, PREVIEW()],
+    // 그림으로 이웃 찾기·트리도 배우게 data 도 준다 (엔진 v0.9.7 이 그림을 16×16 표로 바꾼다)
+    provides: ['images', 'data'], preview: 'PREVIEW',
+    help: '결과 패널의 [그리기] 탭에서 이 이름의 그림을 손가락이나 마우스로 그려 모아요. 종류마다 블록을 하나씩 놓아요. 그림은 기기 밖으로 나가지 않아요.',
   },
 
   // ---------- 모델 ----------
@@ -411,6 +418,7 @@ export const BLOCKS: BlockSpec[] = [
   // ---------- 결과 보기 ----------
   { type: 'vis_featuremaps', category: 'vis', message: '특징 맵 보기', requires: ['trained'], help: '시험 그림 한 장이 합성곱·풀링 층을 지나며 어떤 무늬 지도(특징 맵)로 바뀌는지 보여 줘요.' },
   { type: 'vis_filters', category: 'vis', message: '필터 보기', requires: ['trained'], help: '첫 합성곱 층이 학습한 필터(작은 무늬판)를 그림으로 보여 줘요.' },
+  { type: 'vis_cards', category: 'vis', message: '그림 카드로 보기 %1', args: [PREVIEW()], preview: 'PREVIEW', requires: ['trained'], help: '시험 예시를 카드로 보여 줘요. 맞힌 카드는 ⭕, 틀린 카드는 ❌ 이고, 몇 개 중 몇 개 맞혔는지 세어 줘요.' },
   { type: 'vis_mistakes', category: 'vis', message: '틀린 그림 보기', requires: ['trained'], help: '시험 데이터에서 모델이 틀린 그림을 정답·예측과 함께 보여 줘요.' },
   { type: 'vis_grad_norms', category: 'vis', message: '층별 기울기 크기 보기', requires: ['model'], help: '학습할 때 층마다 기울기(고칠 양)가 얼마나 큰지 막대로 보여 줘요. 입력 쪽 층의 기울기가 0에 가까우면 그 층은 거의 배우지 못해요.' },
   { type: 'vis_boxes', category: 'vis', message: '상자 그리기', requires: ['trained'], help: '시험 사진 위에 지금까지 찾은 상자(색)와 정답 상자(점선)를 그려요.' },

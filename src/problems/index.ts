@@ -2,6 +2,9 @@ import type { ActivityDef, BlockNode, ChallengeGoal } from '../activities/schema
 import { getActivity } from '../activities';
 import raw from './problems.json';
 import rawMiddle from './middle.json';
+import { levelOfId, type Level } from '../level';
+/** 초등 문제(EP…)는 있으면 함께 읽는다 */
+const rawElem = Object.values(import.meta.glob('./elementary.json', { eager: true, import: 'default' }))[0] as { problems: Problem[] } | undefined;
 
 export interface Problem {
   id: string;
@@ -31,14 +34,15 @@ export interface Problem {
 }
 
 /** 아직 화면에 없는 활동(현대 모델 트랙 등)의 문제는 그 활동이 열릴 때 함께 보인다 */
-export const PROBLEMS: Problem[] = [...(raw as { problems: Problem[] }).problems, ...(rawMiddle as { problems: Problem[] }).problems]
+export const PROBLEMS: Problem[] = [...(raw as { problems: Problem[] }).problems, ...(rawMiddle as { problems: Problem[] }).problems, ...(rawElem?.problems ?? [])]
   .filter((p) => !!getActivity(p.activity))
   .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
 
 export const getProblem = (id: string) => PROBLEMS.find((p) => p.id === id);
 /** 중학교 문제(MP…)인지 */
 export const isMiddleProblem = (p: Problem) => p.activity.startsWith('M');
-export const problemsFor = (middle: boolean) => PROBLEMS.filter((p) => isMiddleProblem(p) === middle);
+export const levelOfProblem = (p: Problem): Level => levelOfId(p.activity);
+export const problemsFor = (level: Level) => PROBLEMS.filter((p) => levelOfProblem(p) === level);
 
 /** 문제 은행에서 이 문제가 통과로 기록되는 키 */
 export const solvedKey = (id: string) => `${id}/p`;
@@ -54,7 +58,7 @@ export function problemToActivity(p: Problem): ActivityDef {
   const base = getActivity(p.activity);
   return {
     id: p.id,
-    level: isMiddleProblem(p) ? 'middle' : 'high',
+    level: levelOfProblem(p),
     unit: (p.unit as 1 | 2 | 3 | 4) ?? 1,
     tier: p.tier,
     title: p.title,

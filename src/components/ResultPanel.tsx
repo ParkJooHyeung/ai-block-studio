@@ -1,4 +1,7 @@
 import { HillView } from './middle';
+import { DrawPanel } from './DrawPanel';
+import { getLevel } from '../level';
+import { CardsView } from './elementary';
 import { useEffect, useState } from 'react';
 import type { ResultState } from '../runner/runner';
 import type { UploadedFile } from '../storage/store';
@@ -15,7 +18,7 @@ import { HfLoadView, LlmTextView, NextTokensView, TranscriptsView, CaptionsView,
 import { AttentionMap, DiffusionView, EmbeddingMap, HeadsView, PairsPreview, SamplesView, ScalingView, TimingView, TokensView, WordCounts, WordResults } from './charts4';
 import { BoxesView, ByDistanceView, DetectStats, FeatureMapsView, FiltersView, GeneratedView, GradNormsView, HiddenView, LayerTable, MistakesView, PixelGallery, SequencePreview } from './charts3';
 
-export type Tab = 'data' | 'chart' | 'webcam' | 'code';
+export type Tab = 'data' | 'chart' | 'webcam' | 'draw' | 'code';
 
 interface Props {
   result: ResultState;
@@ -23,13 +26,14 @@ interface Props {
   onTab(t: Tab): void;
   tabs: Tab[];
   webcamClasses: string[];
+  drawClasses?: string[];
   code?: string;
   files: UploadedFile[];
   onUpload(f: File): void;
   onRemoveFile(name: string): void;
 }
 
-const TAB_NAMES: Record<Tab, string> = { data: '데이터', chart: '그래프', webcam: '웹캠', code: '코드' };
+const TAB_NAMES: Record<Tab, string> = { data: '데이터', chart: '그래프', webcam: '웹캠', draw: '그리기', code: '코드' };
 
 export function ResultPanel(p: Props) {
   const r = p.result;
@@ -45,6 +49,7 @@ export function ResultPanel(p: Props) {
       <div className="tab-body">
         {p.tab === 'data' && <DataTab {...p} />}
         {p.tab === 'chart' && <ChartTab r={r} code={p.code} />}
+        {p.tab === 'draw' && <DrawPanel classes={p.drawClasses ?? []} live={r.liveDraw ? r.live : undefined} />}
         {p.tab === 'webcam' && <WebcamPanel classes={p.webcamClasses} live={r.live} detect={r.liveDetect} />}
         {p.tab === 'code' && <pre className="code">{p.code ?? ''}</pre>}
       </div>
@@ -61,7 +66,7 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
     && !r.seg && !r.segScore && !r.captions && !r.retrieved && !r.video && !r.spacetime && !r.rag && !r.ragEval && !r.cost?.length && !r.queries && !r.mel?.length && !r.hfLoad && !r.llmText && !r.nextTokens && !r.transcripts?.length
     && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients && !r.rl
     && !r.plan && !r.metricsPRF && !r.regression && !r.cv && !r.records && !r.report && !r.demo && !r.filter && !r.drawPad && !r.series?.length && !r.tsWeights && !r.horizonError
-    && !r.ratingsView && !r.recScores && !r.neighbors && !r.recList && !r.profile && !r.itemMap && !r.recCoverage && !r.labelCompare && !r.agreement && !r.issues && !r.alCurves && !r.dataCard;
+    && !r.ratingsView && !r.recScores && !r.neighbors && !r.recList && !r.profile && !r.itemMap && !r.recCoverage && !r.labelCompare && !r.agreement && !r.issues && !r.alCurves && !r.dataCard && !r.cards;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -69,9 +74,11 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
       {r.accuracy && (
         <div className="tile">
           <span className="muted">{r.accuracy.on} 데이터{r.accuracy.count ? ` ${r.accuracy.count}개` : ''}</span>
-          {r.accuracy.value !== undefined ? <b>정확도 {(r.accuracy.value * 100).toFixed(1)}%</b> : r.accuracy.mse !== undefined ? <b>평균제곱오차 {r.accuracy.mse.toFixed(2)}</b> : <b>-</b>}
+          {r.accuracy.value !== undefined && getLevel() === 'elementary' && r.accuracy.count ? <b>{r.accuracy.count}개 중 {Math.round(r.accuracy.value * r.accuracy.count)}개 맞혔어요</b>
+            : r.accuracy.value !== undefined ? <b>정확도 {(r.accuracy.value * 100).toFixed(1)}%</b> : r.accuracy.mse !== undefined ? <b>평균제곱오차 {r.accuracy.mse.toFixed(2)}</b> : <b>-</b>}
         </div>
       )}
+      {r.cards && <CardsView c={r.cards} />}
       {r.stats && <StatsView list={r.stats} />}
       {r.groupScores && <GroupScoresView g={r.groupScores} />}
       {r.groupCounts && <GroupCountsView g={r.groupCounts} />}

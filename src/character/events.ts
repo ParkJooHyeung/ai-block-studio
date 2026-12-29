@@ -8,9 +8,10 @@ export type CharEventName = 'blockSnap' | 'blockReject' | 'dataIn' | 'trainStart
   | 'predictRight' | 'predictWrong' | 'goalDone' | 'hint' | 'runError';
 type Line = { state: CharState; say: string[] | Record<string, string[]> };
 type LineSet = Record<string, Line | { mild?: Line; strong?: Line }>;
-export interface Lines { middle: LineSet; high: LineSet }
+export interface Lines { middle: LineSet; high: LineSet; elementary?: LineSet }
+export type CharLevel = 'elementary' | 'middle' | 'high';
 export interface StageMoment { on: CharEventName; level?: 'mild' | 'strong'; if?: { metric?: string; op?: string; value?: number; field?: string; eq?: unknown }; state?: CharState; say?: string; once?: boolean }
-export interface Stage { intensity?: 'normal' | 'light'; scene?: string; props?: string[]; shape?: string[]; intro?: { state?: CharState; say?: string }; moments?: StageMoment[]; walk?: boolean; note?: string }
+export interface Stage { intensity?: 'strong' | 'normal' | 'light'; scene?: string; props?: string[]; shape?: string[]; intro?: { state?: CharState; say?: string }; moments?: StageMoment[]; walk?: boolean; note?: string }
 
 /** 기본 상태 (대사 파일이 없을 때도 표정은 바뀐다) */
 export const DEFAULT_STATE: Record<CharEventName, CharState> = {
@@ -29,7 +30,7 @@ export function loadLines(): Promise<Lines | null> {
 const OPS: Record<string, (a: number, b: number) => boolean> = { '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b, '==': (a, b) => a === b };
 
 export interface PickCtx {
-  level: 'middle' | 'high';
+  level: CharLevel;
   lines: Lines | null;
   stage?: Stage;
   metrics: Record<string, number>;
@@ -64,7 +65,7 @@ export function pick(ev: CharEventName, c: PickCtx): { state: CharState; say?: s
     if (m.once) c.usedOnce.add(key);
     return { state: m.state ?? DEFAULT_STATE[ev], say: m.say ? fill(m.say, c.vars) : undefined };
   }
-  const raw = c.lines?.[c.level]?.[ev] as (Line & { mild?: Line; strong?: Line }) | undefined;
+  const raw = (c.lines?.[c.level] ?? c.lines?.middle)?.[ev] as (Line & { mild?: Line; strong?: Line }) | undefined;
   const set: Line | undefined = raw && ('mild' in raw || 'strong' in raw) ? (raw[c.strength ?? 'strong'] ?? raw.strong ?? raw.mild) : raw;
   const state = set?.state ?? DEFAULT_STATE[ev];
   let pool: string[] = [];

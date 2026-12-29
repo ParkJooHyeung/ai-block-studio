@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ResultState, RunStatus } from '../runner/runner';
 import { charOn, type CharEvent } from './bus';
-import { loadLines, pick, STICKY, type CharEventName, type Lines, type Stage } from './events';
+import { loadLines, pick, STICKY, type CharEventName, type CharLevel, type Lines, type Stage } from './events';
+import { autoSpeak, speak } from '../components/speak';
 import { getPrefs, ITEMS, onPrefs, setPrefs, systemReducedMotion, type CharPrefs } from './prefs';
 import { EMPTY_SHAPE, GROWTH_NAMES, Robot, type CharShape, type CharState } from './Robot';
 
@@ -44,7 +45,7 @@ function chirp(up: boolean) {
 }
 
 export function CharacterDock({ level, status, result, metrics, blocks, runs, stage }: {
-  level: 'middle' | 'high'; status: RunStatus; result: ResultState; metrics: Record<string, number>; blocks: BlockInfo[]; runs: number; stage?: Stage;
+  level: CharLevel; status: RunStatus; result: ResultState; metrics: Record<string, number>; blocks: BlockInfo[]; runs: number; stage?: Stage;
 }) {
   const [prefs, setP] = useState<CharPrefs>(getPrefs);
   useEffect(() => onPrefs(setP), []);
@@ -56,8 +57,9 @@ export function CharacterDock({ level, status, result, metrics, blocks, runs, st
   const best = useRef<number | undefined>(undefined);
   const usedOnce = useRef(new Set<string>());
   // 무대 강도: 활동의 stage.intensity 가 있으면 그것 (normal = 중학교, light = 고등)
-  const lv: 'middle' | 'high' = stage?.intensity === 'normal' ? 'middle' : stage?.intensity === 'light' ? 'high' : level;
-  const big = lv === 'middle';
+  const lv: CharLevel = stage?.intensity === 'strong' ? 'elementary' : stage?.intensity === 'normal' ? 'middle' : stage?.intensity === 'light' ? 'high' : level;
+  const big = lv !== 'high';
+  const huge = lv === 'elementary';
   const live = useRef({ prefs, lines, metrics, blocks, lv, stage });
   live.current = { prefs, lines, metrics, blocks, lv, stage };
 
@@ -65,10 +67,11 @@ export function CharacterDock({ level, status, result, metrics, blocks, runs, st
     const L = live.current;
     const r = pick(ev, { level: L.lv, lines: L.lines, stage: L.stage, metrics: L.metrics, blocks: L.blocks, vars: extra.vars, cap: extra.cap, strength: extra.strength, usedOnce: usedOnce.current });
     if (!r) return;
-    const say = extra.say !== undefined && L.lv === 'middle' ? extra.say : r.say;
+    const say = extra.say !== undefined && L.lv !== 'high' ? extra.say : r.say;
+    if (say && L.lv === 'elementary' && autoSpeak()) speak(say);
     if (L.prefs.sound) { if (ev === 'goalDone' || ev === 'trainEnd' || ev === 'blockSnap') chirp(true); if (ev === 'diverged' || ev === 'runError') chirp(false); }
     if (STICKY.includes(ev)) setSticky({ state: r.state, say });
-    else setFlash({ state: r.state, say, until: Date.now() + (say ? 2800 : 1300) + (ev === 'goalDone' ? 800 : 0) });
+    else setFlash({ state: r.state, say, until: Date.now() + (say ? (L.lv === 'elementary' ? 4200 : 2800) : 1300) + (ev === 'goalDone' ? 800 : 0) });
   };
 
   // 활동을 열면 한 번 (중학교 무대)
@@ -161,9 +164,11 @@ export function CharacterDock({ level, status, result, metrics, blocks, runs, st
   const still = prefs.reduceMotion || systemReducedMotion();
   return (
     <div className={`char-dock lv-${lv} ${still ? 'ch-still' : ''}`} aria-live="polite">
-      {say && <div className="char-bubble">{say}</div>}
+      {say && (huge
+        ? <button className="char-bubble" onClick={() => speak(say)} title="눌러서 듣기">{say} <span aria-hidden>🔊</span></button>
+        : <div className="char-bubble">{say}</div>)}
       <button className="char-btn" onClick={() => setOpen(!open)} aria-label="캐릭터 설정 열기" title={`블록이 · ${GROWTH_NAMES[shape.growth]} 단계`}>
-        <Robot state={state} shape={shape} size={big ? 132 : 72} />
+        <Robot state={state} shape={shape} size={huge ? 176 : big ? 132 : 72} />
       </button>
       {open && (
         <div className="char-menu" role="dialog" aria-label="캐릭터 설정">

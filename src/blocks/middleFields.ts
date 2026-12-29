@@ -54,6 +54,63 @@ function simplify(block: Blockly.Block) {
   }
 }
 
+// ---------- 초등: '적게 / 많이' 2단계, 그림 아이콘 ----------
+export const TWO_STEPS: Record<string, Record<string, [number, number]>> = {
+  model_knn: { K: [1, 7] },
+  model_tree: { DEPTH: [1, 4] },
+  data_take: { N: [5, 50] },
+  data_split: { RATIO: [50, 80] },
+  train_epochs: { EPOCHS: [5, 50] },
+  flow_repeat: { TIMES: [5, 50] },
+  model_layer: { UNITS: [2, 16] },
+};
+const TWO_WORDS = ['적게', '많이'];
+/** 블록 종류별 그림 아이콘 (없으면 묶음 아이콘) */
+export const BLOCK_ICONS: Record<string, string> = {
+  flow_start: '🚩', data_sample: '📦', data_doodle: '✏️', data_draw: '✏️', data_sound: '🎤', data_webcam: '📷', data_take: '✂️', data_split: '🔀', data_view: '📋',
+  data_group_count: '📊', model_knn: '👫', model_tree: '🌳', model_linear: '📈', model_transfer: '🧠', model_nn: '🧠', model_layer: '🧱',
+  train_fit: '🏋️', train_epochs: '🏋️', train_rl: '🧭', eval_accuracy: '✅', eval_group: '⚖️', vis_cards: '🃏', vis_mistakes: '🔍', vis_live: '🔴',
+  vis_tree: '🌳', vis_scatter: '🔵', flow_repeat: '🔁',
+};
+const CAT_ICONS: Record<string, string> = { data: '📦', model: '🤖', train: '🏋️', eval: '✅', vis: '👀', flow: '🔁' };
+let elemOverrides: { twoSteps?: Record<string, [number, number]>; blockIcons?: Record<string, string>; blockNames?: Record<string, string> } = {};
+/** 활동 화면이 블록을 만들기 전에 그 활동의 바꾸기 값을 알려 준다 */
+export function setElemOverrides(o: typeof elemOverrides) { elemOverrides = o ?? {}; }
+
+function elementary(block: Blockly.Block) {
+  const steps = TWO_STEPS[block.type] ?? {};
+  for (const input of block.inputList) {
+    for (let i = 0; i < input.fieldRow.length; i++) {
+      const f = input.fieldRow[i];
+      if (!(f instanceof Blockly.FieldNumber) || !f.name) continue;
+      const vals = elemOverrides.twoSteps?.[`${block.type}.${f.name}`] ?? steps[f.name];
+      const keep = EDITABLE_NUMBERS[block.type]?.includes(f.name);
+      if (vals) {
+        const name = f.name;
+        const dd = new Blockly.FieldDropdown(vals.map((v, k) => [TWO_WORDS[k], String(v)] as [string, string]));
+        input.removeField(name, true);
+        input.insertFieldAt(i, dd, name);
+        dd.setValue(String(vals[0]));
+      } else if (!keep) {
+        // 숫자 칸과 그 앞 설명 글자를 숨긴다 (기본값 사용)
+        f.setVisible(false);
+        const prev = input.fieldRow[i - 1];
+        if (prev instanceof Blockly.FieldLabel) prev.setVisible(false);
+      }
+    }
+  }
+  const first = block.inputList[0];
+  if (!first) return;
+  const rename = elemOverrides.blockNames?.[block.type];
+  if (rename) {
+    for (const f of first.fieldRow) { if (f instanceof Blockly.FieldLabel) f.setVisible(false); else break; }
+    first.insertFieldAt(0, new Blockly.FieldLabel(rename));
+  }
+  const cat = (block.type.split('_')[0]);
+  const icon = elemOverrides.blockIcons?.[block.type] ?? BLOCK_ICONS[block.type] ?? CAT_ICONS[cat];
+  if (icon) first.insertFieldAt(0, new Blockly.FieldLabel(icon, 'elem-icon'));
+}
+
 /** 등록된 블록 init 을 감싸, 중학교 활동에서만 칸을 바꾼다 */
 export function installMiddleFields() {
   for (const type of Object.keys(Blockly.Blocks)) {
@@ -62,7 +119,9 @@ export function installMiddleFields() {
     const orig = def.init;
     def.init = function (this: Blockly.Block) {
       orig.call(this);
-      if (getLevel() === 'middle') simplify(this);
+      const lv = getLevel();
+      if (lv === 'middle') simplify(this);
+      else if (lv === 'elementary') elementary(this);
     };
   }
 }

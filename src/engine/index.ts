@@ -1,6 +1,11 @@
 import type { MLEngine } from './types';
 import { mockEngine } from './mockEngine';
-import { createEngine, preloadFeatureExtractor } from '../../engine/src';
+import { createEngine, generateCards, preloadFeatureExtractor } from '../../engine/src';
+
+/** 초등 그림 카드 (엔진 v0.9.7 합성, 시드 고정) */
+const CARD_SAMPLES: Record<string, () => unknown> = {
+  shape_doodles: () => generateCards('shape_doodles').dataset,
+};
 
 export * from './types';
 
@@ -31,7 +36,7 @@ function withFallback(real: MLEngine): MLEngine {
   return {
     ...real,
     name: real.name,
-    loadSample: (n) => real.loadSample(n),
+    loadSample: (n) => (CARD_SAMPLES[n] ? Promise.resolve(CARD_SAMPLES[n]() as Awaited<ReturnType<MLEngine['loadSample']>>) : real.loadSample(n)),
     parseCSV: (t, o) => real.parseCSV(t, o),
     selectFeatures: (d, f, l) => real.selectFeatures(d, f, l),
     split: (d, r, s) => real.split(d, r, s),

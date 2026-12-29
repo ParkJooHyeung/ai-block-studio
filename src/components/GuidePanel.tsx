@@ -4,6 +4,8 @@ import type { ProgressRecord, SavedProject } from '../storage/store';
 import { goalText, type GradeResult } from '../challenges/grade';
 import type { BlockNode } from '../activities/schema';
 import { BLOCK_MAP } from '../blocks/catalog';
+import { autoSpeak, canSpeak, setAutoSpeak, speak } from './speak';
+import { useEffect } from 'react';
 
 /** 조립 힌트: 완성 구조를 들여쓰기한 블록 이름 목록으로 */
 function guideLines(nodes: BlockNode[], depth = 0, out: { d: number; t: string }[] = []) {
@@ -31,11 +33,29 @@ interface Props {
   grades: Record<string, GradeResult>;
   record: ProgressRecord | null;
   onComplete(): void;
+  /** 초등: 읽어 주기 버튼, 큰 그림 */
+  elem?: boolean;
+  /** 교사 진행 모드: 교사가 넘길 때까지 다음 단계 잠금 */
+  pace?: boolean;
+  /** 이 단계에서 실행을 한 번이라도 했는지 (lock: 'run') */
+  ranThisStep?: boolean;
+}
+
+/** 🔊 읽어 주기 버튼 */
+export function ReadButton({ text, label = '읽어 주기' }: { text: string; label?: string }) {
+  if (!canSpeak()) return null;
+  return <button className="read-btn" onClick={(e) => { e.stopPropagation(); speak(text); }} aria-label={label} title={label}>🔊</button>;
 }
 
 /** 활동 플레이어(F2)의 안내 단계 */
-export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, onAssembleHint, grades, record, onComplete }: Props) {
+export function GuidePanel({ activity, progress, canNext: canNext0, onStep, onQuiz, onAssembleHint, grades, record, onComplete, elem, pace, ranThisStep }: Props) {
   const [open, setOpen] = useState(true);
+  const [auto, setAuto] = useState(autoSpeak());
+  const cur = activity.steps[Math.min(progress.step, activity.steps.length - 1)];
+  const runLocked = !!pace && cur?.lock === 'run' && !ranThisStep;
+  const canNext = canNext0 && !runLocked;
+  // 초등: 자동 읽기를 켰으면 단계가 바뀔 때마다 읽는다
+  useEffect(() => { if (elem && auto && cur) speak(cur.read ?? cur.text); }, [progress.step, elem, auto]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showExp, setShowExp] = useState(false);
   const [hintMsg, setHintMsg] = useState('');
   const i = Math.min(progress.step, activity.steps.length - 1);
@@ -51,6 +71,7 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, onAsse
     <nav className="guide" aria-label="활동 안내">
       <div className="guide-head">
         <b>{activity.minutes}분 활동</b>
+        {elem && canSpeak() && <label className="small auto-read"><input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); setAutoSpeak(e.target.checked); }} /> 자동으로 읽기</label>}
         <button className="link" onClick={() => setOpen(false)} aria-label="안내 접기">‹ 접기</button>
       </div>
       <ol className="steps-dots">
@@ -63,7 +84,8 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, onAsse
       {s && (
         <section className={`step k-${s.kind}`}>
           <div className="kind">{KIND[s.kind] ?? s.kind}{s.minutes ? ` · ${s.minutes}분` : ''}</div>
-          <p>{s.text}</p>
+          {elem && s.picture && <div className="step-picture" aria-hidden>{s.picture}</div>}
+          <p>{s.text}{elem && <ReadButton text={s.read ?? s.text} />}</p>
           {s.hint && <details><summary>힌트</summary><p>{s.hint}</p></details>}
           {s.assemble && onAssembleHint && (
             <div className="assemble-next"><button className="btn small" onClick={() => setHintMsg(onAssembleHint!())}>💡 다음 블록 하나만 알려 줘</button>{hintMsg && <p className="small">{hintMsg}</p>}</div>
@@ -87,12 +109,13 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, onAsse
           )}
           <div className="step-nav">
             <button className="btn ghost" disabled={i === 0} onClick={() => onStep(i - 1)}>이전</button>
-            {!last && <button className="btn" disabled={!canNext} onClick={() => onStep(i + 1)} title={canNext ? '' : '이 단계를 마치면 넘어갈 수 있어요'}>다음</button>}
+            {!last && <button className={`btn ${pace ? 'pace-next' : ''}`} disabled={!canNext} onClick={() => onStep(i + 1)} title={canNext ? '' : '이 단계를 마치면 넘어갈 수 있어요'}>{pace ? '선생님: 다음 단계 ▶' : '다음'}</button>}
             {last && (done
               ? <span className="right-text small">✔ 완료한 활동</span>
               : <button className="btn run" disabled={!canNext || !quizOk} onClick={onComplete}>활동 완료</button>)}
           </div>
-          {!canNext && <p className="muted small">이 단계의 블록을 완성하면 '다음'이 열려요.</p>}
+          {runLocked && canNext0 && <p className="muted small">🔒 ▶ 실행을 한 번 해 보면 선생님이 다음 단계를 열 수 있어요.</p>}
+          {!canNext0 && <p className="muted small">이 단계의 블록을 완성하면 '다음'이 열려요.</p>}
         </section>
       )}
       {(s?.assemble || (i <= 1 && !activity.steps.some((x) => x.assemble))) && <p className="assemble-tip small">🧩 가운데 작업대에 흩어진 블록을 <b>▶ 실행하면</b> 아래로 끌어다 순서대로 이어 붙여요. 필요한 블록이 더 있으면 왼쪽 묶음에서 꺼내요. 붙지 않으면 순서가 맞지 않는다는 뜻이에요.</p>}
@@ -122,7 +145,7 @@ export function GuidePanel({ activity, progress, canNext, onStep, onQuiz, onAsse
             return (
               <div key={c.id} className={`card-ch ${g?.passed || passedBefore ? 'pass' : ''}`}>
                 <div className="ch-head"><b>{c.title}</b>{(g?.passed || passedBefore) && <span className="badge">통과</span>}</div>
-                <p className="small">{c.text}</p>
+                <p className="small">{c.text}{elem && <ReadButton text={`${c.title}. ${c.text}`} />}</p>
                 {c.hint && <details className="small"><summary>힌트</summary>{c.hint}</details>}
                 <ul className="small goals">
                   {g ? g.results.map((r, k) => <li key={k} className={r.passed ? 'right-text' : 'wrong-text'}>{r.passed ? '✔' : '✘'} {r.message}</li>)

@@ -91,6 +91,14 @@ export const MIDDLE_TITLES: { id: string; unit: number; title: string }[] = [
   { id: 'M13', unit: 4, title: '치우친 데이터' }, { id: 'M14', unit: 4, title: 'AI는 그림을 어떻게 만들까' }, { id: 'M15', unit: 4, title: '챗봇은 다음 말을 어떻게 고를까' }, { id: 'M16', unit: 4, title: '우리 학교 문제 해결 프로젝트' },
 ];
 
+// ---------- 초등 (기획서 12월 29일 확정: 5~6학년, 3단원 12개, 40분) ----------
+export const ELEM_UNIT_NAMES = ['', '컴퓨터는 어떻게 배울까', '예측하고 고르는 AI', 'AI와 함께 살기'];
+export const ELEM_TITLES: { id: string; unit: number; title: string; emoji: string }[] = [
+  { id: 'E1', unit: 1, title: '과일 카드 나누기', emoji: '🍎' }, { id: 'E2', unit: 1, title: '내가 그린 모양 맞히기', emoji: '✏️' }, { id: 'E3', unit: 1, title: '예시를 더 주면?', emoji: '🎒' }, { id: 'E4', unit: 1, title: '헷갈린 그림 모아 보기', emoji: '🔍' },
+  { id: 'E5', unit: 2, title: '아이스크림 판매 예측', emoji: '🍦' }, { id: 'E6', unit: 2, title: '스무고개 로봇', emoji: '🐶' }, { id: 'E7', unit: 2, title: '미로 로봇', emoji: '🧭' }, { id: 'E8', unit: 2, title: '손뼉·휘파람 구별', emoji: '👏' },
+  { id: 'E9', unit: 3, title: '한쪽만 배운 로봇', emoji: '🍏' }, { id: 'E10', unit: 3, title: '진짜일까 AI가 만들었을까', emoji: '🎨' }, { id: 'E11', unit: 3, title: '내 정보 지키기', emoji: '🔒' }, { id: 'E12', unit: 3, title: '우리 반 분류기', emoji: '🏆' },
+];
+
 export function getActivity(id: string) {
   return ACTIVITIES.find((a) => a.id === id);
 }

@@ -9,6 +9,8 @@ export interface BlockNode {
   fields?: Record<string, string | number>;
   /** 문 입력(예: 반복 블록의 DO, 신경망의 LAYERS) 안에 넣을 블록들 */
   inputs?: Record<string, BlockNode[]>;
+  /** startLayout "half" 에서 떼어 흩어 둘 블록 */
+  loose?: boolean;
 }
 
 export type StepCheck =
@@ -32,6 +34,12 @@ export interface ActivityStep {
   choices?: string[];
   answer?: number;
   explain?: string;
+  /** 초등: 읽어 주기 문장 (없으면 text) */
+  read?: string;
+  /** 초등: 단계 위에 크게 보일 그림 이모지 */
+  picture?: string;
+  /** 교사 진행 모드에서 'run' 이면 실행 전까지 다음 단계 잠금 */
+  lock?: 'run';
 }
 
 export interface ChallengeGoal {
@@ -55,7 +63,7 @@ export interface ChallengeCard {
 
 export interface ActivityDef {
   id: string; // 'H1'
-  level: 'high' | 'middle';
+  level: 'high' | 'middle' | 'elementary';
   unit: 1 | 2 | 3 | 4;
   /** 단계 지도(F10): 기초 → 심화 → 도전 */
   tier?: 'basic' | 'advanced' | 'challenge';
@@ -96,6 +104,13 @@ export interface ActivityDef {
   solutionParts?: Record<string, BlockNode[]>;
   /** 조립 힌트용 완성 구조 */
   assembleGuide?: BlockNode[];
+  /** 초등: 시작 작업대 모양 (startJson) */
+  startLayout?: 'parts' | 'half';
+  /** 초등: 2단계 값 바꾸기 {"model_knn.K": [1, 3]} */
+  twoSteps?: Record<string, [number, number]>;
+  /** 초등: 블록 아이콘·이름 바꾸기 */
+  blockIcons?: Record<string, string>;
+  blockNames?: Record<string, string>;
 }
 
 /**
@@ -120,6 +135,30 @@ export function toPartsJson(stack: BlockNode[]) {
     blocks.push(b);
   });
   return { blocks: { languageVersion: 0, blocks } };
+}
+
+/**
+ * 시작 작업대. 기본은 모든 부품을 흩어 둔다.
+ * startLayout "half"(초등): startBlocks 의 쌓인 순서는 그대로 두고, loose: true 인 블록만 떼어 흩어 둔다.
+ */
+export function startJson(a: { startBlocks: BlockNode[]; startLayout?: 'parts' | 'half' }) {
+  if (a.startLayout !== 'half') return toPartsJson(a.startBlocks);
+  const loose: BlockNode[] = [];
+  const keep = (nodes: BlockNode[]): BlockNode[] => nodes.flatMap((n) => {
+    if (n.loose) { loose.push({ type: n.type, fields: n.fields }); return []; }
+    return [{ ...n, inputs: n.inputs ? Object.fromEntries(Object.entries(n.inputs).map(([k, v]) => [k, keep(v)])) : undefined }];
+  });
+  const stack = keep(a.startBlocks);
+  const j = toWorkspaceJson(stack) as { blocks: { blocks: Record<string, unknown>[] } };
+  // 떼어 둔 블록은 쌓인 줄 아래쪽에 (작업대가 좁은 태블릿에서도 보이게)
+  let n = 0; const count = (ns: BlockNode[]) => ns.forEach((x) => { n++; Object.values(x.inputs ?? {}).forEach(count); });
+  count(stack);
+  loose.forEach((p, i) => {
+    const b: Record<string, unknown> = { type: p.type, x: 60 + (i % 2) * 40, y: 30 + n * 42 + 50 + i * 62 };
+    if (p.fields) b.fields = strFields(p.fields);
+    j.blocks.blocks.push(b);
+  });
+  return j;
 }
 
 /** 드롭다운 값은 글자여야 해서 (예: 16 → '16') 모두 글자로 넘긴다. 숫자 칸도 글자를 받는다 */

@@ -31,6 +31,10 @@ export interface ResultState extends TrackResult, ModernResult, UnitsResult {
   /** k-평균: 실행마다 K별 관성(거리합) */
   kInertia?: { k: number; inertia: number }[];
   live?: { model: ModelHandle; classNames: string[] };
+  /** 초등 vis_cards: 예시마다 정답·예측 (그림이면 작은 픽셀) */
+  cards?: { items: { truth: string; pred: string; ok: boolean; img?: ImageInput; text?: string; card?: string }[]; right: number; total: number; on: string };
+  /** 그린 그림으로 학습했으면 맞혀 보기는 [그리기] 탭에서 */
+  liveDraw?: boolean;
   tree?: { root: TreeNode; features: string[]; classNames: string[] };
   truth?: { rows: { x: number[]; y: number; z: number; out: number }[]; weights: number[]; bias: number; features: string[] };
   clusters?: { data: TabularDataset; assignments: number[]; centroids: number[][]; path: number[][][]; inertia?: number; step: number };
@@ -38,7 +42,7 @@ export interface ResultState extends TrackResult, ModernResult, UnitsResult {
   stats?: { label: string; features: FeatureStat[] }[];
   messages: string[];
   /** 다음에 열 탭 */
-  focus?: 'data' | 'chart' | 'webcam' | 'code';
+  focus?: 'data' | 'chart' | 'webcam' | 'draw' | 'code';
 }
 
 export const emptyResult = (): ResultState => ({ history: [], showLoss: false, kHistory: [], messages: [] });
@@ -91,6 +95,18 @@ interface Ctx extends TrackCtx {
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+/** 초등은 정확도를 개수로 말한다: "10개 중 8개" */
+const score = (v: number, n?: number) => getLevel() === 'elementary' && n ? `${n}개 중 ${Math.round(v * n)}개` : pct(v);
+/** 작은 그림 카드용으로 줄이기 (최근접 표본) */
+function shrink(img: ImageInput, size = 48): ImageInput {
+  const out = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const sx = Math.floor(x * img.width / size), sy = Math.floor(y * img.height / size);
+    const si = (sy * img.width + sx) * 4, di = (y * size + x) * 4;
+    out[di] = img.data[si]; out[di + 1] = img.data[si + 1]; out[di + 2] = img.data[si + 2]; out[di + 3] = 255;
+  }
+  return { width: size, height: size, data: out };
+}
 
 export class Runner {
   private stopped = false;
@@ -251,6 +267,8 @@ export class Runner {
 
   private lossText(st: StepInfo) {
     const parts: string[] = [];
+    // 초등: 손실 숫자 대신 말로
+    if (getLevel() === 'elementary') return st.accuracy !== undefined && st.accuracy >= 0.999 ? '다 배웠어요' : '배웠어요';
     if (st.loss !== undefined) parts.push(`손실 ${st.loss.toFixed(3)}`);
     if (st.accuracy !== undefined) parts.push(`정확도 ${pct(st.accuracy)}`);
     return parts.join(' · ');
@@ -378,8 +396,20 @@ export class Runner {
         break;
       }
 
+      case 'data_doodle': {
+        const name = String(a.CLASS ?? '').trim();
+        if (!name) this.fail(s, '무엇을 그릴지 이름을 적어 주세요.');
+        const pics = this.provider.getPhotos(`draw:${name}`);
+        this.hooks.preview(s.id, `✏️ ${pics.length}개`);
+        if (!pics.length) this.fail(s, `'${name}' 그림이 없어요. 결과 패널의 [그리기] 탭에서 그려 주세요.`);
+        ctx.images = ctx.images ?? { kind: 'image', name: '그린 그림', classes: [] };
+        ctx.images.classes = ctx.images.classes.filter((c) => c.name !== name).concat([{ name, samples: pics }]);
+        break;
+      }
+
       // ----- 모델 -----
       case 'model_knn':
+        if (!ctx.data && ctx.images) { ctx.model = await e.createModel('knn', { k: Number(a.K) }); break; } // 초등: 그린 그림 (엔진 v0.9.7)
         this.needTable(s, ctx);
         ctx.model = await e.createModel('knn', { k: Number(a.K) });
         break;
@@ -416,7 +446,8 @@ export class Runner {
       case 'train_epochs': {
         const m = ctx.model ?? this.fail(s, '먼저 모델 블록이 있어야 해요.');
         const ext = anyTrain(ctx);
-        const data = m.type === 'transfer' ? ctx.images! : ext ?? this.trainSet(ctx)!;
+        const imgOnly = !!ctx.images && !ctx.data && !ext;
+        const data = m.type === 'transfer' || imgOnly ? ctx.images! : ext ?? this.trainSet(ctx)!;
         const deep = ['cnn', 'yolo', 'rnn', 'lstm'].includes(m.type);
         // 중학교 '학습하기' + 직선: 경사하강 없이 최소제곱 정답 (M5 키 160cm 처럼 큰 값에서 기본 학습률이 발산하던 것)
         const exact = s.op === 'train_fit' && m.type === 'linear' && getLevel() === 'middle';
@@ -458,8 +489,16 @@ export class Runner {
         const m = ctx.model ?? this.fail(s, '먼저 모델을 학습해야 해요.');
         if (m.type === 'transfer') {
           const acc = ctx.lastFit?.accuracy;
-          this.hooks.preview(s.id, acc !== undefined ? pct(acc) : '');
-          this.hooks.panel((p) => ({ ...p, accuracy: { value: acc, on: '찍은 사진', count: 0 } }));
+          const nImg = ctx.images?.classes.reduce((t, c) => t + c.samples.length, 0) ?? 0;
+          this.hooks.preview(s.id, acc !== undefined ? score(acc, nImg) : '');
+          this.hooks.panel((p) => ({ ...p, accuracy: { value: acc, on: ctx.images?.name === '그린 그림' ? '그린 그림' : '찍은 사진', count: nImg } }));
+          break;
+        }
+        if (ctx.images && !ctx.data && !anyTrain(ctx)) {
+          // 초등: 그린 그림으로 배운 모델을 그 그림으로 채점
+          const r: EvalResult = await m.evaluate(ctx.images);
+          this.hooks.preview(s.id, r.accuracy !== undefined ? `배운 그림 ${score(r.accuracy, r.count)}` : '');
+          this.hooks.panel((p) => ({ ...p, accuracy: { value: r.accuracy, on: '배운 그림', count: r.count } }));
           break;
         }
         const ev = anyEval(ctx);
@@ -469,7 +508,7 @@ export class Runner {
         const r: EvalResult = await m.evaluate(set);
         if (ctx.test) ctx.evalTest = r; else if (ctx.val) ctx.evalVal = r;
         if (s.op === 'eval_accuracy') {
-          this.hooks.preview(s.id, r.accuracy !== undefined ? `${on} ${pct(r.accuracy)}` : `MSE ${r.mse?.toFixed(2)}`);
+          this.hooks.preview(s.id, r.accuracy !== undefined ? `${on} ${score(r.accuracy, r.count)}` : `MSE ${r.mse?.toFixed(2)}`);
           this.hooks.panel((p) => ({
             ...p,
             accuracy: { value: r.accuracy, mse: r.mse, on, count: r.count },
@@ -506,6 +545,7 @@ export class Runner {
         break;
       }
       case 'model_tree':
+        if (!ctx.data && ctx.images) { ctx.model = await e.createModel('tree', { maxDepth: Number(a.DEPTH) }); break; }
         this.needClassification(s, ctx);
         ctx.model = await e.createModel('tree', { maxDepth: Number(a.DEPTH) });
         break;
@@ -674,9 +714,39 @@ export class Runner {
       }
       case 'vis_live': {
         const m = ctx.model ?? this.fail(s, '먼저 모델을 학습해야 해요.');
-        if (m.type !== 'transfer') this.fail(s, '실시간 예측은 사진 분류 모델에서 써요.');
+        if (m.type !== 'transfer' && !(ctx.images && !ctx.data)) this.fail(s, '실시간 예측은 사진·그림 분류 모델에서 써요.');
         const names = ctx.images!.classes.filter((c) => c.samples.length).map((c) => c.name);
-        this.hooks.panel((p) => ({ ...p, live: { model: m, classNames: names }, focus: 'webcam' }));
+        const drawn = ctx.images?.name === '그린 그림';
+        this.hooks.panel((p) => ({ ...p, live: { model: m, classNames: names }, liveDraw: drawn, focus: drawn ? 'draw' : 'webcam' }));
+        break;
+      }
+      case 'vis_cards': {
+        const m = ctx.model ?? this.fail(s, '먼저 모델을 학습해야 해요.');
+        const items: NonNullable<ResultState['cards']>['items'] = [];
+        let on = '';
+        if (ctx.images && !ctx.data) {
+          on = ctx.images.name;
+          const names = ctx.images.classes.map((c) => c.name);
+          for (const c of ctx.images.classes) for (const img of c.samples.slice(-8)) {
+            const pr = await m.predict(img);
+            const pred = names[pr.value] ?? String(pr.value);
+            items.push({ truth: c.name, pred, ok: pred === c.name, img: shrink(img) });
+          }
+        } else {
+          const set = (ctx.test ?? ctx.val ?? this.trainSet(ctx)) as TabularDataset | undefined;
+          if (!set) this.fail(s, '먼저 데이터를 불러와야 해요.');
+          if (set!.task !== 'classification') this.fail(s, '그림 카드는 나누기(분류) 문제에서 써요.');
+          on = ctx.test ? '테스트' : ctx.val ? '검증' : '훈련';
+          const cn = set!.classNames ?? [];
+          for (const row of set!.rows.slice(0, 20)) {
+            const pr = await m.predict(row.x);
+            const card = (row as { card?: string }).card;
+            items.push({ truth: cn[row.y] ?? String(row.y), pred: cn[pr.value] ?? String(pr.value), ok: pr.value === row.y, text: card ?? set!.features.map((f, k) => `${f} ${row.x[k]}`).join(' · '), card });
+          }
+        }
+        const right = items.filter((x) => x.ok).length;
+        this.hooks.preview(s.id, `${items.length}개 중 ${right}개`);
+        this.hooks.panel((p) => ({ ...p, cards: { items, right, total: items.length, on }, focus: 'chart' }));
         break;
       }
       case 'vis_say': {

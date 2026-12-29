@@ -32,7 +32,7 @@ export interface ProgressRecord {
   challenges: Record<string, { passedAt: string; values: Record<string, number> }>;
 }
 
-export interface Settings { teacherMode: boolean; level?: 'high' | 'middle' }
+export interface Settings { teacherMode: boolean; level?: 'high' | 'middle' | 'elementary' }
 
 export const emptyRecord = (): ProgressRecord => ({ format: 'mlblocks-record', version: 1, activities: {}, challenges: {} });
 

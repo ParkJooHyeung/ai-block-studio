@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Blockly from 'blockly/core';
 import type { ActivityDef, BlockNode, StepCheck } from '../activities/schema';
-import { toPartsJson, toWorkspaceJson } from '../activities/schema';
+import { startJson, toWorkspaceJson } from '../activities/schema';
 import { BLOCK_MAP, CATEGORY_MAP } from '../blocks/catalog';
 import { setOpenBlockHandler } from '../blocks/register';
 import { getEngine, preloadImageModel } from '../engine';
@@ -16,7 +16,8 @@ import { GuidePanel } from './GuidePanel';
 import { photoStore } from './photos';
 import { ResultPanel, type Tab } from './ResultPanel';
 import { TeacherPanel } from './Teacher';
-import { setLevel } from '../level';
+import { setElemOverrides } from '../blocks/middleFields';
+import { HOME, PROBLEMS_HASH, setLevel, type Level } from '../level';
 import { charEmit } from '../character/bus';
 import { unlockNext } from '../character/prefs';
 import { CharacterDock, type BlockInfo } from '../character/Dock';
@@ -25,8 +26,11 @@ import type { Stage } from '../character/events';
 type Progress = SavedProject['progress'];
 
 export function ActivityPage({ activity, useSolution }: { activity: ActivityDef; useSolution: boolean }) {
-  const middle = activity.level === 'middle';
-  setLevel(middle ? 'middle' : 'high'); // 블록을 만들기 전에 정해야 3단계 칸이 적용된다
+  const lv: Level = activity.level ?? 'high';
+  const middle = lv !== 'high'; // 중학교·초등: 쉬운 칸, 코드 숨김
+  const elem = lv === 'elementary';
+  setElemOverrides({ twoSteps: activity.twoSteps, blockIcons: activity.blockIcons, blockNames: activity.blockNames });
+  setLevel(lv); // 블록을 만들기 전에 정해야 3단계·2단계 칸이 적용된다
   const store = getStore();
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
   const runner = useRef<Runner | null>(null);
@@ -45,14 +49,18 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   const [showCode, setShowCode] = useState(false);
   const [teacher, setTeacher] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  // 교사 진행 모드 (초등 기본 수업 형태: 교사가 큰 화면에서 단계를 넘긴다)
+  const [pace, setPace] = useState(false);
   useEffect(() => { store.getSettings().then((x) => setTeacher(!!x.teacherMode)); }, [store]);
   const [record, setRecord] = useState<ProgressRecord | null>(null);
   const [grades, setGrades] = useState<Record<string, GradeResult>>({});
 
   const usesWebcam = activity.toolbox.includes('data_webcam');
+  const usesDraw = activity.toolbox.includes('data_doodle');
   const tabs: Tab[] = useMemo(() => {
     const t: Tab[] = ['chart', 'data'];
     if (usesWebcam) t.splice(0, 2, 'webcam', 'chart');
+    if (usesDraw) t.splice(0, 2, 'draw', 'chart');
     if (!middle) t.push('code'); // 중학교는 수식·코드를 숨긴다 // 읽기 전용 코드 보기는 모든 단원에서 열어 둔다 (교사 판단으로 숨길 수 있게 showCode 예약)
     return t;
   }, [activity, usesWebcam]);
@@ -65,11 +73,11 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
       if (!alive) return;
       // 예전(블록이 미리 맞춰진 채 시작) 저장본은 작업대를 쓰지 않고, 흩어진 블록에서 다시 시작한다
       const keep = saved?.layout === 'parts' ? saved.workspace : undefined;
-      setInitial(keep ?? (useSolution && activity.solution ? toWorkspaceJson(activity.solution) : toPartsJson(activity.startBlocks)));
+      setInitial(keep ?? (useSolution && activity.solution ? toWorkspaceJson(activity.solution) : startJson(activity)));
       if (saved) { setProgress(saved.progress); setSavedAt(saved.updatedAt); }
       setFiles(await store.listFiles());
       setRecord(await store.getRecord());
-      setTab(usesWebcam ? 'webcam' : 'chart');
+      setTab(usesWebcam ? 'webcam' : usesDraw ? 'draw' : 'chart');
       if (usesWebcam) preloadImageModel();
     })();
     return () => { alive = false; runner.current?.stop(); };
@@ -298,7 +306,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   function restoreStart() {
     if (!ws.current || !confirmReset()) return;
     ws.current.clear();
-    Blockly.serialization.workspaces.load(toPartsJson(activity.startBlocks), ws.current);
+    Blockly.serialization.workspaces.load(startJson(activity), ws.current);
   }
   const [confirming, setConfirming] = useState(false);
   function confirmReset() { if (!confirming) { setConfirming(true); showToast('한 번 더 누르면 처음 상태(흩어진 블록)로 되돌려요.'); setTimeout(() => setConfirming(false), 3000); return false; } setConfirming(false); return true; }
@@ -306,6 +314,11 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   const webcamClasses = useMemo(() => {
     void wsVersion;
     return [...new Set((ws.current?.getAllBlocks(false) ?? []).filter((b) => b.type === 'data_webcam').map((b) => String(b.getFieldValue('CLASS')).trim()).filter(Boolean))];
+  }, [wsVersion]);
+
+  const drawClasses = useMemo(() => {
+    void wsVersion;
+    return [...new Set((ws.current?.getAllBlocks(true) ?? []).filter((b) => b.type === 'data_doodle').map((b) => String(b.getFieldValue('CLASS')).trim()).filter(Boolean))];
   }, [wsVersion]);
 
   const code = useMemo(() => {
@@ -318,9 +331,9 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   const info = blockInfo ? BLOCK_MAP[blockInfo] : null;
 
   return (
-    <div className="activity">
+    <div className={`activity ${pace ? 'pace' : ''}`}>
       <header className="toolbar">
-        <a href={activity.problem ? (middle ? '#middle-problems' : '#problems') : activity.track === 'history' ? '#history' : middle ? '#middle' : '#high'} className="back" aria-label="활동 목록으로">←</a>
+        <a href={activity.problem ? PROBLEMS_HASH[lv] : activity.track === 'history' ? '#history' : HOME[lv]} className="back" aria-label="활동 목록으로">←</a>
         <div className="title"><span className="aid">{activity.id}</span> {activity.title}</div>
         <div className="run-controls" role="group" aria-label="실행">
           <button className="btn run" onClick={() => run(false)} disabled={status === 'running'} title="실행 (Ctrl+Enter)">▶ {status === 'paused' || status === 'stepping' ? '이어서' : '실행'}</button>
@@ -331,6 +344,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
         </div>
         <div className="file-controls">
           {teacher && !activity.problem && <button className={`btn ghost ${showGuide ? 'on' : ''}`} onClick={() => setShowGuide(!showGuide)}>📋 지도안</button>}
+          {teacher && !activity.problem && <button className={`btn ghost ${pace ? 'on' : ''}`} onClick={() => setPace(!pace)} title="교사가 넘길 때까지 다음 단계를 잠그고 글씨를 크게 해요">🧑‍🏫 진행 모드</button>}
           {!middle && <button className={`btn ghost ${showCode ? 'on' : ''}`} onClick={() => { setShowCode(!showCode); setTab(showCode ? 'chart' : 'code'); }}>{'</>'} 코드</button>}
           <button className="btn ghost" onClick={exportProject}>내보내기</button>
           <label className="btn ghost">가져오기<input type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} /></label>
@@ -341,7 +355,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
       {showGuide && <TeacherPanel id={activity.id} onClose={() => setShowGuide(false)} />}
       <div className="workspace-row">
         <GuidePanel activity={activity} progress={progress} canNext={checkOk(activity.steps[progress.step]?.check)} onStep={goStep} onQuiz={answerQuiz} onAssembleHint={assembleHint}
-          grades={grades} record={record} onComplete={completeActivity} />
+          grades={grades} record={record} onComplete={completeActivity} elem={elem} pace={pace} ranThisStep={runs > runsAtStep} />
         <main className="editor" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(false); }}>
           {initial !== null && (
             <BlockEditor
@@ -354,11 +368,11 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
             />
           )}
         </main>
-        <ResultPanel result={result} tab={tab} onTab={setTab} tabs={tabs} webcamClasses={webcamClasses} code={code}
+        <ResultPanel result={result} tab={tab} onTab={setTab} tabs={tabs} webcamClasses={webcamClasses} drawClasses={drawClasses} code={code}
           files={files} onUpload={upload} onRemoveFile={async (n) => { await store.removeFile(n); setFiles(await store.listFiles()); }} />
       </div>
       {toast && <div className="toast" role="status">{toast}</div>}
-      <CharacterDock level={middle ? 'middle' : 'high'} status={status} result={result} metrics={lastMetrics.current} blocks={charBlocks} runs={runs} stage={(activity as { stage?: Stage }).stage} />
+      <CharacterDock level={lv} status={status} result={result} metrics={lastMetrics.current} blocks={charBlocks} runs={runs} stage={(activity as { stage?: Stage }).stage} />
       {info && (
         <div className="modal-back" onClick={() => setBlockInfo(null)}>
           <div className="modal" role="dialog" aria-label="블록 열어보기" onClick={(e) => e.stopPropagation()}>

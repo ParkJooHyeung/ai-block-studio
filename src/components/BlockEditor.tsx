@@ -20,13 +20,17 @@ export function BlockEditor({ toolbox, initial, onReady, onChange, onToast }: Pr
 
   useEffect(() => {
     registerBlocks();
+    // 초등: 터치로 대충 가까이 놓아도 끼워지게 판정 거리를 넓힌다 (기본 28)
+    const elem = getLevel() === 'elementary';
+    Blockly.config.snapRadius = elem ? 56 : 28;
+    Blockly.config.connectingSnapRadius = elem ? 68 : 48;
     const ws = Blockly.inject(host.current!, {
       toolbox: makeToolbox(toolbox),
       theme: makeTheme(),
       renderer: 'thrasos',
       plugins: { connectionChecker: 'ml_checker' },
       grid: { spacing: 24, length: 2, colour: '#dde3ec', snap: true },
-      zoom: { controls: true, wheel: true, startScale: getLevel() === 'middle' ? 1.1 : 0.95, maxScale: 2, minScale: 0.5 },
+      zoom: { controls: true, wheel: true, startScale: getLevel() === 'elementary' ? 1.3 : getLevel() === 'middle' ? 1.1 : 0.95, maxScale: 2, minScale: 0.5 },
       trashcan: true,
       move: { scrollbars: true, drag: true, wheel: false },
       sounds: false,

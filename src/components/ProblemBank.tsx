@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getActivity } from '../activities';
-import { isMiddleProblem, parseNumber, problemsFor, solvedKey, type Problem } from '../problems';
+import { levelOfProblem, parseNumber, problemsFor, solvedKey, type Problem } from '../problems';
+import { HOME, PROBLEMS_HASH, type Level } from '../level';
 import { setLevel } from '../level';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 
@@ -19,9 +20,9 @@ function useRecord() {
 }
 
 /** #problems: 문제 은행 목록 */
-export function ProblemBank({ middle = false }: { middle?: boolean }) {
-  setLevel(middle ? 'middle' : 'high');
-  const PROBLEMS = useMemo(() => problemsFor(middle), [middle]);
+export function ProblemBank({ level = 'high' }: { level?: Level }) {
+  setLevel(level);
+  const PROBLEMS = useMemo(() => problemsFor(level), [level]);
   const { record } = useRecord();
   const [kind, setKind] = useState<'all' | Problem['kind']>('all');
   const [diff, setDiff] = useState(0);
@@ -33,7 +34,7 @@ export function ProblemBank({ middle = false }: { middle?: boolean }) {
     <div className="home problems">
       <header className="home-head">
         <div>
-          <a href={middle ? '#middle' : '#high'} className="back" aria-label="단계 지도로">←</a>
+          <a href={HOME[level]} className="back" aria-label="단계 지도로">←</a>
           <h1>📝 문제 은행</h1>
           <p>활동에서 배운 것을 문제로 다시 풀어 봐요. 조립 문제는 블록을 직접 맞춰 실행하면 자동으로 채점돼요.</p>
           <p className="muted small">{PROBLEMS.length}문제 중 {solved}개 풀었어요 · 기록은 이 기기에만 저장돼요</p>
@@ -70,10 +71,10 @@ export function ProblemBank({ middle = false }: { middle?: boolean }) {
 
 /** #P057 같은 객관식·계산 문제 화면 */
 export function QuizProblem({ problem: p }: { problem: Problem }) {
-  const middle = isMiddleProblem(p);
-  setLevel(middle ? 'middle' : 'high');
-  const PROBLEMS = problemsFor(middle);
-  const bank = middle ? '#middle-problems' : '#problems';
+  const lv = levelOfProblem(p);
+  setLevel(lv);
+  const PROBLEMS = problemsFor(lv);
+  const bank = PROBLEMS_HASH[lv];
   const { record, markSolved } = useRecord();
   const [chosen, setChosen] = useState<number | undefined>();
   const [input, setInput] = useState('');
