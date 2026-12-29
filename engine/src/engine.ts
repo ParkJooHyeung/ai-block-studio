@@ -1,3 +1,4 @@
+import { CARD_KINDS, generateCards, type CardKind } from './data/elementary';
 import { EngineError } from './core/errors';
 import { loadCSV } from './data/csv';
 import { generators } from './data/generators';
@@ -130,6 +131,8 @@ export function createEngine(opts: EngineOptions = {}): MLEngine {
   return {
     name: 'ml-engine 0.9',
     async loadSample(name) {
+      // v0.9.7 초등 E4: 손으로 그린 도형은 파일 없이 엔진이 시드 고정으로 만든다
+      if ((CARD_KINDS as string[]).includes(name)) return generateCards(name as CardKind).dataset;
       const id = SAMPLE_IDS[name] ?? name;
       return datasetFromJSON(await loader(id), id);
     },

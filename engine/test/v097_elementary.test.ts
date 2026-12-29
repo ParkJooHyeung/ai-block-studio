@@ -62,7 +62,7 @@ describe('v0.9.7 초등: 노이즈 → 그림, 카드', () => {
   });
   it('카드 3종: 시드 고정, fruit_cards 는 트리로 잘 나뉜다', async () => {
     for (const k of CARD_KINDS) expect(generateCards(k).dataset.rows).toEqual(generateCards(k).dataset.rows);
-    const f = generateCards('fruit_cards');
+    const f = generateCards('fruit_grape_cards');
     const t = new TreeModel({ maxDepth: 2 }); await t.fit(f.dataset);
     expect((await t.evaluate(f.dataset)).accuracy).toBeGreaterThan(0.95);
   });
