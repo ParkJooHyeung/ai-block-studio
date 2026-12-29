@@ -171,6 +171,8 @@ export interface ModelConfig {
 
 /** 학습 중 한 걸음(에폭)마다 엔진이 보내는 상태 */
 export interface StepInfo {
+  /** [v0.9.6] 이 걸음에서 새로 감지한 발산·과적합 (engine/src/core/signals.ts) */
+  signals?: import('../../engine/src/core/signals').Signal[];
   /** [v0.5] 이 에폭에 걸린 시간(ms)과 계산 장치 (T2) */
   ms?: number;
   backend?: string;
@@ -257,6 +259,8 @@ export interface InspectRequest {
 }
 
 export interface Inspection {
+  /** [v0.9.6] 모든 모델: 같은 모양의 구조 요약 */
+  structure?: import('../../engine/src/core/signals').StructureSummary;
   type: ModelType;
   /** grid[iy][ix] = 클래스 번호, gridProb[iy][ix] = 그 클래스 확률 */
   grid?: number[][];

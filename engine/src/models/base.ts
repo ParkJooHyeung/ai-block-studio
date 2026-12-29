@@ -1,5 +1,6 @@
 import { EngineError } from '../core/errors';
 import { sleep0 } from '../core/util';
+import { SignalTracker, describeStructure } from '../core/signals';
 import type { Dataset, EvalResult, FitOptions, ImageInput, InspectRequest, Inspection, ModelConfig, ModelHandle, ModelType, Prediction, StepInfo } from '../types';
 
 /** 모든 모델의 공통 부분: 설정, 반복 학습 루프, 중단 처리 */
@@ -12,6 +13,13 @@ export abstract class BaseModel implements ModelHandle {
   constructor(config: ModelConfig = {}) {
     this.config = { ...config };
     this.validate(this.config);
+    // v0.9.6 모든 모델의 inspect() 에 같은 모양의 구조 요약(structure)을 붙인다 (캐릭터 모양 변화용)
+    const own = this.inspect.bind(this);
+    this.inspect = async (req?: InspectRequest) => {
+      const ins = await own(req);
+      const def = (this as unknown as { defaultBlocks?: () => import('../types').LayerBlock[] }).defaultBlocks;
+      return { ...ins, structure: describeStructure(this.type, this.config, def ? def.call(this) : undefined) };
+    };
   }
 
   /** 설정 값 검사. 잘못되면 EngineError('BAD_CONFIG') */
@@ -42,9 +50,13 @@ export abstract class BaseModel implements ModelHandle {
     const epochs = Math.max(1, Math.round(opts.epochs ?? 1));
     let last: StepInfo | undefined;
     let t = Date.now();
+    const tracker = new SignalTracker();
     for (let e = 0; e < epochs; e++) {
       if (opts.signal?.aborted) break;
       last = await this.step(data, { validation: opts.validation });
+      // v0.9.6 발산·과적합 감지: 새로 생긴 이벤트가 있을 때만 signals 를 붙인다
+      const sig = tracker.push(last);
+      if (sig.length) last = { ...last, signals: sig };
       opts.onStep?.(last);
       if (last.diverged || last.converged) break;
       // 메인 스레드에서 돌아도 화면이 멈추지 않게 약 30ms마다 양보
