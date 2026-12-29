@@ -45,6 +45,7 @@ export function buildEval(d: TabularDataset, preds: Prediction[], task: 'classif
     classNames,
     mistakes: [],
   };
+  res.items = actual.slice(0, 200).map((y, i) => ({ index: i, label: y, predicted: predicted[i], correct: y === predicted[i], ...(preds[i].probs ? { confidence: Math.round(Math.max(...preds[i].probs!) * 1000) / 1000 } : {}) }));
   for (let i = 0; i < actual.length && res.mistakes!.length < 50; i++)
     if (actual[i] !== predicted[i]) res.mistakes!.push({ x: d.rows[i].x, y: actual[i], predicted: predicted[i], index: i });
   if (classNames.length === 2) {

@@ -76,3 +76,4 @@ export * from './models/forecast';
 export * from './rec/rec';
 export * from './data/labeling';
 export { SIGNAL_THRESHOLDS, SignalTracker, divergeSignal, overfitSignal, biasSignal, describeStructure, type Signal, type SignalKind, type SignalLevel, type StructureSummary } from './core/signals';
+export * from './data/elementary';
