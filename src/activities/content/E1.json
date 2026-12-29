@@ -1,0 +1,393 @@
+{
+ "id": "E1",
+ "level": "elementary",
+ "grade": "5~6",
+ "unit": 1,
+ "tier": "basic",
+ "title": "과일 카드 나누기",
+ "minutes": 40,
+ "summary": "사람이 정한 규칙으로 과일 카드를 나눠 보고, 예시를 보고 배우는 AI와 비교한다.",
+ "goals": [
+  "사람이 규칙을 정해 주는 프로그램과 예시를 보고 배우는 AI의 차이를 말할 수 있어요.",
+  "AI가 배우려면 예시(데이터)가 필요하다는 것을 알아요."
+ ],
+ "concepts": [
+  "rule",
+  "learning",
+  "example",
+  "data"
+ ],
+ "dataset": "fruit_cards",
+ "engine": {
+  "type": "knn"
+ },
+ "explanation": {
+  "title": "규칙을 알려 줄까, 예시를 보여 줄까?",
+  "body": [
+   "컴퓨터에게 일을 시키는 방법은 두 가지예요. 하나는 사람이 '길쭉하면 바나나야'처럼 규칙을 하나하나 알려 주는 방법이에요.",
+   "다른 하나는 사과, 바나나, 귤 카드를 많이 보여 주고 컴퓨터가 스스로 알아내게 하는 방법이에요. 이것을 '배운다(학습)'고 하고, 이렇게 배우는 프로그램을 인공지능(AI)이라고 불러요.",
+   "과일 종류가 많아지면 규칙을 다 만들기 어려워요. 그럴 때 예시를 보고 배우는 AI가 힘을 내요."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "model_rule",
+  "model_knn",
+  "train_fit",
+  "vis_cards"
+ ],
+ "blockNames": {
+  "data_sample": "과일 카드 꺼내기",
+  "data_split": "공부 카드와 시험 카드 나누기",
+  "model_rule": "내가 정한 규칙",
+  "model_knn": "닮은 카드 보고 고르기",
+  "train_fit": "공부하기",
+  "vis_cards": "그림 카드로 보기"
+ },
+ "blockIcons": {
+  "model_rule": "📏",
+  "model_knn": "👫"
+ },
+ "startLayout": "half",
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_cards"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_rule",
+   "fields": {
+    "IF": "길쭉하면",
+    "THEN": "바나나",
+    "ELSE": "사과"
+   },
+   "loose": true
+  },
+  {
+   "type": "vis_cards",
+   "loose": true
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_cards"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  }
+ ],
+ "solutionParts": {
+  "rule": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_sample",
+    "fields": {
+     "NAME": "fruit_cards"
+    }
+   },
+   {
+    "type": "data_split",
+    "fields": {
+     "RATIO": 80,
+     "AS": "test"
+    }
+   },
+   {
+    "type": "model_rule",
+    "fields": {
+     "IF": "길쭉하면",
+     "THEN": "바나나",
+     "ELSE": "사과"
+    }
+   },
+   {
+    "type": "vis_cards"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 5,
+   "text": "과일 가게 로봇이 사과, 바나나, 귤을 나누는 일을 맡았어요. 로봇에게 어떻게 알려 주면 좋을까요? 친구와 함께 과일 카드를 손으로 나눠 보고, 어떤 기준으로 나눴는지 말해 봐요.",
+   "widget": null,
+   "check": null,
+   "picture": "🍎🍌🍊"
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'내가 정한 규칙: 길쭉하면 바나나, 아니면 사과' 블록이 이미 붙어 있어요. 흩어진 '그림 카드로 보기' 블록을 맨 아래에 붙이고 ▶ 실행을 눌러요.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_cards"
+   },
+   "hint": "블록 아래쪽 돌기와 위쪽 홈이 맞아야 딸깍 붙어요.",
+   "lock": "run"
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "시험 카드 몇 장 중 몇 장을 맞혔나요? 어떤 과일을 자꾸 틀렸나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "18장 중 12장쯤 맞혀요(규칙 하나로는 많아야 3장 중 2장꼴, 전체 카드 기준 67%). 바나나는 다 맞히지만 귤은 모두 '사과'라고 해서 틀려요. 규칙에 귤이 없기 때문이에요."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "규칙 칸을 '빨가면 → 사과'로 바꿔 보는 등 규칙을 여러 번 바꿔 실행해 봐요. 귤까지 맞히는 규칙 하나를 찾을 수 있나요?",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 3,
+   "text": "규칙 하나로 세 과일을 모두 나눌 수 있었나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "규칙 하나로는 두 가지밖에 못 나눠서 한 가지 과일은 꼭 틀려요. 규칙을 두 개 써야(길쭉하면 바나나, 빨가면 사과, 아니면 귤) 거의 다 맞혀요. 과일이 열 가지라면 규칙이 훨씬 많아져요."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "이번에는 규칙 대신 배우는 AI를 써요. '내가 정한 규칙'을 떼어 내고 '닮은 카드 보고 고르기' → '공부하기'를 그 자리에 붙여 실행해요.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "model_knn"
+   },
+   "lock": "run"
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "배우는 AI는 18장 중 몇 장을 맞혔나요? 규칙을 알려 주지 않았는데 어떻게 맞혔을까요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "18장을 거의 다 맞혀요(나누는 방법 30가지 평균 100%). 공부 카드 72장을 보고, 새 카드와 가장 닮은 카드가 무엇인지 찾아 따라 했기 때문이에요."
+  },
+  {
+   "kind": "quiz",
+   "id": "E1-q1",
+   "minutes": 1,
+   "text": "사람이 '길쭉하면 바나나'라고 정해 준 것은 무엇일까요?",
+   "choices": [
+    "시험",
+    "규칙",
+    "그림",
+    "예시"
+   ],
+   "answer": 1,
+   "explain": "사람이 직접 정해 준 것은 규칙이에요. AI는 예시를 보고 스스로 알아내요.",
+   "widget": null,
+   "check": null,
+   "picture": "📏"
+  },
+  {
+   "kind": "quiz",
+   "id": "E1-q2",
+   "minutes": 1,
+   "text": "배우는 AI에게 꼭 필요한 것은?",
+   "choices": [
+    "색연필",
+    "많은 예시(데이터)",
+    "큰 화면",
+    "빠른 손"
+   ],
+   "answer": 1,
+   "explain": "AI는 예시를 보고 배워요. 예시를 데이터라고 해요.",
+   "widget": null,
+   "check": null,
+   "picture": "🗂️"
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "정리하기: 오늘 알게 된 것을 한 문장으로 말해 봐요. 그리고 함께 생각해 봐요. 로봇이 과일을 잘못 나누면 누가 곤란할까요? 그럴 때 사람은 무엇을 해야 할까요?",
+   "widget": null,
+   "check": null,
+   "wrap": true,
+   "picture": "💬"
+  }
+ ],
+ "challenges": [
+  {
+   "id": "E1-c1",
+   "title": "규칙 박사",
+   "text": "규칙 하나로 시험 카드를 3장 중 2장꼴(60%) 넘게 맞혀 보세요.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.6
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_rule"
+    ]
+   },
+   "basis": "규칙 하나 최고 0.667 (세 과일 중 하나는 꼭 틀림). 엔진 시드 42: 12/18"
+  },
+  {
+   "id": "E1-c2",
+   "title": "배우는 AI",
+   "text": "닮은 카드 보고 고르기로 시험 카드를 10장 중 9장꼴 넘게 맞혀 보세요.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_knn"
+    ]
+   },
+   "basis": "30번 평균 0.998, 가장 낮을 때 0.944. 엔진 시드 42: 18/18"
+  }
+ ],
+ "ethics": "로봇이 과일을 잘못 나누면 누가 곤란할까요? 그럴 때 사람은 무엇을 해야 할까요?",
+ "ethicsTeacherNote": "AI의 판단도 틀릴 수 있고, 사람이 확인해야 함. [6실05-05] 영향 탐색의 출발점.",
+ "showCode": false,
+ "solutionExpect": {
+  "reference": "qa/reference-values.json → E1_*, E3_fruit_knn.take50_K1",
+  "testCards": 18,
+  "rule": 0.667,
+  "knn": 0.998,
+  "note": "fruit_cards 90장(과일마다 30장). 시험 카드 18장. model_rule 기준: 길쭉한 정도 > 5, 빨간 정도 > 6, 크기 > 10cm, 작은 = 크기 ≤ 10cm"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "규칙과 닮은 카드 블록을 함께 붙임",
+   "message": "규칙 블록과 AI 블록 중 하나만 써요. 하나를 떼어 내요."
+  },
+  {
+   "pattern": "닮은 카드 블록 뒤에 공부하기가 없음",
+   "message": "AI는 먼저 공부해야 해요. '공부하기'를 붙여 줘요."
+  }
+ ],
+ "glossary": [
+  "ai",
+  "rule",
+  "learning",
+  "data",
+  "example"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "fruit_cards"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_rule",
+   "fields": {
+    "IF": "길쭉하면",
+    "THEN": "바나나",
+    "ELSE": "사과"
+   }
+  },
+  {
+   "type": "vis_cards"
+  }
+ ],
+ "stage": {
+  "intensity": "strong",
+  "scene": "fruit_shop",
+  "props": [
+   "fruit_basket",
+   "ruler"
+  ],
+  "shape": [
+   "model_rule.IF",
+   "model_knn.K"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "과일 가게에 왔어요! 사과, 바나나, 귤을 어떻게 나눌까요?"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "귤은 어떻게 하죠? 규칙에 귤이 없어요!",
+    "state": "puzzled",
+    "if": {
+     "metric": "testAccuracy",
+     "op": "<",
+     "value": 0.8
+    }
+   },
+   {
+    "on": "trainEnd",
+    "say": "카드를 보고 공부했어요. 규칙을 안 알려 줘도 알 것 같아요!",
+    "state": "joy"
+   },
+   {
+    "on": "runEnd",
+    "say": "거의 다 맞혔어요! 예시를 보고 배웠어요!",
+    "state": "celebrate",
+    "if": {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   }
+  ]
+ }
+}

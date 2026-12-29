@@ -1,0 +1,326 @@
+{
+ "id": "E2",
+ "level": "elementary",
+ "grade": "5~6",
+ "unit": 1,
+ "tier": "basic",
+ "title": "내가 그린 모양 맞히기",
+ "minutes": 40,
+ "summary": "동그라미와 세모를 직접 그려 AI에게 가르치고, 새로 그린 그림을 맞히는지 확인한다.",
+ "goals": [
+  "내가 만든 예시(그림)로 AI를 가르칠 수 있어요.",
+  "예시를 모으고 → 공부하고 → 시험 보는 순서를 말할 수 있어요."
+ ],
+ "concepts": [
+  "data",
+  "example",
+  "learning",
+  "test"
+ ],
+ "dataset": "drawing",
+ "engine": {
+  "type": "knn"
+ },
+ "explanation": {
+  "title": "내 그림이 AI의 교과서",
+  "body": [
+   "AI는 우리가 보여 준 예시로 배워요. 오늘은 우리가 직접 그린 그림이 AI의 교과서예요.",
+   "동그라미 그림 몇 장, 세모 그림 몇 장을 보여 주면 AI는 새 그림이 어느 쪽과 더 닮았는지 찾아서 맞혀요.",
+   "그림은 이 화면 안에만 있고 저장되거나 밖으로 나가지 않아요."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_doodle",
+  "model_knn",
+  "train_fit",
+  "vis_cards"
+ ],
+ "blockNames": {
+  "data_doodle": "그림 예시 모으기",
+  "model_knn": "닮은 그림 보고 고르기",
+  "train_fit": "공부하기",
+  "vis_cards": "그림 카드로 보기"
+ },
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_doodle",
+   "fields": {
+    "CLASS": "동그라미"
+   }
+  },
+  {
+   "type": "data_doodle",
+   "fields": {
+    "CLASS": "세모"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_doodle",
+   "fields": {
+    "CLASS": "동그라미"
+   }
+  },
+  {
+   "type": "data_doodle",
+   "fields": {
+    "CLASS": "세모"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "친구에게 '동그라미'가 무엇인지 말로만 설명하기는 어려워요. 그림을 몇 장 보여 주면 금방 알아요. AI도 그럴까요?",
+   "widget": null,
+   "check": null,
+   "picture": "⭕🔺"
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "흩어진 블록을 ▶ 아래에 차례로 붙여요: '그림 예시 모으기 [동그라미]' → '그림 예시 모으기 [세모]' → '닮은 그림 보고 고르기' → '공부하기' → '그림 카드로 보기'.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_cards"
+   },
+   "hint": "예시 모으기 → 공부하기 → 보기 순서예요."
+  },
+  {
+   "kind": "task",
+   "minutes": 8,
+   "text": "[그리기] 탭에서 동그라미를 5장, 세모를 5장 그려요. 크기와 자리를 조금씩 다르게 그려 봐요. 다 그리면 ▶ 실행을 눌러요.",
+   "widget": "draw",
+   "check": {
+    "type": "ran"
+   },
+   "lock": "run"
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'시험 그림' 칸에 동그라미나 세모를 새로 5장 그려 AI에게 물어봐요.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "새 그림 5장 중 몇 장을 맞혔나요? 틀린 그림은 어떻게 생겼나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "대부분 맞혀요. 아주 작게 그리거나 구석에 그리거나 선이 끊긴 그림은 틀리기 쉬워요. 공부한 그림과 많이 다르게 생겼기 때문이에요."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "틀린 그림과 비슷한 그림을 공부 그림에 몇 장 더 그려 넣고 다시 실행해요.",
+   "widget": "draw",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "E2-q1",
+   "minutes": 1,
+   "text": "AI에게 세모를 가르치려면 무엇을 보여 줘야 할까요?",
+   "choices": [
+    "빈 종이",
+    "세모 그림 여러 장",
+    "숫자",
+    "동그라미 한 장"
+   ],
+   "answer": 1,
+   "explain": "가르치고 싶은 것의 예시를 여러 장 보여 줘요.",
+   "widget": null,
+   "check": null,
+   "picture": "🔺🔺🔺"
+  },
+  {
+   "kind": "quiz",
+   "id": "E2-q2",
+   "minutes": 1,
+   "text": "아주 작은 세모를 틀렸다면 어떻게 하면 좋을까요?",
+   "choices": [
+    "화면을 닦는다",
+    "작은 세모 예시를 더 그려 준다",
+    "AI를 끈다",
+    "동그라미를 지운다"
+   ],
+   "answer": 1,
+   "explain": "비슷한 예시를 더 보여 주면 더 잘 맞혀요.",
+   "widget": null,
+   "check": null,
+   "picture": "🔺"
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "정리하기: 오늘 알게 된 것을 한 문장으로 말해 봐요. 그리고 함께 생각해 봐요. 내가 그린 그림이 AI 공부에 쓰인다면, 그 그림은 누구의 것일까요?",
+   "widget": null,
+   "check": null,
+   "wrap": true,
+   "picture": "💬"
+  }
+ ],
+ "challenges": [
+  {
+   "id": "E2-c1",
+   "title": "다섯 개 중 네 개",
+   "text": "새로 그린 그림 5장 중 4장 넘게 맞혀 보세요.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_doodle"
+    ]
+   },
+   "basis": "아이 그림에 따라 다름. 화면이 '시험 그림'으로 채점",
+   "hint": "모양마다 그림을 더 많이, 다양하게 그려 봐요."
+  },
+  {
+   "id": "E2-c2",
+   "title": "세 가지 모양",
+   "text": "네모도 가르쳐서 세 가지 모양을 맞혀 보세요.",
+   "goals": [
+    {
+     "metric": "classes",
+     "op": ">=",
+     "value": 3
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_doodle"
+    ]
+   },
+   "basis": "블록 구성으로 채점(그림 예시 모으기 3개)"
+  }
+ ],
+ "ethics": "내가 그린 그림이 AI 공부에 쓰인다면, 그 그림은 누구의 것일까요?",
+ "ethicsTeacherNote": "만든 사람의 권리, 데이터의 주인. 그림은 저장되지 않음을 함께 확인.",
+ "showCode": false,
+ "solutionExpect": {
+  "note": "data_doodle = 28×28 흑백 그림. 모양마다 5장 이상. 시험 = '시험 그림' 칸에 새로 그린 그림. 엔진에 28×28 이미지 KNN 필요(화면 계약 5절)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "그림을 한 종류만 그림",
+   "message": "동그라미와 세모를 모두 그려야 AI가 둘을 비교할 수 있어요."
+  },
+  {
+   "pattern": "공부하기 없이 실행",
+   "message": "AI가 그림을 먼저 공부해야 해요."
+  }
+ ],
+ "glossary": [
+  "data",
+  "example",
+  "learning",
+  "test"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_doodle",
+   "fields": {
+    "CLASS": "동그라미"
+   }
+  },
+  {
+   "type": "data_doodle",
+   "fields": {
+    "CLASS": "세모"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  }
+ ],
+ "stage": {
+  "intensity": "strong",
+  "scene": "art_room",
+  "props": [
+   "crayon"
+  ],
+  "shape": [
+   "data.rows"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "그림 그려 줄래요? 동그라미랑 세모를 배우고 싶어요!"
+  },
+  "moments": [
+   {
+    "on": "dataIn",
+    "say": "그림 {n}장! 잘 그렸어요!",
+    "state": "receive"
+   },
+   {
+    "on": "predictRight",
+    "say": "이건 동그라미! 맞죠?",
+    "state": "joy"
+   },
+   {
+    "on": "predictWrong",
+    "say": "어? 세모인 줄 알았어요. 비슷한 그림을 더 보여 줄래요?",
+    "state": "puzzled"
+   }
+  ]
+ }
+}

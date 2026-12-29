@@ -99,12 +99,20 @@ function elementary(block: Blockly.Block) {
       }
     }
   }
+  // 나누기는 늘 '시험용'으로 (초등은 검증을 쓰지 않는다)
+  if (block.type === 'data_split') block.getField('AS')?.setVisible(false);
   const first = block.inputList[0];
   if (!first) return;
   const rename = elemOverrides.blockNames?.[block.type];
   if (rename) {
-    for (const f of first.fieldRow) { if (f instanceof Blockly.FieldLabel) f.setVisible(false); else break; }
-    first.insertFieldAt(0, new Blockly.FieldLabel(rename));
+    // 원래 글자는 모두 숨기고, 이름의 [ ] 자리에 첫 고르기 칸을 둔다: "[적게/많이] 되풀이하기" → [많이▾] 되풀이하기
+    for (const f of first.fieldRow) if (f instanceof Blockly.FieldLabel && !f.name) f.setVisible(false);
+    const m = rename.match(/^(.*?)\[[^\]]*\](.*)$/);
+    const at = first.fieldRow.findIndex((f) => !(f instanceof Blockly.FieldLabel) && f.isVisible());
+    if (m && at >= 0) {
+      if (m[2].trim()) first.insertFieldAt(at + 1, new Blockly.FieldLabel(m[2].trim()));
+      if (m[1].trim()) first.insertFieldAt(at, new Blockly.FieldLabel(m[1].trim()));
+    } else first.insertFieldAt(0, new Blockly.FieldLabel(rename));
   }
   const cat = (block.type.split('_')[0]);
   const icon = elemOverrides.blockIcons?.[block.type] ?? BLOCK_ICONS[block.type] ?? CAT_ICONS[cat];

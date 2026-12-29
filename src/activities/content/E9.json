@@ -1,0 +1,387 @@
+{
+ "id": "E9",
+ "level": "elementary",
+ "grade": "5~6",
+ "unit": 3,
+ "tier": "basic",
+ "title": "한쪽만 배운 로봇",
+ "minutes": 40,
+ "summary": "빨간 사과만 공부한 로봇이 초록 사과를 틀리는 모습을 보고, 데이터가 한쪽으로 치우치면 AI가 불공평해진다는 것을 알아본다.",
+ "goals": [
+  "공부한 예시가 한쪽으로 치우치면 AI가 어떤 경우를 자꾸 틀리는지 말할 수 있어요.",
+  "예시를 골고루 모으는 것이 왜 중요한지 설명할 수 있어요."
+ ],
+ "concepts": [
+  "bias",
+  "fair",
+  "data",
+  "more_data"
+ ],
+ "dataset": "apples_red_only",
+ "engine": {
+  "type": "knn"
+ },
+ "explanation": {
+  "title": "한쪽만 보면 한쪽만 알아요",
+  "body": [
+   "로봇이 빨간 사과만 보고 '사과는 빨개'라고 배웠어요. 그런데 세상에는 초록 사과도 있어요.",
+   "초록 사과를 보면 로봇은 같은 초록색인 라임이라고 해 버려요. 로봇이 나빠서가 아니라 초록 사과를 본 적이 없어서예요.",
+   "사람에 대한 AI도 마찬가지예요. 어떤 친구들의 예시만 모으면 다른 친구들을 자꾸 틀리게 돼요. 그래서 예시는 골고루 모아야 해요."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_group_counts",
+  "model_knn",
+  "train_fit",
+  "vis_cards",
+  "eval_group"
+ ],
+ "blockNames": {
+  "data_sample": "사과 카드 꺼내기",
+  "vis_group_counts": "종류별로 몇 장인지 세기",
+  "model_knn": "닮은 카드 보고 고르기",
+  "train_fit": "공부하기",
+  "vis_cards": "그림 카드로 보기",
+  "eval_group": "종류별로 몇 장 맞혔는지 보기"
+ },
+ "twoSteps": {
+  "model_knn.K": [
+   1,
+   7
+  ]
+ },
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "apples_red_only"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 7
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "종류"
+   }
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "apples_mixed"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 7
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "종류"
+   }
+  }
+ ],
+ "solutionParts": {
+  "before": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_sample",
+    "fields": {
+     "NAME": "apples_red_only"
+    }
+   },
+   {
+    "type": "model_knn",
+    "fields": {
+     "K": 7
+    }
+   },
+   {
+    "type": "train_fit"
+   },
+   {
+    "type": "vis_cards"
+   },
+   {
+    "type": "eval_group",
+    "fields": {
+     "GROUP": "종류"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "과일 가게 로봇이 사과와 라임을 나눠요. 로봇은 사과 카드와 라임 카드로 공부했어요. 시험 날, 처음 보는 초록 사과가 왔어요!",
+   "widget": null,
+   "check": null,
+   "picture": "🍎🍏🟢"
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "흩어진 블록을 차례로 붙여요: '사과 카드 꺼내기 [빨간 사과만]' → '닮은 카드 보고 고르기' → '공부하기' → '그림 카드로 보기' → '종류별로 몇 장 맞혔는지 보기'. 그리고 실행해요.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_group"
+   },
+   "lock": "run"
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "시험 카드 10장 중 몇 장 맞혔나요? 빨간 사과, 초록 사과, 라임은 각각 몇 장 맞혔나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "10장 중 6장이에요. 빨간 사과 4/4, 라임 2/2은 다 맞혔지만 초록 사과는 0/4, 하나도 못 맞혔어요. 초록 사과를 모두 '라임'이라고 했어요."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "'종류별로 몇 장인지 세기' 블록을 맨 위 블록 바로 아래에 끼워 실행해요. 공부 카드에 초록 사과는 몇 장 있나요?",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_group_counts"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 3,
+   "text": "로봇이 초록 사과를 틀린 까닭은 무엇일까요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "공부 카드에 초록 사과가 0장이에요. 빨간 사과 20장과 라임 20장만 있었어요. 로봇은 '초록색이면 라임'이라고 배워 버렸어요."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "'사과 카드 꺼내기'를 [골고루]로 바꿔 실행해요. 초록 사과 20장이 공부 카드에 들어가요.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "이번에는 몇 장 맞혔나요? 초록 사과는요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "10장 중 10장, 초록 사과도 4/4 모두 맞혀요. 시험 카드는 그대로인데 공부 카드를 골고루 바꾸니 달라졌어요."
+  },
+  {
+   "kind": "quiz",
+   "id": "E9-q1",
+   "minutes": 1,
+   "text": "빨간 사과만 공부한 로봇이 초록 사과를 틀렸어요. 무엇을 바꾸면 될까요?",
+   "choices": [
+    "로봇을 끈다",
+    "초록 사과 예시도 보여 준다",
+    "빨간 사과를 더 보여 준다",
+    "초록 사과를 버린다"
+   ],
+   "answer": 1,
+   "explain": "공부 카드를 골고루 모으면 돼요.",
+   "widget": null,
+   "check": null,
+   "picture": "🍏➕"
+  },
+  {
+   "kind": "quiz",
+   "id": "E9-q2",
+   "minutes": 1,
+   "text": "얼굴을 알아보는 AI가 어떤 친구들의 얼굴만 공부했다면?",
+   "choices": [
+    "다른 친구들을 자꾸 틀릴 수 있다",
+    "더 빨라진다",
+    "아무 일도 없다",
+    "모두 똑같이 잘 맞힌다"
+   ],
+   "answer": 0,
+   "explain": "예시가 치우치면 AI도 치우쳐요. 이것을 편향이라고 해요.",
+   "widget": null,
+   "check": null,
+   "picture": "👀"
+  },
+  {
+   "kind": "task",
+   "minutes": 7,
+   "text": "정리하기: 오늘 알게 된 것을 한 문장으로 말해 봐요. 그리고 함께 생각해 봐요. 우리 학교 급식 메뉴를 고르는 AI가 한 학년 친구들의 의견만 들었다면 어떤 일이 생길까요?",
+   "widget": null,
+   "check": null,
+   "wrap": true,
+   "picture": "💬"
+  }
+ ],
+ "challenges": [
+  {
+   "id": "E9-c1",
+   "title": "모두 공평하게",
+   "text": "초록 사과도 모두 맞혀서 종류별 맞힌 수가 고르게 되도록 해 보세요.",
+   "goals": [
+    {
+     "metric": "groupGap",
+     "op": "<=",
+     "value": 0.1
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_group"
+    ]
+   },
+   "basis": "빨간 사과만: 그룹 차이 1.0(초록 사과 0/4) → 골고루: 0(모두 맞힘). numpy K 7 재현, 고정 분할"
+  },
+  {
+   "id": "E9-c2",
+   "title": "열 장 다 맞히기",
+   "text": "시험 카드 10장을 모두 맞혀 보세요.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 1.0
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_knn"
+    ]
+   },
+   "basis": "골고루 10/10"
+  }
+ ],
+ "ethics": "우리 학교 급식 메뉴를 고르는 AI가 한 학년 친구들의 의견만 들었다면 어떤 일이 생길까요?",
+ "ethicsTeacherNote": "편향(bias): 치우친 데이터 → 불공정한 결과. 데이터를 모을 때부터 골고루. [6실05-05].",
+ "showCode": false,
+ "solutionExpect": {
+  "reference": "qa/reference-values.json → E9_*",
+  "redOnly": {
+   "correct_of_10": 6,
+   "빨간 사과": "4/4",
+   "초록 사과": "0/4",
+   "라임": "2/2"
+  },
+  "mixed": {
+   "correct_of_10": 10,
+   "빨간 사과": "4/4",
+   "초록 사과": "4/4",
+   "라임": "2/2"
+  },
+  "note": "apples_* 는 split 칸으로 공부·시험 카드가 정해져 있어 나누기 블록이 없다(fixedSplit). 시험 카드 10장(빨간 사과 4, 초록 사과 4, 라임 2)은 두 데이터에서 같다. 엔진이 fixedSplit 을 따라야 함"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "시험 카드를 바꿈",
+   "message": "시험 카드는 그대로 두고 공부 카드만 바꿔야 비교할 수 있어요."
+  }
+ ],
+ "glossary": [
+  "bias",
+  "fair",
+  "data",
+  "group"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "apples_red_only"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 7
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "종류"
+   }
+  }
+ ],
+ "stage": {
+  "intensity": "strong",
+  "scene": "fruit_shop",
+  "props": [
+   "glasses",
+   "fruit_basket"
+  ],
+  "shape": [],
+  "intro": {
+   "state": "idle",
+   "say": "나는 사과를 잘 알아요! 빨갛고 동그란 거죠?"
+  },
+  "moments": [
+   {
+    "on": "bias",
+    "say": "으앙, 초록 사과는 처음 봐요! 빨간 사과만 공부했나 봐요.",
+    "level": "strong",
+    "state": "panic"
+   },
+   {
+    "on": "bias",
+    "say": "초록 사과를 조금 헷갈려요.",
+    "level": "mild",
+    "state": "puzzled"
+   },
+   {
+    "on": "runEnd",
+    "say": "초록 사과도 알아요! 골고루 봤더니 모두 맞혔어요!",
+    "state": "celebrate",
+    "if": {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 1.0
+    }
+   }
+  ]
+ }
+}

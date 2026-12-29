@@ -14,6 +14,8 @@ import type { StepInfo } from '../engine/types';
 import { BlockEditor } from './BlockEditor';
 import { GuidePanel } from './GuidePanel';
 import { photoStore } from './photos';
+import { soundStore } from './sounds';
+import type { CardSortDef } from './elementary';
 import { ResultPanel, type Tab } from './ResultPanel';
 import { TeacherPanel } from './Teacher';
 import { setElemOverrides } from '../blocks/middleFields';
@@ -57,10 +59,17 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
 
   const usesWebcam = activity.toolbox.includes('data_webcam');
   const usesDraw = activity.toolbox.includes('data_doodle');
+  const usesSound = activity.toolbox.includes('data_sound');
+  const widgets = new Set(activity.steps.map((x) => x.widget));
+  const cardSort = (activity as { cardSort?: CardSortDef }).cardSort;
   const tabs: Tab[] = useMemo(() => {
     const t: Tab[] = ['chart', 'data'];
     if (usesWebcam) t.splice(0, 2, 'webcam', 'chart');
     if (usesDraw) t.splice(0, 2, 'draw', 'chart');
+    if (usesSound) t.splice(0, 2, 'sound', 'chart');
+    if (widgets.has('line_game')) t.push('line');
+    if (cardSort || widgets.has('card_sort')) t.unshift('sort');
+    if (elem && !activity.toolbox.some((b) => b.startsWith('data_sample') || b === 'data_csv')) { const k = t.indexOf('data'); if (k >= 0) t.splice(k, 1); }
     if (!middle) t.push('code'); // 중학교는 수식·코드를 숨긴다 // 읽기 전용 코드 보기는 모든 단원에서 열어 둔다 (교사 판단으로 숨길 수 있게 showCode 예약)
     return t;
   }, [activity, usesWebcam]);
@@ -77,7 +86,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
       if (saved) { setProgress(saved.progress); setSavedAt(saved.updatedAt); }
       setFiles(await store.listFiles());
       setRecord(await store.getRecord());
-      setTab(usesWebcam ? 'webcam' : usesDraw ? 'draw' : 'chart');
+      setTab(usesWebcam ? 'webcam' : usesDraw ? 'draw' : usesSound ? 'sound' : 'chart');
       if (usesWebcam) preloadImageModel();
     })();
     return () => { alive = false; runner.current?.stop(); };
@@ -163,6 +172,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     status: setStatus,
   }, {
     getPhotos: (n) => photoStore.get(n),
+    getSounds: (k) => soundStore.get(k),
     getCsv: (name) => (name ? files.find((f) => f.name === name || f.name === `${name}.csv`) : files[files.length - 1]),
   });
 
@@ -242,6 +252,11 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
       result: () => resultRef.current,
       workspace: () => ws.current && Blockly.serialization.workspaces.save(ws.current),
       ws: () => ws.current,
+      // QA: 작업대의 그림·소리·사진 블록에 시험용 예시를 넣는다
+      fixtures: async () => {
+        const { seedFixtures } = await import('./fixtures');
+        seedFixtures((ws.current?.getAllBlocks(true) ?? []).filter((b) => ['data_doodle', 'data_sound', 'data_webcam'].includes(b.type)).map((b) => ({ type: b.type, cls: String(b.getFieldValue('CLASS')).trim() })));
+      },
     };
   });
 
@@ -263,7 +278,8 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     const p = { ...progress, step: i, completed: [...new Set([...progress.completed, progress.step])] };
     setProgress(p); setRunsAtStep(runs); save(p);
     const w = activity.steps[i]?.widget;
-    if (w === 'data' || w === 'chart' || w === 'webcam' || w === 'code') setTab(w);
+    const map: Record<string, Tab> = { data: 'data', chart: 'chart', webcam: 'webcam', code: 'code', draw: 'draw', sound: 'sound', line_game: 'line', card_sort: 'sort' };
+    if (w && map[w] && tabs.includes(map[w])) setTab(map[w]);
   };
   const answerQuiz = (i: number, choice: number) => {
     const p = { ...progress, quiz: { ...progress.quiz, [i]: choice } };
@@ -316,6 +332,10 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     return [...new Set((ws.current?.getAllBlocks(false) ?? []).filter((b) => b.type === 'data_webcam').map((b) => String(b.getFieldValue('CLASS')).trim()).filter(Boolean))];
   }, [wsVersion]);
 
+  const soundClasses = useMemo(() => {
+    void wsVersion;
+    return [...new Set((ws.current?.getAllBlocks(true) ?? []).filter((b) => b.type === 'data_sound').map((b) => String(b.getFieldValue('CLASS')).trim()).filter(Boolean))];
+  }, [wsVersion]);
   const drawClasses = useMemo(() => {
     void wsVersion;
     return [...new Set((ws.current?.getAllBlocks(true) ?? []).filter((b) => b.type === 'data_doodle').map((b) => String(b.getFieldValue('CLASS')).trim()).filter(Boolean))];
@@ -368,7 +388,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
             />
           )}
         </main>
-        <ResultPanel result={result} tab={tab} onTab={setTab} tabs={tabs} webcamClasses={webcamClasses} drawClasses={drawClasses} code={code}
+        <ResultPanel result={result} tab={tab} onTab={setTab} tabs={tabs} webcamClasses={webcamClasses} drawClasses={drawClasses} soundClasses={soundClasses} cardSort={cardSort} code={code}
           files={files} onUpload={upload} onRemoveFile={async (n) => { await store.removeFile(n); setFiles(await store.listFiles()); }} />
       </div>
       {toast && <div className="toast" role="status">{toast}</div>}

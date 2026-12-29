@@ -1,0 +1,1114 @@
+{
+ "version": "0.1",
+ "level": "elementary",
+ "count": 36,
+ "note": "초등 문제 은행. 그림 보기 위주(picture, 보기 안의 그림). build = 부품을 모두 흩어 두고 조립해 goals 통과, choice = 바로 채점, number = 개수(정수, 오차 0). read = 읽어 주기 문장.",
+ "problems": [
+  {
+   "id": "EP1",
+   "activity": "E1",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "규칙일까 배운 걸까",
+   "text": "로봇에게 '노란색이면 바나나'라고 알려 주었어요. 이것은 무엇일까요?",
+   "picture": "🍌📏",
+   "read": "로봇에게 '노란색이면 바나나'라고 알려 주었어요. 이것은 무엇일까요?",
+   "choices": [
+    "🎲 아무렇게나",
+    "🔊 소리",
+    "🗂️ 예시로 배운 것",
+    "📏 사람이 정한 규칙"
+   ],
+   "answer": 3,
+   "explain": "사람이 직접 정해 주면 규칙이에요."
+  },
+  {
+   "id": "EP2",
+   "activity": "E1",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "AI가 배우는 방법",
+   "text": "AI가 사과를 알아보게 하려면 무엇을 보여 줘야 할까요?",
+   "picture": "🍎❓",
+   "read": "AI가 사과를 알아보게 하려면 무엇을 보여 줘야 할까요?",
+   "choices": [
+    "🍎🍎🍎 사과 사진 여러 장",
+    "⬜ 빈 화면",
+    "🎵 노래",
+    "📕 사과라는 글자 한 번"
+   ],
+   "answer": 0,
+   "explain": "AI는 예시를 보고 배워요."
+  },
+  {
+   "id": "EP3",
+   "activity": "E1",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "배우는 과일 로봇",
+   "text": "흩어진 블록을 이어서 과일 카드를 보고 배우는 AI를 만들어 보세요.",
+   "picture": "🍎🍌🍊",
+   "read": "흩어진 블록을 이어서 과일 카드를 보고 배우는 AI를 만들어 보세요.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "model_rule",
+    "model_knn",
+    "train_fit",
+    "vis_cards"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit_cards"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_knn",
+     "fields": {
+      "K": 1
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "vis_cards"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit_cards"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_knn",
+     "fields": {
+      "K": 1
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "vis_cards"
+    }
+   ],
+   "basis": "E1-c2와 같음",
+   "constraints": {
+    "requireBlocks": [
+     "model_knn"
+    ]
+   }
+  },
+  {
+   "id": "EP4",
+   "activity": "E2",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "가르칠 그림",
+   "text": "AI에게 별 모양을 가르치려고 해요. 가장 좋은 방법은?",
+   "picture": "⭐",
+   "read": "AI에게 별 모양을 가르치려고 해요. 가장 좋은 방법은?",
+   "choices": [
+    "⭐⭐⭐ 여러 가지 별을 그려 준다",
+    "⭐ 별 하나만 그린다",
+    "⭕ 동그라미를 그린다",
+    "✏️ 아무것도 안 그린다"
+   ],
+   "answer": 0,
+   "explain": "여러 가지 모습의 예시를 보여 주면 더 잘 배워요."
+  },
+  {
+   "id": "EP5",
+   "activity": "E2",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "헷갈리는 그림",
+   "text": "세모만 크게 그려서 가르쳤어요. AI가 틀리기 쉬운 그림은?",
+   "picture": "🔺",
+   "read": "세모만 크게 그려서 가르쳤어요. AI가 틀리기 쉬운 그림은?",
+   "choices": [
+    "🔺 진하게 그린 세모",
+    "🔺 가운데 있는 세모",
+    "🔸 아주 작은 세모",
+    "🔺 큰 세모"
+   ],
+   "answer": 2,
+   "explain": "공부한 그림과 많이 다른 그림을 틀리기 쉬워요."
+  },
+  {
+   "id": "EP6",
+   "activity": "E2",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "몇 장 맞혔나요",
+   "text": "그림 카드에 ⭕가 4개, ❌가 1개 있어요. AI는 몇 장을 맞혔나요?",
+   "picture": "⭕⭕⭕⭕❌",
+   "read": "그림 카드에 ⭕가 4개, ❌가 1개 있어요. AI는 몇 장을 맞혔나요?",
+   "answer": 4,
+   "tolerance": 0,
+   "explain": "⭕는 맞힌 카드예요.",
+   "unitLabel": "장"
+  },
+  {
+   "id": "EP7",
+   "activity": "E3",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "누가 더 잘할까",
+   "text": "카드 5장으로 공부한 로봇과 50장으로 공부한 로봇이 시험을 봐요. 보통 누가 더 잘 맞힐까요?",
+   "picture": "🤖5️⃣ 🤖5️⃣0️⃣",
+   "read": "카드 5장으로 공부한 로봇과 50장으로 공부한 로봇이 시험을 봐요. 보통 누가 더 잘 맞힐까요?",
+   "choices": [
+    "똑같다",
+    "둘 다 못 맞힌다",
+    "5장으로 공부한 로봇",
+    "50장으로 공부한 로봇"
+   ],
+   "answer": 3,
+   "explain": "예시가 많을수록 더 잘 맞혀요."
+  },
+  {
+   "id": "EP8",
+   "activity": "E3",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "못 본 과일",
+   "text": "공부 카드에 사과와 바나나만 있었어요. 시험에 귤이 나오면?",
+   "picture": "🍎🍌 ➡️ 🍊",
+   "read": "공부 카드에 사과와 바나나만 있었어요. 시험에 귤이 나오면?",
+   "choices": [
+    "귤이 사라진다",
+    "꼭 맞힌다",
+    "틀리기 쉽다",
+    "AI가 귤을 먹는다"
+   ],
+   "answer": 2,
+   "explain": "본 적 없는 것은 맞히기 어려워요."
+  },
+  {
+   "id": "EP9",
+   "activity": "E3",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "많이 보고 배우기",
+   "text": "공부 카드를 알맞게 정해서 시험 카드를 10장 중 9장꼴 넘게 맞혀 보세요.",
+   "picture": "🗂️",
+   "read": "공부 카드를 알맞게 정해서 시험 카드를 10장 중 9장꼴 넘게 맞혀 보세요.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "data_take",
+    "model_knn",
+    "train_fit",
+    "vis_cards"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit_cards"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test",
+      "SEED": 0
+     }
+    },
+    {
+     "type": "data_take",
+     "fields": {
+      "N": 50
+     }
+    },
+    {
+     "type": "model_knn",
+     "fields": {
+      "K": 1
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "vis_cards"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "fruit_cards"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test",
+      "SEED": 0
+     }
+    },
+    {
+     "type": "data_take",
+     "fields": {
+      "N": 50
+     }
+    },
+    {
+     "type": "model_knn",
+     "fields": {
+      "K": 1
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "vis_cards"
+    }
+   ],
+   "basis": "많이(50) 평균 1.0",
+   "constraints": {
+    "requireBlocks": [
+     "data_take"
+    ]
+   }
+  },
+  {
+   "id": "EP10",
+   "activity": "E4",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "왜 헷갈렸을까",
+   "text": "AI가 모서리가 둥근 네모를 동그라미라고 했어요. 그 까닭은?",
+   "picture": "🟦➡️⭕",
+   "read": "AI가 모서리가 둥근 네모를 동그라미라고 했어요. 그 까닭은?",
+   "choices": [
+    "색이 달라서",
+    "네모가 너무 커서",
+    "둥근 모서리가 동그라미와 닮아서",
+    "AI가 장난쳐서"
+   ],
+   "answer": 2,
+   "explain": "AI는 더 닮은 쪽을 골라요."
+  },
+  {
+   "id": "EP11",
+   "activity": "E4",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "더 잘하게 하려면",
+   "text": "AI가 둥근 네모를 자꾸 틀려요. 어떻게 할까요?",
+   "picture": "🟦❌",
+   "read": "AI가 둥근 네모를 자꾸 틀려요. 어떻게 할까요?",
+   "choices": [
+    "둥근 네모 예시를 더 보여 준다",
+    "화면을 끈다",
+    "네모를 모두 지운다",
+    "시험을 그만둔다"
+   ],
+   "answer": 0,
+   "explain": "헷갈리는 예시를 더 가르쳐요."
+  },
+  {
+   "id": "EP12",
+   "activity": "E4",
+   "unit": 1,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "틀린 카드 세기",
+   "text": "그림 카드 10장 중 ❌가 2장이에요. AI는 몇 장을 맞혔나요?",
+   "picture": "⭕⭕⭕⭕⭕⭕⭕⭕❌❌",
+   "read": "그림 카드 10장 중 ❌가 2장이에요. AI는 몇 장을 맞혔나요?",
+   "answer": 8,
+   "tolerance": 0,
+   "explain": "10장에서 틀린 2장을 빼면 8장이에요.",
+   "unitLabel": "장"
+  },
+  {
+   "id": "EP13",
+   "activity": "E9",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "한쪽만 본 로봇",
+   "text": "빨간 사과만 공부한 로봇이 초록 사과를 보면?",
+   "picture": "🍎🍎🍎 ➡️ 🍏",
+   "read": "빨간 사과만 공부한 로봇이 초록 사과를 보면?",
+   "choices": [
+    "꼭 사과라고 맞힌다",
+    "라임이라고 틀리기 쉽다",
+    "빨간색으로 바꾼다",
+    "웃는다"
+   ],
+   "answer": 1,
+   "explain": "본 적 없는 초록 사과는 초록색인 라임과 헷갈려요."
+  },
+  {
+   "id": "EP14",
+   "activity": "E9",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "초록 사과 몇 개",
+   "text": "빨간 사과만 배운 로봇이 초록 사과 시험 카드 4장을 봤어요. 결과는 ⭕0개, ❌4개였어요. 몇 장을 맞혔나요?",
+   "picture": "🍏🍏🍏🍏",
+   "read": "빨간 사과만 배운 로봇이 초록 사과 시험 카드 4장을 봤어요. 결과는 ⭕0개, ❌4개였어요. 몇 장을 맞혔나요?",
+   "answer": 0,
+   "tolerance": 0,
+   "explain": "초록 사과는 하나도 못 맞혔어요. 예시가 치우쳤기 때문이에요.",
+   "unitLabel": "장"
+  },
+  {
+   "id": "EP15",
+   "activity": "E9",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "공평한 AI",
+   "text": "모든 친구를 잘 알아보는 AI를 만들려면?",
+   "picture": "👧🧒👦👩",
+   "read": "모든 친구를 잘 알아보는 AI를 만들려면?",
+   "choices": [
+    "어른 예시만 모은다",
+    "한 친구 예시만 많이 모은다",
+    "여러 친구의 예시를 골고루 모은다",
+    "예시를 모으지 않는다"
+   ],
+   "answer": 2,
+   "explain": "골고루 모아야 공평해져요."
+  },
+  {
+   "id": "EP16",
+   "activity": "E10",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "그림 만드는 AI",
+   "text": "그림을 만드는 AI는 처음에 어떤 화면에서 시작할까요?",
+   "picture": "📺",
+   "read": "그림을 만드는 AI는 처음에 어떤 화면에서 시작할까요?",
+   "choices": [
+    "음악",
+    "지지직 잡음 화면",
+    "완성된 사진",
+    "검은 글씨"
+   ],
+   "answer": 1,
+   "explain": "잡음을 조금씩 지워 그림을 만들어요."
+  },
+  {
+   "id": "EP17",
+   "activity": "E10",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "약속 지키기",
+   "text": "AI로 만든 그림을 학급 게시판에 올릴 때 바른 행동은?",
+   "picture": "🖼️🤖",
+   "read": "AI로 만든 그림을 학급 게시판에 올릴 때 바른 행동은?",
+   "choices": [
+    "진짜 사진이라고 한다",
+    "내가 손으로 그렸다고 한다",
+    "'AI로 만들었어요'라고 적는다",
+    "친구 얼굴을 몰래 넣는다"
+   ],
+   "answer": 2,
+   "explain": "AI로 만든 것은 밝혀요."
+  },
+  {
+   "id": "EP18",
+   "activity": "E10",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "진짜일까",
+   "text": "'우리 학교에 공룡이 나타났다'는 사진이 돌아요. 먼저 할 일은?",
+   "picture": "🦖🏫",
+   "read": "'우리 학교에 공룡이 나타났다'는 사진이 돌아요. 먼저 할 일은?",
+   "choices": [
+    "믿을 만한 곳에서 사실인지 확인한다",
+    "사진에 내 이름을 쓴다",
+    "바로 친구들에게 보낸다",
+    "무서워서 학교에 안 간다"
+   ],
+   "answer": 0,
+   "explain": "AI로 만든 가짜일 수 있어요."
+  },
+  {
+   "id": "EP19",
+   "activity": "E11",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "지켜야 할 정보",
+   "text": "다음 중 함부로 알려 주면 안 되는 것은?",
+   "picture": "🔒",
+   "read": "다음 중 함부로 알려 주면 안 되는 것은?",
+   "choices": [
+    "🍕 좋아하는 음식",
+    "🐶 좋아하는 동물",
+    "🎨 좋아하는 색",
+    "🔑 비밀번호"
+   ],
+   "answer": 3,
+   "explain": "비밀번호는 꼭 지켜요."
+  },
+  {
+   "id": "EP20",
+   "activity": "E11",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "사진 찍기 약속",
+   "text": "카메라로 AI를 가르칠 때 바른 방법은?",
+   "picture": "📷✋",
+   "read": "카메라로 AI를 가르칠 때 바른 방법은?",
+   "choices": [
+    "아무거나 찍어 올린다",
+    "집 주소를 같이 찍는다",
+    "친구 얼굴을 몰래 찍는다",
+    "얼굴은 빼고 손만 찍는다"
+   ],
+   "answer": 3,
+   "explain": "얼굴은 개인정보예요."
+  },
+  {
+   "id": "EP21",
+   "activity": "E11",
+   "unit": 3,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "친구 사진",
+   "text": "친구 사진을 AI 앱에 올리고 싶어요. 먼저 해야 할 일은?",
+   "picture": "🤳👫",
+   "read": "친구 사진을 AI 앱에 올리고 싶어요. 먼저 해야 할 일은?",
+   "choices": [
+    "친구에게 허락을 받는다",
+    "몰래 올린다",
+    "이름도 같이 적는다",
+    "모르는 사람에게 보낸다"
+   ],
+   "answer": 0,
+   "explain": "다른 사람 사진은 허락이 먼저예요."
+  },
+  {
+   "id": "EP22",
+   "activity": "E12",
+   "unit": 3,
+   "tier": "challenge",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "만드는 순서",
+   "text": "AI를 만드는 순서로 알맞은 것은?",
+   "picture": "1️⃣2️⃣3️⃣",
+   "read": "AI를 만드는 순서로 알맞은 것은?",
+   "choices": [
+    "예시 모으기 → 공부하기 → 시험 보기",
+    "시험 보기 → 예시 모으기 → 공부하기",
+    "공부하기 → 시험 보기 → 예시 모으기",
+    "시험만 보기"
+   ],
+   "answer": 0,
+   "explain": "예시를 모아야 공부할 수 있어요."
+  },
+  {
+   "id": "EP23",
+   "activity": "E12",
+   "unit": 3,
+   "tier": "challenge",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "고르게 모으기",
+   "text": "연필·지우개·가위를 구별하는 AI를 만들어요. 예시를 어떻게 모을까요?",
+   "picture": "✏️🧽✂️",
+   "read": "연필·지우개·가위를 구별하는 AI를 만들어요. 예시를 어떻게 모을까요?",
+   "choices": [
+    "연필만 많이 모은다",
+    "아무것도 안 모은다",
+    "가위 1장만 모은다",
+    "세 가지를 비슷한 수만큼 모은다"
+   ],
+   "answer": 3,
+   "explain": "종류마다 골고루 모아요."
+  },
+  {
+   "id": "EP24",
+   "activity": "E12",
+   "unit": 3,
+   "tier": "challenge",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "우리 반 AI",
+   "text": "카메라로 학용품 세 가지를 구별하는 AI를 만들어 보세요.",
+   "picture": "✏️🧽✂️",
+   "read": "카메라로 학용품 세 가지를 구별하는 AI를 만들어 보세요.",
+   "toolbox": [
+    "data_webcam",
+    "data_doodle",
+    "model_transfer",
+    "model_knn",
+    "train_fit",
+    "train_epochs",
+    "vis_live",
+    "vis_cards",
+    "vis_mistakes",
+    "vis_say"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_webcam",
+     "fields": {
+      "CLASS": "연필"
+     }
+    },
+    {
+     "type": "data_webcam",
+     "fields": {
+      "CLASS": "지우개"
+     }
+    },
+    {
+     "type": "data_webcam",
+     "fields": {
+      "CLASS": "가위"
+     }
+    },
+    {
+     "type": "model_transfer"
+    },
+    {
+     "type": "train_epochs",
+     "fields": {
+      "EPOCHS": 50
+     }
+    },
+    {
+     "type": "vis_live"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_webcam",
+     "fields": {
+      "CLASS": "연필"
+     }
+    },
+    {
+     "type": "data_webcam",
+     "fields": {
+      "CLASS": "지우개"
+     }
+    },
+    {
+     "type": "data_webcam",
+     "fields": {
+      "CLASS": "가위"
+     }
+    },
+    {
+     "type": "model_transfer"
+    },
+    {
+     "type": "train_epochs",
+     "fields": {
+      "EPOCHS": 50
+     }
+    },
+    {
+     "type": "vis_live"
+    }
+   ],
+   "basis": "훈련 사진 기준",
+   "constraints": {
+    "requireBlocks": [
+     "model_transfer"
+    ]
+   }
+  },
+  {
+   "id": "EP25",
+   "activity": "E5",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "점 그래프 읽기",
+   "text": "점들이 오른쪽 위로 올라가요(기온이 오를수록 판매가 늘어요). 35도인 날은?",
+   "picture": "📈🌡️",
+   "read": "점들이 오른쪽 위로 올라가요(기온이 오를수록 판매가 늘어요). 35도인 날은?",
+   "choices": [
+    "알 수 없다",
+    "하나도 안 팔린다",
+    "더 많이 팔릴 것 같다",
+    "더 적게 팔릴 것 같다"
+   ],
+   "answer": 2,
+   "explain": "흐름을 따라가면 더 많이 팔릴 것 같아요."
+  },
+  {
+   "id": "EP26",
+   "activity": "E5",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "선으로 읽기",
+   "text": "AI의 선을 보니 30도인 날 아이스크림이 62개쯤 팔린대요. 30도인 날 몇 개쯤 준비하면 될까요?",
+   "picture": "🍦🌡️",
+   "read": "AI의 선을 보니 30도인 날 아이스크림이 62개쯤 팔린대요. 30도인 날 몇 개쯤 준비하면 될까요?",
+   "answer": 62,
+   "tolerance": 0,
+   "explain": "선이 알려 준 수만큼 준비해요. 하지만 예측은 틀릴 수 있어요.",
+   "unitLabel": "개"
+  },
+  {
+   "id": "EP27",
+   "activity": "E5",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "틀리기 쉬운 날",
+   "text": "AI는 기온만 보고 배웠어요. 예측이 틀리기 쉬운 날은?",
+   "picture": "🌧️",
+   "read": "AI는 기온만 보고 배웠어요. 예측이 틀리기 쉬운 날은?",
+   "choices": [
+    "기온이 20도인 날",
+    "비가 많이 오는 날",
+    "평범한 맑은 날",
+    "기록이 많은 날"
+   ],
+   "answer": 1,
+   "explain": "AI가 배우지 않은 일이 생기면 틀리기 쉬워요."
+  },
+  {
+   "id": "EP28",
+   "activity": "E6",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "질문 하나",
+   "text": "'물에 사나요?'에 '예'라고 답한 동물은?",
+   "picture": "🐶🐦🐟",
+   "read": "'물에 사나요?'에 '예'라고 답한 동물은?",
+   "choices": [
+    "🐶 강아지",
+    "🐦 새",
+    "🐟 물고기",
+    "모두"
+   ],
+   "answer": 2,
+   "explain": "세 동물 중 물에 사는 것은 물고기예요."
+  },
+  {
+   "id": "EP29",
+   "activity": "E6",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "질문이 적으면",
+   "text": "동물 네 가지를 질문 한 번으로만 맞히려고 해요. 어떻게 될까요?",
+   "picture": "🐶🐦🐟🐸",
+   "read": "동물 네 가지를 질문 한 번으로만 맞히려고 해요. 어떻게 될까요?",
+   "choices": [
+    "두 가지만 나눌 수 있어서 틀린다",
+    "모두 맞힌다",
+    "동물이 늘어난다",
+    "질문이 사라진다"
+   ],
+   "answer": 0,
+   "explain": "예/아니요 질문 하나는 두 갈래로만 나눠요."
+  },
+  {
+   "id": "EP30",
+   "activity": "E6",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "스무고개 로봇",
+   "text": "질문을 알맞게 정해서 동물 시험 카드를 모두 맞혀 보세요.",
+   "picture": "🌳❓",
+   "read": "질문을 알맞게 정해서 동물 시험 카드를 모두 맞혀 보세요.",
+   "toolbox": [
+    "data_sample",
+    "data_split",
+    "model_tree",
+    "train_fit",
+    "eval_tree",
+    "vis_cards"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "animal_cards"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_tree",
+     "fields": {
+      "DEPTH": 4
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_tree"
+    },
+    {
+     "type": "vis_cards"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 1.0
+    }
+   ],
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "data_sample",
+     "fields": {
+      "NAME": "animal_cards"
+     }
+    },
+    {
+     "type": "data_split",
+     "fields": {
+      "RATIO": 80,
+      "AS": "test"
+     }
+    },
+    {
+     "type": "model_tree",
+     "fields": {
+      "DEPTH": 4
+     }
+    },
+    {
+     "type": "train_fit"
+    },
+    {
+     "type": "eval_tree"
+    },
+    {
+     "type": "vis_cards"
+    }
+   ],
+   "basis": "깊이 많이(4) 1.0",
+   "constraints": {
+    "requireBlocks": [
+     "model_tree"
+    ]
+   }
+  },
+  {
+   "id": "EP31",
+   "activity": "E7",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "로봇의 칭찬",
+   "text": "미로 로봇이 깃발에 도착하면 무엇을 받을까요?",
+   "picture": "🤖🏁",
+   "read": "미로 로봇이 깃발에 도착하면 무엇을 받을까요?",
+   "choices": [
+    "⭐ 칭찬 점수(보상)",
+    "📕 숙제",
+    "😴 잠",
+    "🧱 벽"
+   ],
+   "answer": 0,
+   "explain": "보상을 받는 길을 기억해요."
+  },
+  {
+   "id": "EP32",
+   "activity": "E7",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "연습의 힘",
+   "text": "5판 연습한 로봇과 50판 연습한 로봇 중 깃발에 잘 가는 로봇은?",
+   "picture": "🤖5️⃣ 🤖5️⃣0️⃣",
+   "read": "5판 연습한 로봇과 50판 연습한 로봇 중 깃발에 잘 가는 로봇은?",
+   "choices": [
+    "50판 연습한 로봇",
+    "5판 연습한 로봇",
+    "똑같다",
+    "둘 다 못 간다"
+   ],
+   "answer": 0,
+   "explain": "해 볼수록 길을 잘 알아요."
+  },
+  {
+   "id": "EP33",
+   "activity": "E7",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "build",
+   "difficulty": 1,
+   "title": "길 찾기",
+   "text": "로봇이 시험 판에서 깃발에 도착하게 해 보세요.",
+   "picture": "🧩🏁",
+   "read": "로봇이 시험 판에서 깃발에 도착하게 해 보세요.",
+   "toolbox": [
+    "env_grid",
+    "agent_q",
+    "train_episodes",
+    "eval_policy",
+    "vis_episode"
+   ],
+   "startBlocks": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_grid",
+     "fields": {
+      "MAP": "maze7",
+      "STEP": -0.01,
+      "GOAL": 1,
+      "COIN": 0
+     }
+    },
+    {
+     "type": "agent_q",
+     "fields": {
+      "ALPHA": 0.5,
+      "GAMMA": 0.9,
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "train_episodes",
+     "fields": {
+      "EPISODES": 50
+     }
+    },
+    {
+     "type": "eval_policy"
+    },
+    {
+     "type": "vis_episode"
+    }
+   ],
+   "goals": [
+    {
+     "metric": "successRate",
+     "op": ">=",
+     "value": 1.0
+    }
+   ],
+   "solution": [
+    {
+     "type": "flow_start"
+    },
+    {
+     "type": "env_grid",
+     "fields": {
+      "MAP": "maze7",
+      "STEP": -0.01,
+      "GOAL": 1,
+      "COIN": 0
+     }
+    },
+    {
+     "type": "agent_q",
+     "fields": {
+      "ALPHA": 0.5,
+      "GAMMA": 0.9,
+      "EPS": 0.1
+     }
+    },
+    {
+     "type": "train_episodes",
+     "fields": {
+      "EPISODES": 50
+     }
+    },
+    {
+     "type": "eval_policy"
+    },
+    {
+     "type": "vis_episode"
+    }
+   ],
+   "basis": "많이(50) 성공 1.0, 16걸음",
+   "constraints": {
+    "requireBlocks": [
+     "train_episodes"
+    ]
+   }
+  },
+  {
+   "id": "EP34",
+   "activity": "E8",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "소리 예시",
+   "text": "AI가 손뼉 소리를 알게 하려면?",
+   "picture": "👏",
+   "read": "AI가 손뼉 소리를 알게 하려면?",
+   "choices": [
+    "아무 소리도 안 낸다",
+    "손뼉 소리를 여러 번 들려준다",
+    "손뼉 그림을 보여 준다",
+    "음악을 크게 튼다"
+   ],
+   "answer": 1,
+   "explain": "소리를 구별하려면 소리 예시가 필요해요."
+  },
+  {
+   "id": "EP35",
+   "activity": "E8",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "choice",
+   "difficulty": 1,
+   "title": "녹음 약속",
+   "text": "친구 목소리를 녹음해 AI를 가르치고 싶어요. 바른 행동은?",
+   "picture": "🎤👫",
+   "read": "친구 목소리를 녹음해 AI를 가르치고 싶어요. 바른 행동은?",
+   "choices": [
+    "친구 이름을 붙여 퍼뜨린다",
+    "친구에게 먼저 허락을 받는다",
+    "몰래 녹음한다",
+    "인터넷에 올린다"
+   ],
+   "answer": 1,
+   "explain": "목소리도 지켜야 할 정보예요."
+  },
+  {
+   "id": "EP36",
+   "activity": "E8",
+   "unit": 2,
+   "tier": "basic",
+   "kind": "number",
+   "difficulty": 1,
+   "title": "소리 맞히기",
+   "text": "새 소리 5번을 들려줬더니 ⭕⭕⭕❌⭕였어요. 몇 번 맞혔나요?",
+   "picture": "⭕⭕⭕❌⭕",
+   "read": "새 소리 5번을 들려줬더니 ⭕⭕⭕❌⭕였어요. 몇 번 맞혔나요?",
+   "answer": 4,
+   "tolerance": 0,
+   "explain": "⭕는 4개예요.",
+   "unitLabel": "번"
+  }
+ ]
+}

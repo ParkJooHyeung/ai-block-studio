@@ -24,6 +24,8 @@ export interface Row {
 }
 
 export interface TabularDataset {
+  /** v0.9.7 그림을 바꾼 표: 그림 한 변 크기 */
+  imageSize?: number;
   kind: 'table';
   name: string;
   /** 특징 이름, rows[i].x 와 길이가 같다 */

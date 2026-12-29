@@ -1,0 +1,239 @@
+{
+ "version": "0.1",
+ "level": "elementary",
+ "note": "초등 5~6학년용. 쉬운 말로 쓰고 영어는 참고. 수식 없음.",
+ "terms": [
+  {
+   "id": "ai",
+   "ko": "인공지능(AI)",
+   "en": "artificial intelligence",
+   "unit": 1,
+   "definition": "예시를 보고 스스로 배워서 맞히거나 고르는 컴퓨터 프로그램이에요.",
+   "formula": null
+  },
+  {
+   "id": "rule",
+   "ko": "규칙",
+   "en": "rule",
+   "unit": 1,
+   "definition": "사람이 '길쭉하면 바나나'처럼 직접 정해 준 약속이에요. 규칙으로만 움직이는 프로그램은 스스로 배우지 않아요.",
+   "formula": null
+  },
+  {
+   "id": "learning",
+   "ko": "학습(공부하기)",
+   "en": "learning",
+   "unit": 1,
+   "definition": "AI가 예시를 보고 규칙을 스스로 알아내는 일이에요.",
+   "formula": null
+  },
+  {
+   "id": "data",
+   "ko": "데이터",
+   "en": "data",
+   "unit": 1,
+   "definition": "AI가 배우는 재료예요. 그림, 사진, 소리, 숫자 모두 데이터가 될 수 있어요.",
+   "formula": null
+  },
+  {
+   "id": "example",
+   "ko": "예시",
+   "en": "example",
+   "unit": 1,
+   "definition": "AI에게 보여 주는 데이터 하나하나예요. '이건 사과야'처럼 이름이 붙어 있어요.",
+   "formula": null
+  },
+  {
+   "id": "test",
+   "ko": "시험",
+   "en": "test",
+   "unit": 1,
+   "definition": "AI가 공부할 때 보지 않은 새 예시로 잘 맞히는지 알아보는 일이에요.",
+   "formula": null
+  },
+  {
+   "id": "more_data",
+   "ko": "예시의 양",
+   "en": "amount of data",
+   "unit": 1,
+   "definition": "예시가 많고 골고루일수록 AI는 처음 보는 것도 더 잘 맞혀요.",
+   "formula": null
+  },
+  {
+   "id": "mistake",
+   "ko": "틀린 예시",
+   "en": "mistake",
+   "unit": 1,
+   "definition": "AI가 잘못 맞힌 예시예요. 틀린 예시를 보면 무엇을 더 가르쳐야 할지 알 수 있어요.",
+   "formula": null
+  },
+  {
+   "id": "predict",
+   "ko": "예측",
+   "en": "prediction",
+   "unit": 2,
+   "definition": "지난 기록을 보고 앞으로 어떻게 될지 짐작하는 일이에요. 예측은 틀릴 수도 있어요.",
+   "formula": null
+  },
+  {
+   "id": "trend",
+   "ko": "흐름",
+   "en": "trend",
+   "unit": 2,
+   "definition": "점 그래프에서 점들이 함께 올라가거나 내려가는 모양이에요.",
+   "formula": null
+  },
+  {
+   "id": "line",
+   "ko": "예측 선",
+   "en": "line",
+   "unit": 2,
+   "definition": "점들 사이로 그은 선이에요. 선을 따라가면 기록이 없는 날도 짐작할 수 있어요.",
+   "formula": null
+  },
+  {
+   "id": "tree",
+   "ko": "결정 나무",
+   "en": "decision tree",
+   "unit": 2,
+   "definition": "예/아니요 질문이 나뭇가지처럼 갈라지며 답을 좁혀 가는 AI예요.",
+   "formula": null
+  },
+  {
+   "id": "question",
+   "ko": "예/아니요 질문",
+   "en": "yes/no question",
+   "unit": 2,
+   "definition": "'날개가 있나요?'처럼 예나 아니요로 답하는 질문이에요. 질문 하나는 두 갈래로 나눠요.",
+   "formula": null
+  },
+  {
+   "id": "reward",
+   "ko": "보상",
+   "en": "reward",
+   "unit": 2,
+   "definition": "로봇이 잘했을 때 받는 칭찬 점수예요. 로봇은 보상을 많이 받는 방법을 배워요.",
+   "formula": null
+  },
+  {
+   "id": "trial",
+   "ko": "해 보기",
+   "en": "trial and error",
+   "unit": 2,
+   "definition": "여러 번 해 보고 실수하면서 더 나은 방법을 찾는 거예요.",
+   "formula": null
+  },
+  {
+   "id": "agent",
+   "ko": "에이전트(로봇)",
+   "en": "agent",
+   "unit": 2,
+   "definition": "미로 속 로봇처럼 스스로 움직이며 배우는 AI예요.",
+   "formula": null
+  },
+  {
+   "id": "practice",
+   "ko": "연습 판",
+   "en": "episode",
+   "unit": 2,
+   "definition": "로봇이 미로를 처음부터 끝까지 한 번 해 보는 것이에요.",
+   "formula": null
+  },
+  {
+   "id": "sound",
+   "ko": "소리 데이터",
+   "en": "sound data",
+   "unit": 2,
+   "definition": "녹음한 소리예요. AI는 소리를 무늬 그림으로 바꿔서 배워요.",
+   "formula": null
+  },
+  {
+   "id": "bias",
+   "ko": "편향(치우침)",
+   "en": "bias",
+   "unit": 3,
+   "definition": "예시가 한쪽으로 치우쳐서 AI가 어떤 경우를 자꾸 틀리는 일이에요.",
+   "formula": null
+  },
+  {
+   "id": "fair",
+   "ko": "공평함",
+   "en": "fairness",
+   "unit": 3,
+   "definition": "AI가 누구에게나 비슷하게 잘 맞히는 것이에요. 예시를 골고루 모아야 해요.",
+   "formula": null
+  },
+  {
+   "id": "group",
+   "ko": "종류별로 보기",
+   "en": "group",
+   "unit": 3,
+   "definition": "빨간 사과, 초록 사과처럼 종류를 나눠 몇 개 맞혔는지 따로 세어 보는 거예요.",
+   "formula": null
+  },
+  {
+   "id": "generative_ai",
+   "ko": "생성형 AI",
+   "en": "generative AI",
+   "unit": 3,
+   "definition": "그림이나 글처럼 새로운 것을 만들어 내는 AI예요.",
+   "formula": null
+  },
+  {
+   "id": "noise",
+   "ko": "잡음",
+   "en": "noise",
+   "unit": 3,
+   "definition": "텔레비전 지지직 화면처럼 아무 뜻 없는 점들이에요. 그림을 만드는 AI는 잡음을 조금씩 지워 그림을 만들어요.",
+   "formula": null
+  },
+  {
+   "id": "fake",
+   "ko": "가짜 정보",
+   "en": "fake",
+   "unit": 3,
+   "definition": "진짜처럼 보이지만 사실이 아닌 사진, 영상, 글이에요. AI로 만든 것일 수도 있어요.",
+   "formula": null
+  },
+  {
+   "id": "source",
+   "ko": "출처",
+   "en": "source",
+   "unit": 3,
+   "definition": "정보가 어디에서 왔는지예요. 놀라운 정보는 믿을 만한 곳에서 확인해요.",
+   "formula": null
+  },
+  {
+   "id": "privacy",
+   "ko": "개인정보 보호",
+   "en": "privacy",
+   "unit": 3,
+   "definition": "나를 알아낼 수 있는 정보를 함부로 주지 않고 지키는 일이에요.",
+   "formula": null
+  },
+  {
+   "id": "personal_info",
+   "ko": "개인정보",
+   "en": "personal information",
+   "unit": 3,
+   "definition": "이름과 함께 있는 전화번호, 집 주소, 얼굴 사진, 비밀번호처럼 '나'를 알아낼 수 있는 정보예요.",
+   "formula": null
+  },
+  {
+   "id": "consent",
+   "ko": "허락(동의)",
+   "en": "consent",
+   "unit": 3,
+   "definition": "다른 사람의 사진이나 목소리를 쓰기 전에 그 사람에게 먼저 묻고 '좋아'라는 대답을 듣는 거예요.",
+   "formula": null
+  },
+  {
+   "id": "project",
+   "ko": "프로젝트",
+   "en": "project",
+   "unit": 3,
+   "definition": "문제를 정하고, 예시를 모으고, AI를 만들고, 시험하고, 발표하는 활동 전체예요.",
+   "formula": null
+  }
+ ]
+}

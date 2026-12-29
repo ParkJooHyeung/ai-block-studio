@@ -1,0 +1,296 @@
+{
+ "id": "E5",
+ "level": "elementary",
+ "grade": "5~6",
+ "unit": 2,
+ "tier": "basic",
+ "title": "아이스크림 판매 예측",
+ "minutes": 40,
+ "summary": "기온과 아이스크림 판매 점을 보고 직접 선을 그어 예측해 본 뒤, AI가 찾은 선과 비교한다.",
+ "goals": [
+  "점들의 흐름을 보고 '더울수록 많이 팔린다'처럼 규칙을 말할 수 있어요.",
+  "AI가 지난 기록으로 앞날을 예측한다는 것을 알고, 예측이 틀릴 수 있음을 말할 수 있어요."
+ ],
+ "concepts": [
+  "predict",
+  "trend",
+  "data",
+  "line"
+ ],
+ "dataset": "icecream_days",
+ "engine": {
+  "type": "linear"
+ },
+ "explanation": {
+  "title": "지난 기록으로 내일을 맞혀요",
+  "body": [
+   "가게 주인이 20일 동안 그날 기온과 팔린 아이스크림 수를 적었어요. 점을 찍어 보면 더운 날일수록 많이 팔렸어요.",
+   "점들 사이로 선을 하나 그으면, 기록이 없는 날도 '이 정도 팔리겠다'고 짐작할 수 있어요. 이것이 예측이에요.",
+   "AI는 모든 점에 가장 가깝게 지나가는 선을 찾아요. 하지만 비 오는 날이나 행사 날처럼 기록에 없는 일이 생기면 예측이 틀릴 수 있어요."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_scatter",
+  "model_linear",
+  "train_fit",
+  "vis_fit_line"
+ ],
+ "blockNames": {
+  "data_sample": "아이스크림 기록 꺼내기",
+  "vis_scatter": "점 그래프 그리기",
+  "model_linear": "직선으로 예측하는 AI",
+  "train_fit": "공부하기",
+  "vis_fit_line": "AI의 선 그리기"
+ },
+ "startLayout": "half",
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "icecream_days"
+   }
+  },
+  {
+   "type": "vis_scatter"
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit",
+   "loose": true
+  },
+  {
+   "type": "vis_fit_line",
+   "loose": true
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "icecream_days"
+   }
+  },
+  {
+   "type": "vis_scatter"
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_fit_line"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "학교 앞 가게 주인은 내일 아이스크림을 몇 개 준비해야 할지 고민이에요. 너무 적으면 모자라고, 너무 많으면 녹아요. 어떻게 알 수 있을까요?",
+   "widget": null,
+   "check": null,
+   "picture": "🍦🌡️"
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "▶ 실행을 눌러 점 그래프를 봐요.",
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "기온이 높은 날과 낮은 날, 아이스크림은 어떻게 팔렸나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "더운 날일수록 많이 팔렸어요. 점들이 오른쪽 위로 올라가요."
+  },
+  {
+   "kind": "task",
+   "minutes": 7,
+   "text": "[선 긋기 놀이] 그래프 위에 손가락으로 선을 그어 점들 사이를 지나가게 해요. 30도인 날 몇 개쯤 팔릴지 내 선으로 읽어 활동지에 적어요.",
+   "widget": "line_game",
+   "check": {
+    "type": "widgetDone",
+    "widget": "line_game"
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "흩어진 '공부하기'와 'AI의 선 그리기'를 아래에 붙여 실행해요. AI가 찾은 선이 내 선과 함께 보여요.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_fit_line"
+   },
+   "lock": "run"
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "AI의 선으로 보면 30도인 날 몇 개쯤 팔릴까요? 10도인 날은요? 내 선과 비슷한가요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "30도인 날은 62개쯤, 10도인 날은 23개쯤이에요. 내 선이 점들 가운데를 지났다면 AI 선과 거의 비슷해요. 점들은 선에서 평균 3개쯤 떨어져 있어요."
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "기온이 30도인데 비가 많이 오는 날에도 AI의 예측이 맞을까요?",
+   "widget": null,
+   "check": null,
+   "answer": "틀릴 수 있어요. AI는 기온만 보고 배웠어요. 비 오는 날 손님이 적다는 것은 기록에 없어서 몰라요. 그래서 사람이 함께 판단해야 해요."
+  },
+  {
+   "kind": "quiz",
+   "id": "E5-q1",
+   "minutes": 1,
+   "text": "점 그래프가 오른쪽 위로 올라가요. 무슨 뜻일까요?",
+   "choices": [
+    "날씨와 상관없다",
+    "추울수록 많이 팔린다",
+    "더울수록 많이 팔린다",
+    "가게가 문을 닫았다"
+   ],
+   "answer": 2,
+   "explain": "기온이 오를수록 판매도 늘어요.",
+   "widget": null,
+   "check": null,
+   "picture": "📈"
+  },
+  {
+   "kind": "quiz",
+   "id": "E5-q2",
+   "minutes": 1,
+   "text": "AI가 예측을 틀리기 쉬운 날은?",
+   "choices": [
+    "기록에 없던 일이 생긴 날",
+    "기록이 많은 날",
+    "기온이 25도인 날",
+    "평범한 날"
+   ],
+   "answer": 0,
+   "explain": "AI는 배운 기록 밖의 일은 잘 몰라요.",
+   "widget": null,
+   "check": null,
+   "picture": "🌧️"
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "정리하기: 오늘 알게 된 것을 한 문장으로 말해 봐요. 그리고 함께 생각해 봐요. AI가 '내일은 아이스크림이 안 팔린다'고 예측했는데 틀렸다면, 누가 책임져야 할까요?",
+   "widget": null,
+   "check": null,
+   "wrap": true,
+   "picture": "💬"
+  }
+ ],
+ "challenges": [
+  {
+   "id": "E5-c1",
+   "title": "AI 선 찾기",
+   "text": "AI가 아이스크림 판매를 예측하는 선을 찾게 해 보세요.",
+   "goals": [
+    {
+     "metric": "trained",
+     "op": ">=",
+     "value": 1
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_linear",
+     "vis_fit_line"
+    ]
+   },
+   "basis": "최소제곱 직선: 기울기 1.92, 30도 62개, 평균 차이 3.0개"
+  }
+ ],
+ "ethics": "AI가 '내일은 아이스크림이 안 팔린다'고 예측했는데 틀렸다면, 누가 책임져야 할까요?",
+ "ethicsTeacherNote": "예측은 확실하지 않음. 최종 판단은 사람. [6실05-05].",
+ "showCode": false,
+ "solutionExpect": {
+  "reference": "qa/reference-values.json → E5_line",
+  "w": 1.92,
+  "b": 4.2,
+  "predict_30": 62,
+  "predict_10": 23,
+  "mae": 3.0,
+  "note": "회귀. 나누기 없이 20일 모두로 학습. line_game 위젯: 아이가 그은 선과 AI 선을 겹쳐 보이고, 선을 끌면 30도 지점의 값을 읽어 준다"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "공부하기 없이 AI 선 그리기",
+   "message": "AI가 먼저 공부해야 선을 그릴 수 있어요."
+  }
+ ],
+ "glossary": [
+  "predict",
+  "trend",
+  "data",
+  "line"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "icecream_days"
+   }
+  },
+  {
+   "type": "vis_scatter"
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_fit_line"
+  }
+ ],
+ "stage": {
+  "intensity": "strong",
+  "scene": "ice_cream_shop",
+  "props": [
+   "thermometer"
+  ],
+  "shape": [],
+  "intro": {
+   "state": "idle",
+   "say": "내일 아이스크림을 몇 개 준비할까요? 더우면 많이 팔릴까요?"
+  },
+  "moments": [
+   {
+    "on": "trainEnd",
+    "say": "점들 사이로 선을 찾았어요! 더울수록 많이 팔려요.",
+    "state": "joy"
+   },
+   {
+    "on": "runEnd",
+    "say": "그런데 비 오는 날은 몰라요. 그건 배운 적이 없어요!",
+    "state": "puzzled",
+    "once": true
+   }
+  ]
+ }
+}

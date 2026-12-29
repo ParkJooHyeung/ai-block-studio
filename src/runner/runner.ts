@@ -4,6 +4,7 @@
  */
 import { getLevel } from '../level';
 import { charEmit } from '../character/bus';
+import { noiseToPicture } from '../../engine/src';
 import { execUnits, type UnitsResult } from './units';
 import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
@@ -32,9 +33,11 @@ export interface ResultState extends TrackResult, ModernResult, UnitsResult {
   kInertia?: { k: number; inertia: number }[];
   live?: { model: ModelHandle; classNames: string[] };
   /** 초등 vis_cards: 예시마다 정답·예측 (그림이면 작은 픽셀) */
-  cards?: { items: { truth: string; pred: string; ok: boolean; img?: ImageInput; text?: string; card?: string }[]; right: number; total: number; on: string };
+  cards?: { items: { truth: string; pred: string; ok: boolean; img?: ImageInput; text?: string; card?: string }[]; right: number; total: number; on: string; mistakesOnly?: boolean };
   /** 그린 그림으로 학습했으면 맞혀 보기는 [그리기] 탭에서 */
   liveDraw?: boolean;
+  /** 초등 E10 노이즈 그림판 (0~1 밝기) */
+  noisePic?: { frame: number[]; size: number; step: number; total: number; name: string };
   tree?: { root: TreeNode; features: string[]; classNames: string[] };
   truth?: { rows: { x: number[]; y: number; z: number; out: number }[]; weights: number[]; bias: number; features: string[] };
   clusters?: { data: TabularDataset; assignments: number[]; centroids: number[][]; path: number[][][]; inertia?: number; step: number };
@@ -65,6 +68,8 @@ export interface DataProvider {
   getPhotos(className: string): ImageInput[];
   /** data_csv 블록: 올린 CSV 텍스트. 이름이 비면 마지막으로 올린 파일 */
   getCsv(name: string): { name: string; text: string } | undefined;
+  /** 초등 data_sound: 소리 특징 (sound:이름 / soundtest:이름) */
+  getSounds?(key: string): number[][];
 }
 
 export type RunStatus = 'idle' | 'running' | 'paused' | 'stepping' | 'done' | 'error' | 'stopped';
@@ -92,6 +97,46 @@ interface Ctx extends TrackCtx {
   diverged?: boolean;
   contourBox?: { w: [number, number]; b: [number, number]; surface: number[][] };
   lr?: number;
+  /** 초등: 시험 그림, 소리 예시, 노이즈 그림판 */
+  imagesTest?: ImageDataset;
+  sound?: { names: string[]; train: { x: number[]; y: number }[]; test: { x: number[]; y: number }[] };
+  noise?: { frames: Float32Array[]; size: number; step: number; name: string };
+  cleanSteps?: number;
+}
+
+/** 그림을 바꾼 표면 한 변 크기 (엔진 도형 낙서는 p0…p255) */
+const pixSide = (d: TabularDataset) => d.imageSize ?? (d.features[0] === 'p0' && Number.isInteger(Math.sqrt(d.features.length)) ? Math.sqrt(d.features.length) : undefined);
+const PIC_KEYS: Record<string, 'house' | 'heart' | 'star' | 'smile'> = { 집: 'house', 하트: 'heart', 별: 'star', '웃는 얼굴': 'smile' };
+/** E1 규칙 블록: 특징 이름으로 조건 판정 */
+function ruleModel(cond: string, thenC: string, elseC: string, d: TabularDataset): ModelHandle {
+  const fi = (re: RegExp) => d.features.findIndex((f) => re.test(f));
+  const [idx, test] = cond === '길쭉하면' ? [fi(/길쭉/), (v: number) => v > 5] : cond === '빨가면' ? [fi(/빨간/), (v: number) => v > 6]
+    : cond === '크면' ? [fi(/크기/), (v: number) => v > 10] : [fi(/크기/), (v: number) => v <= 10];
+  if (idx < 0) throw new Error(`이 카드에는 '${cond.replace(/면$/, '')}' 정보가 없어요.`);
+  const names = d.classNames ?? [];
+  const cls = (n: string) => { const k = names.indexOf(n); return k < 0 ? 0 : k; };
+  const pred = (x: number[]) => (test(x[idx]) ? cls(thenC) : cls(elseC));
+  const h = {
+    type: 'rule', config: {},
+    configure() {}, async fit() { return { epoch: 1 } as StepInfo; }, async step() { return { epoch: 1 } as StepInfo; },
+    async predict(x: number[] | ImageInput) { return { value: pred(x as number[]) }; },
+    async evaluate(ds: TabularDataset) {
+      const items = ds.rows.map((r, index) => { const p = pred(r.x); return { index, label: r.y, predicted: p, correct: p === r.y }; });
+      return { accuracy: items.filter((i) => i.correct).length / Math.max(items.length, 1), count: items.length, items } as EvalResult;
+    },
+    async inspect() { return { type: 'rule' } as unknown as Inspection; },
+    dispose() {},
+  };
+  return h as unknown as ModelHandle;
+}
+/** 소리 특징 → 표 (공부 소리 평균·표준편차로 맞춘다) */
+function soundTables(snd: NonNullable<Ctx['sound']>): { train: TabularDataset; test?: TabularDataset } {
+  const dim = snd.train[0]?.x.length ?? 17;
+  const mean = Array.from({ length: dim }, (_, j) => snd.train.reduce((t, r) => t + r.x[j], 0) / Math.max(snd.train.length, 1));
+  const sd = Array.from({ length: dim }, (_, j) => Math.sqrt(snd.train.reduce((t, r) => t + (r.x[j] - mean[j]) ** 2, 0) / Math.max(snd.train.length, 1)) || 1);
+  const z = (rows: { x: number[]; y: number }[]) => rows.map((r) => ({ x: r.x.map((v, j) => (v - mean[j]) / sd[j]), y: r.y }));
+  const base = { kind: 'table' as const, label: '소리', task: 'classification' as const, classNames: snd.names, features: Array.from({ length: dim }, (_, j) => `무늬${j + 1}`) };
+  return { train: { ...base, name: '공부 소리', rows: z(snd.train) }, test: snd.test.length ? { ...base, name: '시험 소리', rows: z(snd.test) } : undefined };
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
@@ -163,6 +208,19 @@ export class Runner {
     if (vals.length) { m.minValLoss = Math.min(...vals); m.valLossRise = vals[vals.length - 1] - m.minValLoss; }
     m.diverged = h.some((x) => x.diverged) || ctx.diverged ? 1 : 0;
     const model = ctx.model;
+    // 초등 지표: 공부했는지, 지운 횟수, 그림 종류 수
+    m.trained = ctx.lastFit ? 1 : 0;
+    if (ctx.cleanSteps !== undefined) m.cleanSteps = ctx.cleanSteps;
+    if (ctx.images) m.classes = ctx.images.classes.filter((c) => c.samples.length).length;
+    if (ctx.sound) m.classes = ctx.sound.names.length;
+    if (model && ctx.images && !ctx.data && model.type !== 'transfer' && ctx.lastFit) {
+      try {
+        const tr = await model.evaluate(ctx.images); if (tr.accuracy !== undefined) m.trainAccuracy = tr.accuracy;
+        if (ctx.imagesTest?.classes.some((c) => c.samples.length)) { const te = await model.evaluate(ctx.imagesTest); if (te.accuracy !== undefined) m.testAccuracy = te.accuracy; }
+      } catch { /* 학습 전 */ }
+      return m;
+    }
+    if ((model?.type as string) === 'noise') return m;
     if (ctx.px || ctx.sq || ctx.detector) {
       Object.assign(m, await trackMetrics(ctx, model, ctx.lastFit));
     } else if (model && model.type !== 'transfer') {
@@ -265,6 +323,25 @@ export class Runner {
     if (force || h.length % 3 === 0 || h.length < 5) this.hooks.panel((p) => ({ ...p, history: h }));
   }
 
+  private async tableMistakes(s: PlanStep, ctx: Ctx) {
+    const m = ctx.model ?? this.fail(s, '먼저 모델을 학습해야 해요.');
+    const set = (ctx.test ?? this.trainSet(ctx))!;
+    const n = pixSide(set)!;
+    const cn = set.classNames ?? [];
+    const items: NonNullable<ResultState['cards']>['items'] = [];
+    let right = 0;
+    for (const row of set.rows) {
+      const pr = await m.predict(row.x);
+      if (pr.value === row.y) { right++; continue; }
+      const data = new Uint8ClampedArray(n * n * 4);
+      row.x.forEach((v, i) => { const g = Math.round(255 * (1 - Math.max(0, Math.min(1, v)))); data.set([g, g, g, 255], i * 4); });
+      items.push({ truth: cn[row.y] ?? String(row.y), pred: cn[pr.value] ?? String(pr.value), ok: false, img: { width: n, height: n, data } });
+    }
+    const on = ctx.test ? '시험 그림' : '공부 그림';
+    this.hooks.preview(s.id, items.length ? `틀린 그림 ${items.length}장` : '틀린 그림 없음');
+    this.hooks.panel((p) => ({ ...p, cards: { items, right, total: set.rows.length, on, mistakesOnly: true }, focus: 'chart' }));
+  }
+
   private lossText(st: StepInfo) {
     const parts: string[] = [];
     // 초등: 손실 숫자 대신 말로
@@ -305,6 +382,8 @@ export class Runner {
   private async exec(s: PlanStep, ctx: Ctx, depth: number) {
     const e = this.engine;
     const a = s.args;
+    // 초등 E4: 표로 바꾼 도형 낙서(16×16)의 틀린 그림을 그림 카드로
+    if (s.op === 'vis_mistakes' && ctx.data && !ctx.px && pixSide(ctx.data)) { await this.tableMistakes(s, ctx); return; }
     if (await execUnits(s, ctx, this.trackHooks(ctx))) return;
     if (await execModern(s, ctx, this.trackHooks(ctx))) return;
     if (await execTrack(s, ctx, this.trackHooks(ctx))) return;
@@ -338,6 +417,13 @@ export class Runner {
         }
         Object.assign(ctx, { data: d, train: undefined, test: undefined, val: undefined, normalized: false, px: undefined, sq: undefined, det: undefined, detector: false });
         this.hooks.preview(s.id, `${d.rows.length}줄`);
+        // 초등 E9: 공부·시험 카드가 정해진 데이터는 나누기 블록 없이 그대로 나눈다
+        const sp = d.rows as (TabularDataset['rows'][number] & { split?: string })[];
+        if (sp.length && sp.every((r) => r.split === 'train' || r.split === 'test')) {
+          ctx.train = { ...d, rows: sp.filter((r) => r.split === 'train') };
+          ctx.test = { ...d, rows: sp.filter((r) => r.split === 'test') };
+          this.hooks.preview(s.id, `공부 ${ctx.train.rows.length}장 · 시험 ${ctx.test.rows.length}장`);
+        }
         this.hooks.panel((p) => ({ ...p, dataset: d }));
         break;
       }
@@ -404,10 +490,57 @@ export class Runner {
         if (!pics.length) this.fail(s, `'${name}' 그림이 없어요. 결과 패널의 [그리기] 탭에서 그려 주세요.`);
         ctx.images = ctx.images ?? { kind: 'image', name: '그린 그림', classes: [] };
         ctx.images.classes = ctx.images.classes.filter((c) => c.name !== name).concat([{ name, samples: pics }]);
+        const tests = this.provider.getPhotos(`drawtest:${name}`);
+        ctx.imagesTest = ctx.imagesTest ?? { kind: 'image', name: '시험 그림', classes: [] };
+        ctx.imagesTest.classes = ctx.imagesTest.classes.filter((c) => c.name !== name).concat([{ name, samples: tests }]);
+        if (tests.length) this.hooks.preview(s.id, `✏️ ${pics.length}개 · 시험 ${tests.length}개`);
+        break;
+      }
+      case 'data_sound': {
+        const name = String(a.CLASS ?? '').trim();
+        if (!name) this.fail(s, '무슨 소리인지 이름을 적어 주세요.');
+        const tr = this.provider.getSounds?.(`sound:${name}`) ?? [];
+        const te = this.provider.getSounds?.(`soundtest:${name}`) ?? [];
+        this.hooks.preview(s.id, `🎤 ${tr.length}개${te.length ? ` · 시험 ${te.length}개` : ''}`);
+        if (!tr.length) this.fail(s, `'${name}' 소리가 없어요. 결과 패널의 [소리] 탭에서 녹음해 주세요.`);
+        if (!ctx.sound || ctx.data?.name !== '공부 소리') ctx.sound = { names: [], train: [], test: [] };
+        const snd = ctx.sound;
+        const y = snd.names.length;
+        snd.names.push(name);
+        snd.train.push(...tr.map((x) => ({ x, y })));
+        snd.test.push(...te.map((x) => ({ x, y })));
+        const t = soundTables(snd);
+        Object.assign(ctx, { data: t.train, train: t.train, test: t.test, val: undefined, normalized: true, px: undefined, sq: undefined });
+        break;
+      }
+      case 'gen_noise_picture': {
+        const name = String(a.PIC ?? '집');
+        const r = noiseToPicture(PIC_KEYS[name] ?? 'house', { steps: 50, seed: 7 });
+        ctx.noise = { frames: r.frames, size: r.size, step: 0, name };
+        ctx.model = { type: 'noise' } as unknown as ModelHandle;
+        ctx.cleanSteps = 0;
+        this.hooks.panel((p) => ({ ...p, noisePic: { frame: Array.from(r.frames[0]), size: r.size, step: 0, total: r.frames.length - 1, name }, focus: 'chart' }));
+        this.hooks.preview(s.id, '지지직…');
+        break;
+      }
+      case 'gen_clean_step': {
+        const n = ctx.noise ?? this.fail(s, "먼저 '지지직 그림판 준비하기' 블록이 있어야 해요.");
+        n.step = Math.min(n.step + 1, n.frames.length - 1);
+        ctx.cleanSteps = (ctx.cleanSteps ?? 0) + 1;
+        const f = n.frames[n.step];
+        this.hooks.panel((p) => ({ ...p, noisePic: { frame: Array.from(f), size: n.size, step: n.step, total: n.frames.length - 1, name: n.name } }));
+        this.hooks.preview(s.id, `${ctx.cleanSteps}번 지웠어요`);
         break;
       }
 
       // ----- 모델 -----
+      case 'model_rule': {
+        const d = this.needClassification(s, ctx);
+        try { ctx.model = ruleModel(String(a.IF), String(a.THEN), String(a.ELSE), d); } catch (err) { this.fail(s, (err as Error).message); }
+        ctx.lastFit = { epoch: 1 } as StepInfo;
+        this.hooks.preview(s.id, '규칙 준비');
+        break;
+      }
       case 'model_knn':
         if (!ctx.data && ctx.images) { ctx.model = await e.createModel('knn', { k: Number(a.K) }); break; } // 초등: 그린 그림 (엔진 v0.9.7)
         this.needTable(s, ctx);
@@ -450,7 +583,7 @@ export class Runner {
         const data = m.type === 'transfer' || imgOnly ? ctx.images! : ext ?? this.trainSet(ctx)!;
         const deep = ['cnn', 'yolo', 'rnn', 'lstm'].includes(m.type);
         // 중학교 '학습하기' + 직선: 경사하강 없이 최소제곱 정답 (M5 키 160cm 처럼 큰 값에서 기본 학습률이 발산하던 것)
-        const exact = s.op === 'train_fit' && m.type === 'linear' && getLevel() === 'middle';
+        const exact = s.op === 'train_fit' && m.type === 'linear' && getLevel() !== 'high';
         if (exact) m.configure({ solver: 'exact' });
         const epochs = s.op === 'train_epochs' ? Number(a.EPOCHS) : exact || m.type === 'knn' || m.type === 'transfer' ? 1 : deep ? 5 : 50;
         const validation = ext ? (ctx.px?.val ?? ctx.sq?.val) : ctx.val;
@@ -496,9 +629,11 @@ export class Runner {
         }
         if (ctx.images && !ctx.data && !anyTrain(ctx)) {
           // 초등: 그린 그림으로 배운 모델을 그 그림으로 채점
-          const r: EvalResult = await m.evaluate(ctx.images);
-          this.hooks.preview(s.id, r.accuracy !== undefined ? `배운 그림 ${score(r.accuracy, r.count)}` : '');
-          this.hooks.panel((p) => ({ ...p, accuracy: { value: r.accuracy, on: '배운 그림', count: r.count } }));
+          const hasTest = !!ctx.imagesTest?.classes.some((c) => c.samples.length);
+          const on = hasTest ? '시험 그림' : '공부 그림';
+          const r: EvalResult = await m.evaluate(hasTest ? ctx.imagesTest! : ctx.images);
+          this.hooks.preview(s.id, r.accuracy !== undefined ? `${on} ${score(r.accuracy, r.count)}` : '');
+          this.hooks.panel((p) => ({ ...p, accuracy: { value: r.accuracy, on, count: r.count } }));
           break;
         }
         const ev = anyEval(ctx);
@@ -725,9 +860,11 @@ export class Runner {
         const items: NonNullable<ResultState['cards']>['items'] = [];
         let on = '';
         if (ctx.images && !ctx.data) {
-          on = ctx.images.name;
+          const hasTest = !!ctx.imagesTest?.classes.some((c) => c.samples.length);
+          const src = hasTest ? ctx.imagesTest! : ctx.images;
+          on = hasTest ? '시험 그림' : '공부 그림';
           const names = ctx.images.classes.map((c) => c.name);
-          for (const c of ctx.images.classes) for (const img of c.samples.slice(-8)) {
+          for (const c of src.classes) for (const img of c.samples.slice(-8)) {
             const pr = await m.predict(img);
             const pred = names[pr.value] ?? String(pr.value);
             items.push({ truth: c.name, pred, ok: pred === c.name, img: shrink(img) });
@@ -736,7 +873,7 @@ export class Runner {
           const set = (ctx.test ?? ctx.val ?? this.trainSet(ctx)) as TabularDataset | undefined;
           if (!set) this.fail(s, '먼저 데이터를 불러와야 해요.');
           if (set!.task !== 'classification') this.fail(s, '그림 카드는 나누기(분류) 문제에서 써요.');
-          on = ctx.test ? '테스트' : ctx.val ? '검증' : '훈련';
+          on = set!.name === '공부 소리' || set!.name === '시험 소리' ? set!.name : getLevel() === 'elementary' ? (ctx.test ? '시험 카드' : '공부 카드') : ctx.test ? '테스트' : ctx.val ? '검증' : '훈련';
           const cn = set!.classNames ?? [];
           for (const row of set!.rows.slice(0, 20)) {
             const pr = await m.predict(row.x);

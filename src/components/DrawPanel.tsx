@@ -4,7 +4,7 @@ import { CLASS_COLORS, ProbBars } from './charts';
 import { photoStore } from './photos';
 
 /** 그린 그림은 photoStore 에 'draw:이름' 으로 둔다 (메모리에만, 새로고침하면 사라진다) */
-export const drawKey = (name: string) => `draw:${name}`;
+export const drawKey = (name: string, test = false) => `${test ? 'drawtest' : 'draw'}:${name}`;
 const SIZE = 112; // 엔진이 그린 부분만 잘라 16×16 으로 바꾼다 (v0.9.7)
 const VIEW = 280;
 
@@ -47,7 +47,8 @@ export function DrawPanel({ classes, live }: { classes: string[]; live?: { model
   const [msg, setMsg] = useState('');
   const [mode, setMode] = useState<'collect' | 'guess'>(live ? 'guess' : 'collect');
   const [probs, setProbs] = useState<number[]>([]);
-  useSyncExternalStore(photoStore.subscribe, () => classes.map((c) => photoStore.get(drawKey(c)).length).join(','));
+  const [test, setTest] = useState(false);
+  useSyncExternalStore(photoStore.subscribe, () => classes.map((c) => `${photoStore.get(drawKey(c)).length}/${photoStore.get(drawKey(c, true)).length}`).join(','));
   useEffect(() => { if (!classes.includes(cls)) setCls(classes[0] ?? ''); }, [classes.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (live) setMode('guess'); }, [live]);
 
@@ -55,8 +56,8 @@ export function DrawPanel({ classes, live }: { classes: string[]; live?: { model
     if (!pad.current || !cls) return;
     const s = snapshot(pad.current);
     if (s.ink < 30) { setMsg('조금 더 크게 그려 주세요.'); return; }
-    photoStore.add(drawKey(cls), s.img, s.thumb);
-    setMsg(`'${cls}' 예시 ${photoStore.get(drawKey(cls)).length}개`);
+    photoStore.add(drawKey(cls, test), s.img, s.thumb);
+    setMsg(`'${cls}' ${test ? '시험' : '공부'} 그림 ${photoStore.get(drawKey(cls, test)).length}장`);
     clear(pad.current);
   }
   async function guess() {
@@ -79,15 +80,19 @@ export function DrawPanel({ classes, live }: { classes: string[]; live?: { model
         <div className="draw-side">
           {mode === 'collect' ? (
             <>
+              <div className="draw-modes small-modes">
+                <button className={!test ? 'on' : ''} onClick={() => setTest(false)}>📚 공부 그림</button>
+                <button className={test ? 'on' : ''} onClick={() => setTest(true)}>🧪 시험 그림</button>
+              </div>
               <p className="small">무엇을 그렸나요?</p>
               <div className="draw-classes">
                 {classes.map((c, i) => (
                   <button key={c} className={`big-chip ${cls === c ? 'on' : ''}`} style={{ borderColor: CLASS_COLORS[i % CLASS_COLORS.length] }} onClick={() => setCls(c)}>
-                    {c} <span className="muted small">{photoStore.get(drawKey(c)).length}</span>
+                    {c} <span className="muted small">{photoStore.get(drawKey(c, test)).length}</span>
                   </button>
                 ))}
               </div>
-              <button className="btn run big" onClick={add}>＋ '{cls}' 예시로 넣기</button>
+              <button className="btn run big" onClick={add}>＋ '{cls}' {test ? '시험' : '공부'} 그림으로 넣기</button>
               <button className="btn ghost big" onClick={() => clear(pad.current)}>지우기</button>
             </>
           ) : (
@@ -101,15 +106,18 @@ export function DrawPanel({ classes, live }: { classes: string[]; live?: { model
           {msg && <p className="small">{msg}</p>}
         </div>
       </div>
-      <div className="draw-thumbs">
-        {classes.map((c) => (
-          <div key={c} className="dt-row">
-            <b className="small">{c}</b>
-            <div className="dt-imgs">{photoStore.thumbs(drawKey(c)).map((t, k) => <img key={k} src={t} alt="" />)}</div>
-            {photoStore.get(drawKey(c)).length > 0 && <button className="link small" onClick={() => photoStore.clear(drawKey(c))}>모두 지우기</button>}
-          </div>
-        ))}
-      </div>
+      {[false, true].map((t) => (
+        <div key={String(t)} className="draw-thumbs">
+          <b className="small">{t ? '🧪 시험 그림' : '📚 공부 그림'}</b>
+          {classes.map((c) => (
+            <div key={c} className="dt-row">
+              <span className="small">{c}</span>
+              <div className="dt-imgs">{photoStore.thumbs(drawKey(c, t)).map((u, k) => <img key={k} src={u} alt="" />)}</div>
+              {photoStore.get(drawKey(c, t)).length > 0 && <button className="link small" onClick={() => photoStore.clear(drawKey(c, t))}>모두 지우기</button>}
+            </div>
+          ))}
+        </div>
+      ))}
       <p className="muted small">그림은 이 기기 메모리에만 있고, 새로고침하면 사라져요.</p>
     </div>
   );

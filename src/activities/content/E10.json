@@ -1,0 +1,346 @@
+{
+ "id": "E10",
+ "level": "elementary",
+ "grade": "5~6",
+ "unit": 3,
+ "tier": "basic",
+ "title": "진짜일까 AI가 만들었을까",
+ "minutes": 40,
+ "summary": "잡음(지지직 화면)에서 조금씩 그림이 나타나는 장면으로 그림을 만드는 AI의 생각을 체험하고, AI가 만든 그림과 글을 구별하고 바르게 쓰는 약속을 정한다.",
+ "goals": [
+  "그림을 만드는 AI가 잡음을 조금씩 지워 그림을 만든다는 생각을 말할 수 있어요.",
+  "AI가 만든 것은 진짜처럼 보여도 사실이 아닐 수 있음을 알고, 바르게 쓰는 약속을 정할 수 있어요."
+ ],
+ "concepts": [
+  "generative_ai",
+  "noise",
+  "fake",
+  "source"
+ ],
+ "dataset": null,
+ "engine": {
+  "type": "noise_to_picture"
+ },
+ "explanation": {
+  "title": "지지직 화면에서 그림이 나와요",
+  "body": [
+   "그림을 만드는 AI는 처음에 텔레비전 지지직 화면 같은 잡음에서 시작해요.",
+   "그리고 '잡음을 조금 지우기'를 아주 여러 번 되풀이해요. 그러면 점점 그림이 나타나요. AI는 수많은 그림을 보고 어떻게 지우면 그림이 되는지 배웠어요.",
+   "오늘 보는 장면은 그 생각을 보여 주려고 미리 만들어 둔 그림이에요. AI가 만든 그림은 진짜 사진처럼 보여도 실제로 있었던 일이 아닐 수 있어요."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "gen_noise_picture",
+  "flow_repeat",
+  "gen_clean_step",
+  "vis_say"
+ ],
+ "blockNames": {
+  "gen_noise_picture": "지지직 그림판 준비하기",
+  "flow_repeat": "[적게/많이] 되풀이하기",
+  "gen_clean_step": "잡음 조금 지우기",
+  "vis_say": "말하기"
+ },
+ "blockIcons": {
+  "gen_noise_picture": "📺",
+  "gen_clean_step": "🧽"
+ },
+ "startLayout": "half",
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "gen_noise_picture",
+   "fields": {
+    "PIC": "집"
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 5
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "gen_clean_step"
+     }
+    ]
+   },
+   "loose": true
+  },
+  {
+   "type": "vis_say",
+   "fields": {
+    "TEXT": "AI가 만든 그림이에요"
+   },
+   "loose": true
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "gen_noise_picture",
+   "fields": {
+    "PIC": "하트"
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 50
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "gen_clean_step"
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_say",
+   "fields": {
+    "TEXT": "AI가 만든 그림이에요"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "요즘은 AI가 그림도 그리고 사진 같은 것도 만들어요. AI는 어떻게 그림을 만들까요? 지지직 화면에서 시작한대요!",
+   "widget": null,
+   "check": null,
+   "picture": "📺➡️🏠"
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'지지직 그림판 준비하기 [집]'이 붙어 있어요. 흩어진 '[적게] 되풀이하기' 안에 '잡음 조금 지우기'를 넣어 아래에 붙이고 실행해요.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "gen_clean_step"
+   },
+   "hint": "'잡음 조금 지우기'는 되풀이하기 블록의 입 안에 쏙 넣어요.",
+   "lock": "run"
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "5번 지웠더니 그림이 보이나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "아직 지지직 잡음이 대부분이라 무슨 그림인지 알기 어려워요."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "[많이]로 바꿔 다시 실행해요. 화면이 어떻게 바뀌는지 잘 지켜봐요.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "50번 지웠을 때는 어떤가요? 언제쯤 무슨 그림인지 알아봤나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "조금씩 모양이 드러나다가 절반쯤 지웠을 때 지붕과 창문이 보이기 시작하고, 50번을 다 지우면 집 그림이 또렷해요. AI도 이렇게 아주 여러 번 조금씩 지워 그림을 만들어요."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "그림판을 [하트], [별], [웃는 얼굴]로 바꿔 실행해 봐요.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "모둠 토의: 친구 얼굴이 들어간 가짜 사진을 AI로 만들어 올리면 어떤 일이 생길까요? AI가 만든 그림이나 글을 쓸 때 지킬 약속 세 가지를 정해 '말하기' 블록에 하나 적어 실행해요.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_say"
+   },
+   "answer": "예: ① AI로 만들었다고 꼭 밝혀요. ② 친구 얼굴이나 이름을 허락 없이 넣지 않아요. ③ 진짜인지 헷갈리면 믿을 만한 곳(책, 선생님, 공식 누리집)에서 확인해요."
+  },
+  {
+   "kind": "quiz",
+   "id": "E10-q1",
+   "minutes": 1,
+   "text": "그림을 만드는 AI는 무엇에서 시작할까요?",
+   "choices": [
+    "소리",
+    "지지직 잡음",
+    "글자",
+    "완성된 그림"
+   ],
+   "answer": 1,
+   "explain": "잡음을 조금씩 지워 그림을 만들어요.",
+   "widget": null,
+   "check": null,
+   "picture": "📺"
+  },
+  {
+   "kind": "quiz",
+   "id": "E10-q2",
+   "minutes": 1,
+   "text": "인터넷에서 놀라운 사진을 봤어요. 먼저 할 일은?",
+   "choices": [
+    "바로 친구들에게 보낸다",
+    "내 사진이라고 한다",
+    "그대로 믿는다",
+    "진짜인지 확인한다"
+   ],
+   "answer": 3,
+   "explain": "AI가 만든 가짜일 수 있어요. 출처를 확인해요.",
+   "widget": null,
+   "check": null,
+   "picture": "🔍"
+  },
+  {
+   "kind": "task",
+   "minutes": 8,
+   "text": "정리하기: 오늘 알게 된 것을 한 문장으로 말해 봐요. 그리고 함께 생각해 봐요. AI가 만든 가짜 사진 때문에 친구가 속상해한다면, 우리는 무엇을 할 수 있을까요?",
+   "widget": null,
+   "check": null,
+   "wrap": true,
+   "picture": "💬"
+  }
+ ],
+ "challenges": [
+  {
+   "id": "E10-c1",
+   "title": "또렷한 그림",
+   "text": "잡음을 많이 지워서 그림을 또렷하게 만들어 보세요.",
+   "goals": [
+    {
+     "metric": "cleanSteps",
+     "op": ">=",
+     "value": 50
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "gen_clean_step"
+    ]
+   },
+   "basis": "noiseToPicture steps 50, 50번째 장면 = 바탕 그림"
+  },
+  {
+   "id": "E10-c2",
+   "title": "약속 말하기",
+   "text": "AI 그림을 쓸 때 지킬 약속을 말하기 블록으로 보여 주세요.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": ">=",
+     "value": 4
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "vis_say"
+    ]
+   },
+   "basis": "블록 구성으로 채점, 내용은 교사 확인"
+  }
+ ],
+ "ethics": "AI가 만든 가짜 사진 때문에 친구가 속상해한다면, 우리는 무엇을 할 수 있을까요?",
+ "ethicsTeacherNote": "딥페이크·허위 정보, 초상권, AI 생성물 표시. 학생 얼굴 사진은 쓰지 않는다. 장면은 학습 결과가 아니라 미리 만든 개념 그림임을 안내.",
+ "showCode": false,
+ "solutionExpect": {
+  "note": "엔진 noiseToPicture(PIC, {steps: 50}) 장면. PIC = 집/하트/별/웃는 얼굴(house/heart/star/smile). gen_clean_step 한 번 = 한 장면 앞으로. 되풀이 [적게]=5(아직 잡음), [많이]=50(그림). 학습 없음(개념 장면)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "잡음 지우기를 되풀이하기 밖에 붙임",
+   "message": "되풀이하기 블록 입 안에 넣어야 여러 번 지워요."
+  }
+ ],
+ "glossary": [
+  "generative_ai",
+  "noise",
+  "fake",
+  "source"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "gen_noise_picture",
+   "fields": {
+    "PIC": "집"
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 5
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "gen_clean_step"
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_say",
+   "fields": {
+    "TEXT": "AI가 만든 그림이에요"
+   }
+  }
+ ],
+ "stage": {
+  "intensity": "strong",
+  "scene": "art_room",
+  "props": [
+   "sponge",
+   "tv"
+  ],
+  "shape": [
+   "flow_repeat.TIMES"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "지지직 화면에서 그림이 나온대요. 같이 지워 볼까요?"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "아직 지지직이에요… 더 많이 지워 볼까요?",
+    "state": "puzzled",
+    "if": {
+     "field": "flow_repeat.TIMES",
+     "eq": 5
+    }
+   },
+   {
+    "on": "runEnd",
+    "say": "짜잔! 그림이 나타났어요! 그래도 진짜 사진은 아니에요.",
+    "state": "celebrate",
+    "if": {
+     "field": "flow_repeat.TIMES",
+     "eq": 50
+    }
+   }
+  ],
+  "note": "되풀이할 때마다 캐릭터가 스펀지로 화면을 한 번 문지른다."
+ }
+}

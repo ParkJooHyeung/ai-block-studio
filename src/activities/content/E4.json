@@ -1,0 +1,322 @@
+{
+ "id": "E4",
+ "level": "elementary",
+ "grade": "5~6",
+ "unit": 1,
+ "tier": "basic",
+ "title": "헷갈린 그림 모아 보기",
+ "minutes": 40,
+ "summary": "동그라미·세모·네모 그림을 맞히는 AI가 틀린 그림만 모아 보고, AI가 무엇을 헷갈렸는지 이야기한다.",
+ "goals": [
+  "AI가 틀린 예시를 찾아보고 왜 헷갈렸을지 말할 수 있어요.",
+  "AI도 틀릴 수 있다는 것을 알고, 더 잘 배우게 할 방법을 떠올려요."
+ ],
+ "concepts": [
+  "mistake",
+  "test",
+  "data",
+  "more_data"
+ ],
+ "dataset": "shape_doodles",
+ "engine": {
+  "type": "knn"
+ },
+ "explanation": {
+  "title": "틀린 그림이 알려 주는 것",
+  "body": [
+   "AI는 사람처럼 모양을 '이해'하지 않아요. 공부한 그림과 얼마나 닮았는지를 볼 뿐이에요.",
+   "그래서 모서리가 둥근 네모나 한쪽이 찌그러진 동그라미처럼 애매한 그림을 자주 헷갈려요. 사람이 보기엔 쉬운 그림도 틀릴 때가 있어요.",
+   "틀린 그림을 모아 보면 AI에게 어떤 예시를 더 보여 줘야 할지 알 수 있어요."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "data_take",
+  "model_knn",
+  "train_fit",
+  "vis_cards",
+  "vis_mistakes"
+ ],
+ "blockNames": {
+  "data_sample": "모양 그림 꺼내기",
+  "data_split": "공부 그림과 시험 그림 나누기",
+  "data_take": "공부 그림 [적게/많이] 쓰기",
+  "model_knn": "닮은 그림 보고 고르기",
+  "train_fit": "공부하기",
+  "vis_mistakes": "틀린 그림 보기"
+ },
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shape_doodles"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_take",
+   "fields": {
+    "N": 5
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_mistakes"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shape_doodles"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_take",
+   "fields": {
+    "N": 50
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_mistakes"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "친구가 그린 그림을 보고 '이게 동그라미야, 네모야?' 하고 헷갈린 적이 있나요? AI도 헷갈릴까요?",
+   "widget": null,
+   "check": null,
+   "picture": "⭕🟦🔺"
+  },
+  {
+   "kind": "task",
+   "minutes": 7,
+   "text": "흩어진 블록을 차례로 붙여요: '모양 그림 꺼내기' → '공부 그림과 시험 그림 나누기' → '공부 그림 [적게] 쓰기' → '닮은 그림 보고 고르기' → '공부하기' → '틀린 그림 보기'. 그리고 실행해요.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_mistakes"
+   },
+   "hint": "꺼내기 → 나누기 → 공부 → 보기 순서예요.",
+   "lock": "run"
+  },
+  {
+   "kind": "observe",
+   "minutes": 7,
+   "text": "틀린 그림을 살펴봐요. AI는 무엇을 무엇이라고 했나요? 사람이 봐도 헷갈리는 그림인가요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "시험 그림 18장 중 2장쯤 틀려요(엔진 실측). 모서리가 둥근 네모를 동그라미로, 꼭짓점이 뭉툭한 세모를 동그라미로 헷갈리는 일이 많아요. 일부러 애매하게 그린 그림(열 장 중 한 장쯤)이에요. 사람이 봐도 헷갈리는 그림도 있고, 사람은 쉽게 아는데 AI만 틀린 그림도 있어요."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'공부 그림 [많이]'로 바꿔 실행해요. 틀린 그림이 늘었나요, 줄었나요?",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "공부 그림을 많이 썼더니 틀린 그림은 몇 장이 되었나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "0장이에요. 헷갈리는 그림과 닮은 예시까지 공부했기 때문이에요. 5장만 볼 때는 모양마다 한두 장밖에 못 봐서 애매한 그림을 틀렸어요."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "틀린 그림 중 하나를 골라 활동지에 따라 그리고, 'AI가 왜 헷갈렸을까?'를 한 문장으로 적어요.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "E4-q1",
+   "minutes": 1,
+   "text": "AI가 모서리가 둥근 네모를 동그라미라고 했어요. 왜 그랬을까요?",
+   "choices": [
+    "둥근 모서리가 동그라미와 닮아서",
+    "화면이 꺼져서",
+    "AI가 네모를 싫어해서",
+    "동그라미가 더 커서"
+   ],
+   "answer": 0,
+   "explain": "AI는 생김새가 더 닮은 쪽을 골라요.",
+   "widget": null,
+   "check": null,
+   "picture": "🟦➡️⭕"
+  },
+  {
+   "kind": "quiz",
+   "id": "E4-q2",
+   "minutes": 1,
+   "text": "AI가 자주 틀리는 모양을 더 잘 맞히게 하려면?",
+   "choices": [
+    "그 모양을 지운다",
+    "AI에게 화낸다",
+    "그런 모양 예시를 더 보여 준다",
+    "시험을 안 본다"
+   ],
+   "answer": 2,
+   "explain": "헷갈리는 예시를 더 보여 주면 더 잘 배워요.",
+   "widget": null,
+   "check": null,
+   "picture": "➕"
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "정리하기: 오늘 알게 된 것을 한 문장으로 말해 봐요. 그리고 함께 생각해 봐요. AI가 내 글씨나 그림을 자꾸 틀리게 읽는다면 내 잘못일까요? 누가 고쳐야 할까요?",
+   "widget": null,
+   "check": null,
+   "wrap": true,
+   "picture": "💬"
+  }
+ ],
+ "challenges": [
+  {
+   "id": "E4-c1",
+   "title": "틀린 그림 줄이기",
+   "text": "시험 그림을 10장 중 8장꼴 넘게 맞혀 보세요.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "vis_mistakes"
+    ]
+   },
+   "basis": "엔진 실측(시드 42, 시험 18장): 적게(5) 틀림 2 = 16/18, 많이(50) 틀림 0"
+  }
+ ],
+ "ethics": "AI가 내 글씨나 그림을 자꾸 틀리게 읽는다면 내 잘못일까요? 누가 고쳐야 할까요?",
+ "ethicsTeacherNote": "AI의 오류는 데이터와 만든 사람의 몫. 틀린 결과를 확인하고 바로잡는 사람의 역할.",
+ "showCode": false,
+ "solutionExpect": {
+  "note": "shape_doodles(엔진 v0.9.7 합성, 16×16, 약 10%는 group '헷갈림'). data_sample 은 시드 고정 90장. 엔진 실측: 적게 틀림 2, 많이 틀림 0. 시작은 [적게]라 틀린 그림이 보이고, 모범 답안은 [많이]"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "틀린 그림 보기 대신 그림 카드로 보기만 씀",
+   "message": "틀린 그림만 모아 보려면 '틀린 그림 보기'를 붙여요."
+  }
+ ],
+ "glossary": [
+  "mistake",
+  "test",
+  "data",
+  "more_data"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "shape_doodles"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "data_take",
+   "fields": {
+    "N": 5
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_mistakes"
+  }
+ ],
+ "stage": {
+  "intensity": "strong",
+  "scene": "art_room",
+  "props": [
+   "magnifier"
+  ],
+  "shape": [],
+  "intro": {
+   "state": "idle",
+   "say": "내가 틀린 그림을 같이 찾아볼래요?"
+  },
+  "moments": [
+   {
+    "on": "predictWrong",
+    "say": "이건 정말 헷갈렸어요! 네모 같기도 하고 동그라미 같기도 해요.",
+    "state": "puzzled"
+   },
+   {
+    "on": "runEnd",
+    "say": "몇 장 헷갈렸어요… 더 많이 보여 주면 다 맞힐 수 있어요!",
+    "state": "puzzled",
+    "if": {
+     "field": "data_take.N",
+     "eq": 5
+    }
+   }
+  ]
+ }
+}

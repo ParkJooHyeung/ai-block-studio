@@ -130,6 +130,141 @@
    ]
   }
  },
+ "elementary": {
+  "blockSnap": {
+   "state": "receive",
+   "say": [
+    "딸깍! 좋아요!",
+    "와, 붙었다!",
+    "하나 더 붙여 볼까요?"
+   ]
+  },
+  "blockReject": {
+   "state": "puzzled",
+   "say": {
+    "data": [
+     "앗, 예시가 먼저 있어야 해요. 나는 무엇을 보고 배우죠?"
+    ],
+    "model": [
+     "AI 블록이 없어요. 누가 공부하죠?"
+    ],
+    "trained": [
+     "아직 공부를 안 했어요! '공부하기'를 먼저 붙여 줘요."
+    ],
+    "net": [
+     "이 블록은 다른 블록 안에 넣어 줘요."
+    ],
+    "split": [
+     "시험 카드를 먼저 떼어 둘까요?"
+    ],
+    "images": [
+     "사진이나 그림을 먼저 모아 줘요."
+    ],
+    "default": [
+     "여기는 안 맞아요. 다른 자리에 붙여 볼까요?"
+    ]
+   }
+  },
+  "dataIn": {
+   "state": "receive",
+   "say": [
+    "카드 {n}장 받았어요! 가방이 묵직해요.",
+    "우와, {n}개나! 열심히 볼게요!"
+   ]
+  },
+  "trainStart": {
+   "state": "think",
+   "say": [
+    "공부 시작! 음냐음냐…",
+    "잘 보고 있어요. 흠흠…"
+   ]
+  },
+  "trainStep": {
+   "state": "think",
+   "say": []
+  },
+  "trainEnd": {
+   "state": "joy",
+   "say": [
+    "다 공부했어요! 시험 볼 준비 끝!",
+    "이제 알 것 같아요!"
+   ]
+  },
+  "diverged": {
+   "state": "dizzy",
+   "say": [
+    "빙글빙글… 너무 어지러워요! 조금 천천히 해 볼까요?"
+   ]
+  },
+  "overfit": {
+   "mild": {
+    "state": "puzzled",
+    "say": [
+     "연습 카드는 잘 아는데 새 카드는 조금 어려워요."
+    ]
+   },
+   "strong": {
+    "state": "panic",
+    "say": [
+     "으앗! 연습 카드만 외웠나 봐요. 새 카드는 하나도 모르겠어요!"
+    ]
+   }
+  },
+  "bias": {
+   "mild": {
+    "state": "puzzled",
+    "say": [
+     "어떤 카드는 자꾸 틀려요. 왜 그럴까요?"
+    ]
+   },
+   "strong": {
+    "state": "panic",
+    "say": [
+     "으앙, 이건 한 번도 못 봤어요! 한쪽 카드만 공부했나 봐요."
+    ]
+   }
+  },
+  "predictRight": {
+   "state": "joy",
+   "say": [
+    "맞았다!",
+    "이건 알아요!",
+    "딩동댕!"
+   ]
+  },
+  "predictWrong": {
+   "state": "puzzled",
+   "say": [
+    "어? 틀렸어요. 무엇이랑 헷갈렸을까요?",
+    "앗, 다시 볼게요!"
+   ]
+  },
+  "goalDone": {
+   "state": "celebrate",
+   "say": [
+    "해냈어요! 별 스티커를 받았어요! ⭐",
+    "최고예요! 우리가 해냈어요!"
+   ]
+  },
+  "hint": {
+   "state": "receive",
+   "say": [
+    "저기 {group} 꾸러미를 열어 봐요!"
+   ]
+  },
+  "runError": {
+   "state": "puzzled",
+   "say": [
+    "앗, 멈췄어요. 빨간 블록을 같이 볼까요?"
+   ]
+  },
+  "scoreCount": {
+   "state": "joy",
+   "say": [
+    "{total}개 중 {correct}개 맞혔어요!"
+   ]
+  }
+ },
  "high": {
   "diverged": {
    "state": "dizzy",

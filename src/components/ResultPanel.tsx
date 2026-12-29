@@ -1,7 +1,8 @@
 import { HillView } from './middle';
 import { DrawPanel } from './DrawPanel';
 import { getLevel } from '../level';
-import { CardsView } from './elementary';
+import { CardSort, CardsView, LineGame, NoiseView, type CardSortDef } from './elementary';
+import { SoundPanel } from './SoundPanel';
 import { useEffect, useState } from 'react';
 import type { ResultState } from '../runner/runner';
 import type { UploadedFile } from '../storage/store';
@@ -18,7 +19,7 @@ import { HfLoadView, LlmTextView, NextTokensView, TranscriptsView, CaptionsView,
 import { AttentionMap, DiffusionView, EmbeddingMap, HeadsView, PairsPreview, SamplesView, ScalingView, TimingView, TokensView, WordCounts, WordResults } from './charts4';
 import { BoxesView, ByDistanceView, DetectStats, FeatureMapsView, FiltersView, GeneratedView, GradNormsView, HiddenView, LayerTable, MistakesView, PixelGallery, SequencePreview } from './charts3';
 
-export type Tab = 'data' | 'chart' | 'webcam' | 'draw' | 'code';
+export type Tab = 'data' | 'chart' | 'webcam' | 'draw' | 'sound' | 'line' | 'sort' | 'code';
 
 interface Props {
   result: ResultState;
@@ -27,13 +28,15 @@ interface Props {
   tabs: Tab[];
   webcamClasses: string[];
   drawClasses?: string[];
+  soundClasses?: string[];
+  cardSort?: CardSortDef;
   code?: string;
   files: UploadedFile[];
   onUpload(f: File): void;
   onRemoveFile(name: string): void;
 }
 
-const TAB_NAMES: Record<Tab, string> = { data: '데이터', chart: '그래프', webcam: '웹캠', draw: '그리기', code: '코드' };
+const TAB_NAMES: Record<Tab, string> = { data: '데이터', chart: '그래프', webcam: '웹캠', draw: '그리기', sound: '소리', line: '선 긋기 놀이', sort: '카드 나누기', code: '코드' };
 
 export function ResultPanel(p: Props) {
   const r = p.result;
@@ -49,6 +52,9 @@ export function ResultPanel(p: Props) {
       <div className="tab-body">
         {p.tab === 'data' && <DataTab {...p} />}
         {p.tab === 'chart' && <ChartTab r={r} code={p.code} />}
+        {p.tab === 'sound' && <SoundPanel classes={p.soundClasses ?? []} />}
+        {p.tab === 'line' && <LineGame ai={r.scatter?.line} />}
+        {p.tab === 'sort' && p.cardSort && <CardSort def={p.cardSort} />}
         {p.tab === 'draw' && <DrawPanel classes={p.drawClasses ?? []} live={r.liveDraw ? r.live : undefined} />}
         {p.tab === 'webcam' && <WebcamPanel classes={p.webcamClasses} live={r.live} detect={r.liveDetect} />}
         {p.tab === 'code' && <pre className="code">{p.code ?? ''}</pre>}
@@ -66,7 +72,7 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
     && !r.seg && !r.segScore && !r.captions && !r.retrieved && !r.video && !r.spacetime && !r.rag && !r.ragEval && !r.cost?.length && !r.queries && !r.mel?.length && !r.hfLoad && !r.llmText && !r.nextTokens && !r.transcripts?.length
     && !r.groupCounts && !r.groupScores && !r.adversarial && !r.importance && !r.saliency && !r.clients && !r.rl
     && !r.plan && !r.metricsPRF && !r.regression && !r.cv && !r.records && !r.report && !r.demo && !r.filter && !r.drawPad && !r.series?.length && !r.tsWeights && !r.horizonError
-    && !r.ratingsView && !r.recScores && !r.neighbors && !r.recList && !r.profile && !r.itemMap && !r.recCoverage && !r.labelCompare && !r.agreement && !r.issues && !r.alCurves && !r.dataCard && !r.cards;
+    && !r.ratingsView && !r.recScores && !r.neighbors && !r.recList && !r.profile && !r.itemMap && !r.recCoverage && !r.labelCompare && !r.agreement && !r.issues && !r.alCurves && !r.dataCard && !r.cards && !r.noisePic;
   if (empty) return <p className="muted">▶ 실행을 누르면 결과가 여기에 그려져요.</p>;
   return (
     <div className="charts">
@@ -78,6 +84,7 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
             : r.accuracy.value !== undefined ? <b>정확도 {(r.accuracy.value * 100).toFixed(1)}%</b> : r.accuracy.mse !== undefined ? <b>평균제곱오차 {r.accuracy.mse.toFixed(2)}</b> : <b>-</b>}
         </div>
       )}
+      {r.noisePic && <NoiseView n={r.noisePic} />}
       {r.cards && <CardsView c={r.cards} />}
       {r.stats && <StatsView list={r.stats} />}
       {r.groupScores && <GroupScoresView g={r.groupScores} />}

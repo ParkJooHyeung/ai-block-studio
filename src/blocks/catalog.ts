@@ -167,6 +167,12 @@ export const BLOCKS: BlockSpec[] = [
     help: '결과 패널의 [웹캠] 탭에서 이 이름의 사진을 찍어 모아요. 분류마다 블록을 하나씩 놓아요.',
   },
   {
+    type: 'data_sound', category: 'data', message: '소리 예시 모으기 %1 %2',
+    args: [{ type: 'field_input', name: 'CLASS', text: '손뼉' }, PREVIEW()],
+    provides: ['data'], preview: 'PREVIEW',
+    help: '결과 패널의 [소리] 탭에서 마이크 켜기를 누른 뒤 이 이름의 소리를 1초씩 녹음해 모아요. 소리는 숫자 무늬로만 바뀌고 기기 밖으로 나가지 않아요.',
+  },
+  {
     type: 'data_doodle', category: 'data', message: '그림 예시 모으기 %1 %2',
     args: [{ type: 'field_input', name: 'CLASS', text: '동그라미' }, PREVIEW()],
     // 그림으로 이웃 찾기·트리도 배우게 data 도 준다 (엔진 v0.9.7 이 그림을 16×16 표로 바꾼다)
@@ -181,6 +187,17 @@ export const BLOCKS: BlockSpec[] = [
     requires: ['data'], provides: ['model'],
     help: '새 점과 가장 가까운 훈련 점 K개를 찾아, 많은 쪽 정답으로 예측해요.',
     inside: ['모든 훈련 점과 거리 재기', '가까운 순서로 K개 고르기', 'K개의 정답 중 많은 쪽으로 투표'],
+  },
+  {
+    // 초등 E1: 사람이 정한 규칙 (학습 없음)
+    type: 'model_rule', category: 'model', message: '내가 정한 규칙: %1 %2 아니면 %3',
+    args: [
+      { type: 'field_dropdown', name: 'IF', options: [['길쭉하면', '길쭉하면'], ['빨가면', '빨가면'], ['크면', '크면'], ['작으면', '작으면']] },
+      { type: 'field_dropdown', name: 'THEN', options: [['바나나', '바나나'], ['사과', '사과'], ['귤', '귤']] },
+      { type: 'field_dropdown', name: 'ELSE', options: [['사과', '사과'], ['바나나', '바나나'], ['귤', '귤']] },
+    ],
+    requires: ['data'], provides: ['model', 'trained'],
+    help: '내가 정한 규칙으로 카드를 나눠요. 길쭉한 정도가 5보다 크면 "길쭉하다", 빨간 정도가 6보다 크면 "빨갛다", 크기가 10cm보다 크면 "크다"로 봐요. 공부하기 없이 바로 써요.',
   },
   {
     type: 'model_linear', category: 'model', message: '직선 예측 모델 만들기',
@@ -441,6 +458,14 @@ export const BLOCKS: BlockSpec[] = [
   { type: 'vis_hill', category: 'vis', message: '오차 언덕 보기', requires: ['model'], help: '기울기를 바꾸면 오차가 어떻게 달라지는지 언덕 그림으로 보여 줘요. 공(지금 모델)은 한 걸음 학습할 때마다 언덕 아래로 굴러가요.' },
   { type: 'vis_network', category: 'vis', message: '신경망 그림 보기', requires: ['model'], help: '층과 뉴런, 가중치를 그림으로 보여 줘요. 선이 굵을수록 가중치가 커요.' },
   { type: 'vis_live', category: 'vis', message: '실시간 예측 막대 보여주기', requires: ['trained'], help: '웹캠 화면을 계속 예측해 분류별 확률을 막대로 보여 줘요.' },
+  {
+    // 초등 E10: 노이즈를 조금씩 지워 그림이 되는 생각 (개념 시뮬레이션)
+    type: 'gen_noise_picture', category: 'model', message: '지지직 그림판 준비하기 %1',
+    args: [{ type: 'field_dropdown', name: 'PIC', options: [['집', '집'], ['하트', '하트'], ['별', '별'], ['웃는 얼굴', '웃는 얼굴']] }],
+    provides: ['model'],
+    help: '지지직한 잡음으로 가득 찬 그림판을 준비해요. 잡음을 조금씩 지우면 숨은 그림이 나타나요.',
+  },
+  { type: 'gen_clean_step', category: 'train', message: '잡음 조금 지우기 %1', args: [PREVIEW()], preview: 'PREVIEW', requires: ['model'], help: '그림판의 잡음을 한 번 조금 지워요. 되풀이하기 안에 넣으면 여러 번 지워요.' },
   {
     type: 'vis_say', category: 'vis', message: '%1 라고 말하기',
     args: [{ type: 'field_input', name: 'TEXT', text: '안녕!' }],

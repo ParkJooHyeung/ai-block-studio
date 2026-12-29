@@ -1,0 +1,303 @@
+{
+ "id": "E8",
+ "level": "elementary",
+ "grade": "5~6",
+ "unit": 2,
+ "tier": "basic",
+ "title": "손뼉·휘파람 구별",
+ "minutes": 40,
+ "summary": "손뼉 소리와 휘파람(또는 '우~' 소리)을 모아 소리를 구별하는 AI를 만든다. 마이크가 어려우면 교사 시연으로 한다.",
+ "goals": [
+  "소리도 AI가 배우는 예시(데이터)가 될 수 있음을 알아요.",
+  "소리 예시를 모으고 공부시켜 구별하는 AI를 만들 수 있어요."
+ ],
+ "concepts": [
+  "sound",
+  "data",
+  "example",
+  "learning"
+ ],
+ "dataset": "sound",
+ "engine": {
+  "type": "knn"
+ },
+ "explanation": {
+  "title": "AI는 소리도 배워요",
+  "body": [
+   "손뼉 소리는 '짝!' 짧고 세고, 휘파람은 '휘~' 길고 높아요. 귀로 들으면 금방 구별돼요.",
+   "AI는 소리를 그림처럼 바꾼 무늬(소리 무늬)를 보고 배워요. 짧고 센 소리와 길고 높은 소리는 무늬가 달라요.",
+   "마이크는 버튼을 눌러야 켜지고, 녹음한 소리는 저장되지 않아요."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sound",
+  "model_knn",
+  "train_fit",
+  "vis_cards"
+ ],
+ "blockNames": {
+  "data_sound": "소리 예시 모으기",
+  "model_knn": "닮은 소리 보고 고르기",
+  "train_fit": "공부하기",
+  "vis_cards": "그림 카드로 보기"
+ },
+ "startLayout": "half",
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sound",
+   "fields": {
+    "CLASS": "손뼉"
+   }
+  },
+  {
+   "type": "data_sound",
+   "fields": {
+    "CLASS": "휘파람"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit",
+   "loose": true
+  },
+  {
+   "type": "vis_cards",
+   "loose": true
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sound",
+   "fields": {
+    "CLASS": "손뼉"
+   }
+  },
+  {
+   "type": "data_sound",
+   "fields": {
+    "CLASS": "휘파람"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "눈을 감고 들어 봐요. 선생님이 손뼉을 쳤을까요, 휘파람을 불었을까요? 어떻게 알았나요?",
+   "widget": null,
+   "check": null,
+   "picture": "👏🎵"
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "블록이 세 개 붙어 있어요. 흩어진 '공부하기'와 '그림 카드로 보기'를 아래에 붙여요.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_cards"
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 10,
+   "text": "[소리] 탭에서 마이크 켜기 버튼을 눌러요. '손뼉' 소리 8번, '휘파람' 소리 8번을 녹음하고 실행해요. 휘파람이 어려우면 '우~' 소리로 바꿔도 돼요. 교실이 시끄러우면 선생님이 한 대로 시연해요.",
+   "widget": "sound",
+   "check": {
+    "type": "ran"
+   },
+   "hint": "한 번 녹음할 때 소리 하나만 내요.",
+   "lock": "run"
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'시험 소리'로 손뼉이나 휘파람을 새로 5번 들려줘요.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "새 소리 5번 중 몇 번 맞혔나요? 소리 무늬는 어떻게 달랐나요?",
+   "widget": "chart",
+   "check": null,
+   "answer": "대부분 맞혀요. 손뼉은 짧은 세로줄 무늬, 휘파람은 길게 이어지는 가로줄 무늬예요. 아주 작은 손뼉이나 떠드는 소리가 섞이면 틀리기도 해요."
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "AI 스피커는 우리 목소리를 어떻게 알아들을까요?",
+   "widget": null,
+   "check": null,
+   "answer": "오늘처럼 아주 많은 사람의 목소리 예시로 배웠어요. 그래서 배운 적 없는 사투리나 어린이 목소리를 틀리기도 해요."
+  },
+  {
+   "kind": "quiz",
+   "id": "E8-q1",
+   "minutes": 1,
+   "text": "AI가 소리를 구별하려면 무엇이 필요할까요?",
+   "choices": [
+    "소리 예시",
+    "그림 예시만",
+    "아무것도 필요 없다",
+    "큰 화면"
+   ],
+   "answer": 0,
+   "explain": "소리를 구별하려면 소리 예시를 보여 줘요.",
+   "widget": null,
+   "check": null,
+   "picture": "🎤"
+  },
+  {
+   "kind": "quiz",
+   "id": "E8-q2",
+   "minutes": 1,
+   "text": "녹음한 소리를 지키는 바른 약속은?",
+   "choices": [
+    "친구 이름을 붙여 퍼뜨린다",
+    "몰래 녹음한다",
+    "다른 사람 목소리는 허락받고 녹음한다",
+    "녹음을 인터넷에 올린다"
+   ],
+   "answer": 2,
+   "explain": "목소리도 개인정보가 될 수 있어요.",
+   "widget": null,
+   "check": null,
+   "picture": "🤫"
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "정리하기: 오늘 알게 된 것을 한 문장으로 말해 봐요. 그리고 함께 생각해 봐요. AI 스피커가 집에서 하는 말을 늘 듣고 있다면 어떤 점이 걱정될까요?",
+   "widget": null,
+   "check": null,
+   "wrap": true,
+   "picture": "💬"
+  }
+ ],
+ "challenges": [
+  {
+   "id": "E8-c1",
+   "title": "소리 박사",
+   "text": "새 소리 5번 중 4번 넘게 맞혀 보세요.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_sound"
+    ]
+   },
+   "basis": "녹음에 따라 다름. 엔진 소리 특징 실측 요청"
+  }
+ ],
+ "ethics": "AI 스피커가 집에서 하는 말을 늘 듣고 있다면 어떤 점이 걱정될까요?",
+ "ethicsTeacherNote": "음성도 개인정보. 마이크는 버튼을 눌러야 켜지고 녹음은 저장되지 않음.",
+ "showCode": false,
+ "solutionExpect": {
+  "note": "data_sound = 1초 녹음 → 소리 무늬(멜). 종류마다 8번. 엔진에 소리 특징 + KNN 필요(화면 계약 5절)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "한 종류만 녹음",
+   "message": "손뼉과 휘파람을 모두 녹음해야 비교할 수 있어요."
+  }
+ ],
+ "glossary": [
+  "sound",
+  "data",
+  "example",
+  "learning"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sound",
+   "fields": {
+    "CLASS": "손뼉"
+   }
+  },
+  {
+   "type": "data_sound",
+   "fields": {
+    "CLASS": "휘파람"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 1
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_cards"
+  }
+ ],
+ "stage": {
+  "intensity": "strong",
+  "scene": "music_room",
+  "props": [
+   "microphone",
+   "ear"
+  ],
+  "shape": [],
+  "intro": {
+   "state": "idle",
+   "say": "쉿! 귀를 쫑긋. 손뼉이랑 휘파람 소리를 들려줘요."
+  },
+  "moments": [
+   {
+    "on": "dataIn",
+    "say": "소리 {n}개 들었어요! 짝짝! 휘~!",
+    "state": "receive"
+   },
+   {
+    "on": "predictRight",
+    "say": "이건 손뼉이죠? 짝!",
+    "state": "joy"
+   },
+   {
+    "on": "predictWrong",
+    "say": "어, 헷갈려요. 한 번 더 들려줄래요?",
+    "state": "puzzled"
+   }
+  ]
+ }
+}

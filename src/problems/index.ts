@@ -15,6 +15,9 @@ export interface Problem {
   title: string;
   text: string;
   difficulty: 1 | 2 | 3;
+  /** 초등: 큰 그림과 읽어 주기 문장 */
+  picture?: string;
+  read?: string;
   // build
   toolbox?: string[];
   startBlocks?: BlockNode[];

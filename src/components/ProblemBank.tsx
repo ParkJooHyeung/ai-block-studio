@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getActivity } from '../activities';
 import { levelOfProblem, parseNumber, problemsFor, solvedKey, type Problem } from '../problems';
 import { HOME, PROBLEMS_HASH, type Level } from '../level';
+import { ReadButton } from './GuidePanel';
 import { setLevel } from '../level';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 
@@ -100,7 +101,8 @@ export function QuizProblem({ problem: p }: { problem: Problem }) {
         </div>
       </header>
       <section className="pb-card">
-        <p className="pb-text">{p.text}</p>
+        {p.picture && <div className="step-picture" aria-hidden>{p.picture}</div>}
+        <p className="pb-text">{p.text}{lv === 'elementary' && <ReadButton text={p.read ?? p.text} />}</p>
         {p.kind === 'choice' && (
           <div className="choices">
             {p.choices?.map((c, k) => (
