@@ -20,7 +20,7 @@ export function datasetFromJSON(obj: any, fallbackName = '예제 데이터'): Ta
   const ys = obj.rows.map((r: any) => r.y);
   let classNames: string[] | undefined;
   let rows: Row[];
-  if (regression) rows = obj.rows.map((r: any) => ({ x: r.x.map(Number), y: Number(r.y), ...(r.group ? { group: String(r.group) } : {}) }));
+  if (regression) rows = obj.rows.map((r: any) => ({ x: r.x.map(Number), y: Number(r.y), ...(r.group ? { group: String(r.group) } : {}), ...extra(r) }));
   else {
     if (ys.every((y: any) => typeof y === 'number')) {
       classNames = (obj.classNames as string[] | undefined) ?? (obj.classes as any[] | undefined)?.map(String);
@@ -35,7 +35,7 @@ export function datasetFromJSON(obj: any, fallbackName = '예제 데이터'): Ta
       if (y === undefined) throw new EngineError('BAD_INPUT', `정답 '${r.y}'이(가) 클래스 목록에 없어요.`);
       const row: Row = { x: r.x.map(Number), y };
       if (r.group !== undefined) row.group = String(r.group);
-      return row;
+      return Object.assign(row, extra(r));
     });
   }
   return {
@@ -49,6 +49,14 @@ export function datasetFromJSON(obj: any, fallbackName = '예제 데이터'): Ta
   };
 }
 
+/** v0.9.7 초등: 행의 split(train|test)·card 글을 남긴다 */
+function extra(r: any): Partial<Row> {
+  const o: Partial<Row> = {};
+  if (r.split === 'train' || r.split === 'test') o.split = r.split;
+  if (typeof r.card === 'string') o.card = r.card;
+  return o;
+}
+
 /** loadSample 이름 → 콘텐츠 파일 id */
 export const SAMPLE_IDS: Record<string, string> = { fruit: 'fruit', study: 'study_score' };
 
@@ -57,9 +65,12 @@ export type SampleLoader = (id: string) => Promise<unknown>;
 /** v0.9.5 중학교 생활 데이터 (public/content/middle/datasets). samplesBaseUrl(…/high/datasets) 기준 상대 폴더 */
 export const MIDDLE_SAMPLES = ['pets', 'foot_height', 'walk_steps', 'sleep_habits', 'lunch_waste', 'snack_weather', 'menu_survey'];
 
+/** v0.9.7 초등 데이터 (public/content/elementary/datasets) */
+export const ELEMENTARY_SAMPLES = ['fruit_cards', 'animal_cards', 'apples_red_only', 'apples_mixed', 'icecream_days', 'noise_story'];
+
 export function fetchSampleLoader(baseUrl: string): SampleLoader {
   return async (id) => {
-    const dir = MIDDLE_SAMPLES.includes(id) ? '/../../middle/datasets' : '';
+    const dir = MIDDLE_SAMPLES.includes(id) ? '/../../middle/datasets' : ELEMENTARY_SAMPLES.includes(id) ? '/../../elementary/datasets' : '';
     const url = `${baseUrl.replace(/\/$/, '')}${dir}/${encodeURIComponent(id)}.json`;
     const res = await fetch(url);
     if (!res.ok) throw new EngineError('NO_DATA', `예제 데이터 '${id}'를 불러오지 못했어요. (${res.status})`);

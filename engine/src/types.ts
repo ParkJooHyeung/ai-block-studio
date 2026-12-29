@@ -12,6 +12,10 @@ export interface Row {
   y: number;
   /** 확장: 집단 이름 (H11 집단별 정확도). CSV의 groupBy 열에서 채워진다 */
   group?: string;
+  /** v0.9.7 초등 apples_*: 정해 둔 공부(train)·시험(test) 카드. split() 이 무작위 대신 이 칸을 따른다 */
+  split?: 'train' | 'test';
+  /** v0.9.7 초등: 그림 카드에 쓸 글 */
+  card?: string;
 }
 
 export interface TabularDataset {
