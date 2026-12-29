@@ -237,6 +237,8 @@ export interface ModelConfig {
 
 export interface StepInfo {
   epoch: number;
+  /** v0.9.6 이 걸음에서 새로 감지한 발산·과적합 (fit 이 붙인다. 같은 종류·세기는 한 번만) */
+  signals?: import('./core/signals').Signal[];
   /** v0.5 그림·TF.js 모델: 이 에폭에 걸린 시간(ms)과 계산 장치 (T2) */
   ms?: number;
   backend?: string;
@@ -332,6 +334,8 @@ export interface InspectRequest {
 
 export interface Inspection {
   type: ModelType;
+  /** v0.9.6 모든 모델: 같은 모양의 구조 요약 (층 수, 뉴런 수, 활성화, K, 깊이, 필터 수, 드롭아웃) */
+  structure?: import('./core/signals').StructureSummary;
   /** v0.5 unet */
   segmentation?: { mask: number[][]; probs?: number[][][] };
   /** v0.5 word2vec: 낱말별 벡터, 2D 지도(주성분), 비슷한 낱말 */
