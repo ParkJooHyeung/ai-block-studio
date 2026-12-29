@@ -1,0 +1,342 @@
+{
+ "id": "M15",
+ "level": "middle",
+ "unit": 4,
+ "tier": "basic",
+ "title": "챗봇은 다음 말을 어떻게 고를까",
+ "minutes": 45,
+ "summary": "짧은 한국어 문장들로 '다음 글자 맞히기'를 학습한 작은 언어 모델에게 문장을 이어 쓰게 하고, 학습 횟수와 '대담함(온도)'에 따라 문장이 어떻게 바뀌는지 본다.",
+ "goals": [
+  "언어 모델이 앞 글자를 보고 다음 글자를 확률로 고른다는 것을 설명할 수 있다.",
+  "온도에 따라 문장이 무난해지거나 엉뚱해지는 까닭을 말할 수 있다.",
+  "챗봇이 그럴듯한 거짓을 말할 수 있다는 것을 알고 확인하는 습관을 기른다."
+ ],
+ "concepts": [
+  "language_model",
+  "next_token",
+  "temperature",
+  "hallucination"
+ ],
+ "dataset": "ko_sentences",
+ "engine": {
+  "type": "seq"
+ },
+ "explanation": {
+  "title": "다음 글자 맞히기 놀이",
+  "body": [
+   "'나는 학교에' 다음에 올 말은? '갔다'가 그럴듯하다. 언어 모델은 아주 많은 문장을 읽으며 '앞 글자들 다음에 어떤 글자가 자주 오는지'를 배운다.",
+   "문장을 만들 때는 다음 글자 후보마다 확률을 매기고 하나를 고른다. 고른 글자를 붙여 다시 다음 글자를 고르는 일을 되풀이한다.",
+   "온도는 '대담함'이다. 온도가 낮으면 가장 그럴듯한 글자만 골라 늘 비슷한 문장이 나오고, 높으면 드문 글자도 골라 새롭지만 엉뚱한 문장이 나온다.",
+   "챗봇은 사실인지가 아니라 '그럴듯한지'로 글자를 고르기 때문에, 틀린 내용을 자신 있게 말할 수 있다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_table",
+  "data_split",
+  "model_seq",
+  "train_epochs",
+  "vis_loss_curve",
+  "gen_text"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_seq",
+   "fields": {
+    "CELL": "rnn",
+    "HIDDEN": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "gen_text",
+   "fields": {
+    "START": "나는",
+    "N": 20,
+    "TEMP": 0.7
+   }
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_seq",
+   "fields": {
+    "CELL": "rnn",
+    "HIDDEN": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "gen_text",
+   "fields": {
+    "START": "나는",
+    "N": 20,
+    "TEMP": 0.7
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "휴대폰 자판은 '오늘 저녁'까지 쓰면 '뭐 먹어?'를 추천한다. 챗봇도 비슷한 원리로 긴 답을 쓴다. 어떻게 다음 말을 고를까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "흩어진 블록 중 '예제 데이터 불러오기 [한국어 문장]' → '데이터 표 보기'를 이어 붙여 실행하고 어떤 문장들이 있는지 본다.",
+   "widget": "data",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_table"
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'데이터 표 보기'를 떼고 이어 붙이자: '훈련용 [보통]%로 나누기' → '순환 모델 [RNN]' → '[작게]번 반복 학습' → '손실 곡선 그리기' → '[나는]로 시작해 글자 [20]개 만들기 온도 [보통]'. 실행한다. 학습에 1분쯤 걸린다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "gen_text"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "손실 곡선은 어떻게 내려갔나? 만들어진 문장은 어떤가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "손실이 처음에 크게 떨어지고 점점 천천히 내려간다. 다음 글자를 점점 잘 맞힌다는 뜻이다. 5번 학습한 모델도 '나는 학교에서 공을 찼다.'처럼 데이터와 비슷한 문장을 만든다. 가끔 맞춤법이 틀린 글자 조합도 섞인다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "시작 글자를 [고양이는], [아침에]로 바꿔 보고, 온도를 [작게(0.3)]와 [크게(1.5)]로 바꿔 각각 두세 번 실행한다(학습은 다시 하지 않아도 된다).",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 7,
+   "text": "온도가 낮을 때와 높을 때 문장은 어떻게 다른가? 데이터에 그대로 있는 문장만 나오는가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "온도 0.3이면 거의 같은 문장이 되풀이된다. 1.5면 다양하지만 어색한 낱말이나 말이 안 되는 조합이 나온다. '고양이는 아침에 사과를 먹었다.'처럼 데이터에 없던 새 문장도 나온다. 문장을 통째로 외운 것이 아니라 글자가 이어지는 규칙을 배웠다는 뜻이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "학습 횟수를 [보통(20)]으로 늘려 다시 학습시키고 같은 시작 글자로 문장을 비교한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "'고양이는 하늘을 날았다.'처럼 문법은 맞지만 사실이 아닌 문장이 나왔다면 왜일까? 챗봇의 답을 쓸 때 무엇을 해야 할까?",
+   "widget": "chart",
+   "check": null,
+   "answer": "모델은 사실인지 따지지 않고 '그럴듯하게 이어지는 글자'를 고른다. 그래서 그럴듯한 거짓말(환각)을 할 수 있다. 챗봇의 답은 책이나 믿을 만한 누리집에서 한 번 더 확인해야 한다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M15-q1",
+   "minutes": 1,
+   "text": "언어 모델이 문장을 만드는 방법은?",
+   "choices": [
+    "문장을 통째로 외워 꺼낸다",
+    "다음 글자를 확률로 하나씩 골라 이어 붙인다",
+    "사전을 찾는다",
+    "사람이 대신 쓴다"
+   ],
+   "answer": 1,
+   "explain": "한 글자(토큰)씩 골라 붙이는 일을 되풀이한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M15-q2",
+   "minutes": 1,
+   "text": "온도를 높이면?",
+   "choices": [
+    "늘 같은 문장이 나온다",
+    "드문 글자도 골라 다양하지만 엉뚱해질 수 있다",
+    "학습이 빨라진다",
+    "글자가 줄어든다"
+   ],
+   "answer": 1,
+   "explain": "온도는 대담함이다. 높을수록 확률이 낮은 후보도 자주 고른다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M15-q3",
+   "minutes": 1,
+   "text": "챗봇이 그럴듯한 거짓을 말하는 까닭은?",
+   "choices": [
+    "일부러 속이려고",
+    "사실이 아니라 그럴듯한 다음 말을 고르도록 배웠기 때문",
+    "인터넷이 끊겨서",
+    "온도가 0이라서"
+   ],
+   "answer": 1,
+   "explain": "그래서 중요한 내용은 다른 자료로 꼭 확인한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 숙제를 챗봇에게 시켜 그대로 냈다. 어떤 문제가 있을까? 챗봇을 공부에 바르게 쓰는 방법은?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M15-c1",
+   "title": "다음 글자 잘 맞히기",
+   "text": "손실을 0.8 아래로 내려 보자.",
+   "goals": [
+    {
+     "metric": "loss",
+     "op": "<=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_seq",
+     "train_epochs"
+    ]
+   },
+   "basis": "고등 T9 실측(RNN 64, 8에폭): 에폭별 손실 0.857 → 0.514. 5에폭·20에폭 값은 엔진 실측 대기",
+   "hint": "학습 횟수를 [보통]으로."
+  }
+ ],
+ "ethics": "숙제를 챗봇에게 시켜 그대로 냈다. 어떤 문제가 있을까? 챗봇을 공부에 바르게 쓰는 방법은?",
+ "ethicsTeacherNote": "생성형 AI의 책임 있는 사용, 표절과 출처 밝히기, 사실 확인. [9정04-05].",
+ "showCode": false,
+ "solutionExpect": {
+  "loss": {
+   "max": 0.8
+  },
+  "note": "고등 T9 엔진(model_seq rnn 64) 재사용. 5·20에폭 손실과 학습 시간 실측 필요. TEMP 세 단계 0.3/0.7/1.5 (프론트엔드에 추가 요청)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "온도를 바꿀 때마다 다시 학습",
+   "message": "온도는 문장을 만들 때만 쓰여요. 학습은 다시 하지 않아도 돼요."
+  }
+ ],
+ "glossary": [
+  "language_model",
+  "next_token",
+  "temperature",
+  "hallucination",
+  "loss"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "ko_sentences"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_seq",
+   "fields": {
+    "CELL": "rnn",
+    "HIDDEN": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "vis_loss_curve"
+  },
+  {
+   "type": "gen_text",
+   "fields": {
+    "START": "나는",
+    "N": 20,
+    "TEMP": 0.7
+   }
+  }
+ ]
+}

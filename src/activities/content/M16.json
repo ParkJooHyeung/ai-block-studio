@@ -1,0 +1,319 @@
+{
+ "id": "M16",
+ "level": "middle",
+ "unit": 4,
+ "tier": "challenge",
+ "title": "우리 학교 문제 해결 프로젝트",
+ "minutes": 90,
+ "summary": "우리 학교의 작은 문제를 하나 골라 AI로 해결하는 방법을 설계하고, 데이터 모으기 → 모델 만들기 → 채점 → 윤리 점검 → 발표까지 두 차시에 걸쳐 직접 해 본다.",
+ "goals": [
+  "생활 속 문제 가운데 AI로 도울 수 있는 문제를 찾고 알맞은 방법(분류, 예측, 군집)을 고를 수 있다.",
+  "필요한 데이터를 공정하게 모으고 빈 작업대에서 모델을 만들어 채점할 수 있다.",
+  "만든 AI의 한계와 윤리 문제를 점검하고 발표할 수 있다."
+ ],
+ "concepts": [
+  "project",
+  "problem_solving",
+  "training_data",
+  "bias",
+  "accuracy"
+ ],
+ "dataset": "webcam",
+ "engine": {
+  "type": "transfer"
+ },
+ "explanation": {
+  "title": "AI로 해결할 문제 고르기",
+  "body": [
+   "모든 문제를 AI로 풀어야 하는 것은 아니다. 규칙이 분명하면 그냥 규칙으로 풀면 된다. 사람이 일일이 보기엔 많고, 보기를 모으면 배울 수 있는 문제가 AI에 알맞다.",
+   "문제에 따라 방법을 고른다. 종류를 맞히면 분류(M2, M3, M11), 숫자를 맞히면 예측(M5, M8), 비슷한 것끼리 묶으면 군집(M7)이다.",
+   "데이터는 고르게 모으고(M11, M13), 처음 보는 데이터로 채점하며(M4), 누가 손해를 볼 수 있는지 점검한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_webcam",
+  "data_sample",
+  "vis_table",
+  "vis_group_counts",
+  "data_features",
+  "data_drop_feature",
+  "data_split",
+  "model_transfer",
+  "model_knn",
+  "model_tree",
+  "model_linear",
+  "model_kmeans",
+  "train_fit",
+  "train_epochs",
+  "flow_repeat",
+  "train_cluster_step",
+  "eval_accuracy",
+  "eval_confusion",
+  "eval_regression",
+  "eval_group",
+  "vis_live",
+  "vis_scatter",
+  "vis_boundary",
+  "vis_clusters",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "플라스틱"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "캔"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "종이"
+   }
+  },
+  {
+   "type": "model_transfer"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_live"
+  }
+ ],
+ "solutionParts": {
+  "B_lunch": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_sample",
+    "fields": {
+     "NAME": "lunch_waste"
+    }
+   },
+   {
+    "type": "data_split",
+    "fields": {
+     "RATIO": 80,
+     "AS": "test"
+    }
+   },
+   {
+    "type": "model_linear"
+   },
+   {
+    "type": "train_fit"
+   },
+   {
+    "type": "eval_regression"
+   }
+  ],
+  "C_habits": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_sample",
+    "fields": {
+     "NAME": "sleep_habits"
+    }
+   },
+   {
+    "type": "data_features",
+    "fields": {
+     "F1": "수면 시간",
+     "F2": "스마트폰 시간"
+    }
+   },
+   {
+    "type": "model_kmeans",
+    "fields": {
+     "K": 3
+    }
+   },
+   {
+    "type": "flow_repeat",
+    "fields": {
+     "TIMES": 5
+    },
+    "inputs": {
+     "DO": [
+      {
+       "type": "train_cluster_step"
+      },
+      {
+       "type": "vis_clusters"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 5,
+   "text": "1차시. 분리수거함 앞에서 무엇을 어디에 넣을지 헷갈리는 친구, 급식이 많이 남는 날, 운동장 사용이 몰리는 시간… 우리 학교의 작은 문제를 AI가 도울 수 있을까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 8,
+   "text": "모둠에서 문제를 하나 고르고 활동지에 적는다: 누가 불편한가? AI가 무엇을 맞히면 도움이 될까? 그것은 분류, 예측, 군집 중 무엇인가? 예시: 분리수거 사진 분류(웹캠), 급식 잔반 예측(데이터), 생활 습관 모둠 나누기(데이터).",
+   "widget": null,
+   "check": null,
+   "hint": "규칙만으로 풀 수 있는 문제(예: 시간표 알림)는 AI가 필요 없다. 보기를 모아 배워야 하는 문제를 고르자."
+  },
+  {
+   "kind": "task",
+   "minutes": 7,
+   "text": "데이터 계획을 세운다: 무엇을 몇 개 모을까? 종류마다 고르게 모으려면? 개인정보가 들어가지 않게 하려면? 웹캠을 쓴다면 종류마다 배경과 조명을 섞을 방법을 적는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 15,
+   "text": "빈 작업대에서 블록 꾸러미를 열어 모델을 조립하고 데이터를 모아 실행한다. 웹캠이면 '웹캠으로 [ ] 사진 모으기'를 종류마다 놓고 사진을 20장 넘게 찍는다. 데이터 표를 쓰면 M5·M8처럼 나누기부터 채점까지 조립한다.",
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   },
+   "hint": "막히면 앞 활동(M8, M11)을 떠올리자. 데이터 → (나누기) → 모델 → 학습 → 채점 순서다."
+  },
+  {
+   "kind": "task",
+   "minutes": 10,
+   "text": "채점 결과를 활동지에 적는다(정확도나 평균 오차). 사진을 찍지 않은 친구나 다른 장소로도 시험해 보고, 자주 틀리는 경우를 적는다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "intro",
+   "minutes": 3,
+   "text": "2차시. 지난 시간에 만든 AI를 다시 열고, 결과를 더 좋게 만들 방법과 위험한 점을 점검한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 12,
+   "text": "고쳐 보기: 사진을 더 고르게 찍거나, 단서(특징)를 바꾸거나, 칸 값([작게/보통/크게])을 바꿔 결과를 두 번 넘게 비교하고 표로 정리한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 10,
+   "text": "윤리 점검표를 채운다: ① 데이터에 개인정보가 있나? ② 어떤 집단(학년, 반, 장소)에서 자주 틀리나? ③ AI가 틀리면 누가 손해를 보나? ④ 사람이 최종 확인하는 단계가 있나? ⑤ AI를 썼다고 알리나?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 15,
+   "text": "모둠별 3분 발표: 문제, 데이터 모으기, 블록 프로그램(작업대 화면), 채점 결과, 고친 점, 윤리 점검, 남은 한계. 다른 모둠의 발표를 듣고 질문 하나와 칭찬 하나를 남긴다.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_say"
+   },
+   "hint": "'[ ]라고 말하기' 블록으로 발표의 핵심 문장을 화면에 띄워도 좋다."
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "모든 모둠의 발표를 듣고, AI가 잘 도운 문제와 사람이 직접 하는 편이 나은 문제를 하나씩 골라 보자.",
+   "widget": null,
+   "check": null,
+   "answer": "예: 분리수거 분류는 사진을 고르게 모으면 꽤 잘 맞히지만, 더러운 용기나 섞인 재질처럼 처음 보는 경우에는 틀려 사람이 확인해야 한다. 친구의 성격이나 성적처럼 사람에게 상처가 될 수 있는 판단은 AI에 맡기지 않는 편이 낫다."
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M16-c1",
+   "title": "쓸 만한 AI",
+   "text": "만든 모델로 정확도 80%(또는 처음에 정한 평균 오차 목표)를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
+    }
+   ],
+   "constraints": {},
+   "basis": "프로젝트마다 다름. 웹캠 분류는 훈련 사진 기준(M11), 데이터 분류는 테스트 기준. 교사가 프로젝트 목표로 채점"
+  },
+  {
+   "id": "M16-c2",
+   "title": "공평한지 확인하기",
+   "text": "집단별 정확도나 혼동행렬로 자주 틀리는 경우를 찾아 발표에 넣어 보자.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": ">=",
+     "value": 5
+    }
+   ],
+   "constraints": {},
+   "basis": "블록 구성만 채점. eval_group 또는 eval_confusion 사용을 교사가 확인"
+  }
+ ],
+ "ethics": "우리 모둠의 AI가 학교에 실제로 쓰인다면, 누가 그 결과에 책임을 져야 할까?",
+ "ethicsTeacherNote": "프로젝트 평가 기준(문제 정의 20, 데이터 계획 20, 모델과 채점 20, 개선 15, 윤리 점검 15, 발표 10). [9정04-04], [9정04-05].",
+ "showCode": false,
+ "solutionExpect": {
+  "note": "프로젝트형. 모범 답안 세 갈래(웹캠 분리수거, 잔반 예측, 생활 습관 군집)는 실행 오류 없음만 자동 확인"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "문제가 너무 큼",
+   "message": "'학교 폭력 없애기'처럼 큰 문제보다 '분리수거 헷갈림'처럼 작은 문제를 골라요."
+  },
+  {
+   "pattern": "친구 얼굴 사진을 모음",
+   "message": "사람 얼굴은 찍지 말고 물건이나 손만 찍어요."
+  }
+ ],
+ "glossary": [
+  "project",
+  "problem_solving",
+  "training_data",
+  "bias",
+  "accuracy",
+  "mae"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

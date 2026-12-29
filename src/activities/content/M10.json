@@ -1,0 +1,415 @@
+{
+ "id": "M10",
+ "level": "middle",
+ "unit": 3,
+ "tier": "basic",
+ "title": "층을 쌓으면",
+ "minutes": 45,
+ "summary": "소용돌이 모양으로 섞인 점을 뉴런 수와 층 수를 바꿔 가며 나눠 보고, 뉴런을 쌓을수록 구불구불한 경계를 그릴 수 있음을 확인한다.",
+ "goals": [
+  "뉴런을 여러 개, 여러 층으로 쌓으면 복잡한 모양을 나눌 수 있음을 설명할 수 있다.",
+  "뉴런 수와 학습 횟수를 바꿔 결과를 비교할 수 있다."
+ ],
+ "concepts": [
+  "neural_network",
+  "layer",
+  "hidden_layer",
+  "learning"
+ ],
+ "dataset": "spiral",
+ "engine": {
+  "type": "mlp"
+ },
+ "explanation": {
+  "title": "뉴런을 모아 신경망으로",
+  "body": [
+   "뉴런 하나는 직선 하나로만 나눌 수 있다(M9). 뉴런 여러 개를 나란히 놓고(층), 그 결과를 다시 다음 뉴런들에 넣으면(층 쌓기) 구불구불한 선도 만들 수 있다. 이것이 신경망이다.",
+   "입력과 출력 사이에 있는 층을 숨은 층(은닉층)이라고 한다. 뉴런이 많고 층이 깊을수록 더 복잡한 모양을 배울 수 있지만, 학습이 더 오래 걸린다.",
+   "학습은 정답과의 차이(오차)를 줄이는 쪽으로 모든 무게를 조금씩 고치는 일을 여러 번 되풀이하는 것이다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_generate",
+  "model_nn",
+  "model_layer",
+  "train_config",
+  "flow_repeat",
+  "train_step",
+  "eval_accuracy",
+  "vis_boundary",
+  "vis_network",
+  "vis_loss_curve"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 300,
+    "NOISE": 0.04
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 2,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_config",
+   "fields": {
+    "LOSS": "crossentropy",
+    "LR": 0.05
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 100
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     }
+    ]
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_boundary"
+  },
+  {
+   "type": "vis_network"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 300,
+    "NOISE": 0.04
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 32,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 32,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_config",
+   "fields": {
+    "LOSS": "crossentropy",
+    "LR": 0.05
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 100
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     }
+    ]
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_boundary"
+  },
+  {
+   "type": "vis_network"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "파랑 점과 주황 점이 소용돌이처럼 감겨 있다. 직선 하나로 둘을 나눌 수 있을까? 자를 여러 번 대면 어떨까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '예제 데이터 만들기 [나선]' → '신경망 만들기'(안쪽에 '층 추가 뉴런 [작게] 활성화 [ReLU]') → '학습 설정 학습률 [보통]' → '[크게]번 반복'(안쪽에 '한 걸음 학습') → '정확도 보기' → '결정 경계 그리기' → '신경망 그림 보기'.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_network"
+   },
+   "hint": "층 블록은 '신경망 만들기' 안쪽에, '한 걸음 학습'은 반복 블록 안쪽에 넣는다."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "▶ 실행하고 결정 경계와 신경망 그림을 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "뉴런 2개짜리 신경망은 소용돌이를 얼마나 나누었나? 경계는 어떤 모양인가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "정확도가 60% 안팎에 머문다. 경계가 꺾인 직선 몇 개뿐이라 감긴 팔을 따라가지 못한다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "뉴런 수를 [보통(8)], [크게(32)]로 바꿔 각각 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "뉴런 수에 따라 정확도와 경계 모양은 어떻게 바뀌나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "콘텐츠 계산(같은 구조, 100번 학습, 5회 평균)으로 뉴런 2개 0.61, 8개 0.75, 32개 0.99였다. 뉴런이 많을수록 경계가 구불구불해져 소용돌이 팔을 따라간다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "층 블록을 하나 더 넣어 '뉴런 [크게]' 층 두 개로 실행한다. 반복을 [보통(20)]으로 줄여서도 실행해 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 5
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "층을 두 개로 쌓으니 어떻게 되었나? 반복을 줄이면?",
+   "widget": "chart",
+   "check": null,
+   "answer": "32개 층 두 개는 100번 학습에서 거의 100% 맞힌다. 20번만 학습하면 0.96쯤에서 멈춰 경계가 덜 다듬어진다. 신경망은 크기만 키운다고 끝이 아니라 충분히 학습시켜야 한다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M10-q1",
+   "minutes": 1,
+   "text": "입력과 출력 사이에 있는 층의 이름은?",
+   "choices": [
+    "숨은 층(은닉층)",
+    "데이터 층",
+    "정답 층",
+    "그림 층"
+   ],
+   "answer": 0,
+   "explain": "밖에서 직접 보이지 않는 가운데 층이라 숨은 층(은닉층)이라고 한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M10-q2",
+   "minutes": 1,
+   "text": "뉴런이 2개뿐인 신경망이 소용돌이를 잘 못 나누는 까닭은?",
+   "choices": [
+    "학습률이 0이라서",
+    "만들 수 있는 경계가 너무 단순해서",
+    "데이터가 많아서",
+    "색이 두 가지라서"
+   ],
+   "answer": 1,
+   "explain": "뉴런이 적으면 꺾인 직선 몇 개로만 경계를 만든다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M10-q3",
+   "minutes": 1,
+   "text": "신경망이 '학습한다'는 것은?",
+   "choices": [
+    "데이터를 지운다",
+    "오차가 줄도록 무게를 조금씩 고치는 일을 되풀이한다",
+    "뉴런 수를 늘린다",
+    "그래프를 그린다"
+   ],
+   "answer": 1,
+   "explain": "한 걸음 학습마다 모든 무게를 오차가 줄어드는 쪽으로 조금씩 바꾼다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 신경망이 왜 그렇게 판단했는지는 사람이 알기 어렵다. 이런 AI를 학교 성적 처리에 써도 될까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M10-c1",
+   "title": "소용돌이 풀기",
+   "text": "나선 데이터를 95% 넘게 맞혀 보자.",
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_nn"
+    ]
+   },
+   "basis": "콘텐츠 계산(numpy, Adam 학습률 0.05, 100번, 5회): 뉴런 32 한 층 0.993(최소 0.987), 32·32 두 층 1.0, 8·8 0.913. 엔진 실측 확인 필요",
+   "hint": "뉴런 수를 늘려 보자."
+  },
+  {
+   "id": "M10-c2",
+   "title": "적게 반복하고 잘 맞히기",
+   "text": "반복 [보통(20)]번으로 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 0.9
+    },
+    {
+     "metric": "steps",
+     "op": "<=",
+     "value": 20
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_nn"
+    ]
+   },
+   "basis": "콘텐츠 계산: 20번 학습 32·32 0.961, 32 한 층 0.885. 엔진 실측 확인 필요",
+   "hint": "층을 두 개 쌓아 보자."
+  }
+ ],
+ "ethics": "신경망이 왜 그렇게 판단했는지는 사람이 알기 어렵다. 이런 AI를 학교 성적 처리에 써도 될까?",
+ "ethicsTeacherNote": "설명 가능성과 책임, 사람의 최종 판단.",
+ "showCode": false,
+ "solutionExpect": {
+  "trainAccuracy": {
+   "min": 0.95
+  },
+  "reference": "콘텐츠 계산(고등 tools/mlp_sim.py, spiral_300, Adam lr 0.05): 100번 [2] 0.605, [8] 0.754, [32] 0.993, [8,8] 0.913, [32,32] 1.0 / 20번 [32,32] 0.961. 엔진 실측으로 바꿀 것"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "층 블록을 신경망 밖에 둠",
+   "message": "층 블록은 '신경망 만들기' 안쪽에 넣어야 해요."
+  }
+ ],
+ "glossary": [
+  "neural_network",
+  "layer",
+  "hidden_layer",
+  "learning",
+  "decision_boundary"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 300,
+    "NOISE": 0.04
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 2,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_config",
+   "fields": {
+    "LOSS": "crossentropy",
+    "LR": 0.05
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 100
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     }
+    ]
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_boundary"
+  },
+  {
+   "type": "vis_network"
+  }
+ ]
+}

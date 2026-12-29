@@ -1,0 +1,316 @@
+{
+ "id": "M11",
+ "level": "middle",
+ "unit": 3,
+ "tier": "basic",
+ "title": "웹캠 분류기",
+ "minutes": 45,
+ "summary": "웹캠으로 가위·바위·보 손 사진을 직접 모아 사진 분류기를 학습시키고, 사진을 모으는 방법이 결과를 어떻게 바꾸는지 본다.",
+ "goals": [
+  "AI가 배울 사진(학습 데이터)을 종류별로 모을 수 있다.",
+  "이미 사진 공부를 많이 한 모델 위에 새 분류만 덧붙여 빠르게 학습시킬 수 있음을 말할 수 있다.",
+  "배경이나 조명이 한쪽으로 치우치면 AI가 엉뚱한 단서를 배운다는 것을 설명할 수 있다."
+ ],
+ "concepts": [
+  "training_data",
+  "image_classification",
+  "transfer_learning",
+  "data_bias"
+ ],
+ "dataset": "webcam",
+ "engine": {
+  "type": "transfer"
+ },
+ "explanation": {
+  "title": "사진을 보고 맞히기",
+  "body": [
+   "사진은 아주 많은 작은 점(픽셀)의 색 숫자로 되어 있다. 처음부터 사진 보는 법을 배우려면 사진이 수백만 장 필요하다.",
+   "그래서 이미 수많은 사진으로 공부한 모델(사전학습 모델)이 사진에서 모양과 무늬를 뽑아 주게 하고, 우리는 그 위에 '가위·바위·보'를 고르는 작은 부분만 학습시킨다. 그래서 몇 초면 끝난다.",
+   "AI는 우리가 보여 준 사진에서만 배운다. 사진을 고르게 모으지 않으면 손 모양 대신 배경 같은 엉뚱한 단서를 배울 수 있다.",
+   "사진은 이 기기 안에서만 쓰이고 어디로도 보내지지 않는다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_webcam",
+  "model_transfer",
+  "train_epochs",
+  "eval_accuracy",
+  "vis_live"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "가위"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "바위"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "보"
+   }
+  },
+  {
+   "type": "model_transfer"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_live"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "가위"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "바위"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "보"
+   }
+  },
+  {
+   "type": "model_transfer"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_live"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "휴대폰 사진 앱은 사진 속에서 고양이나 음식을 찾아 모아 준다. 우리 손으로 가위·바위·보를 알아보는 AI를 5분 만에 만들 수 있을까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '웹캠으로 [가위] 사진 모으기' → '[바위]' → '[보]' → '사전학습 특징 추출 + 분류 머리 만들기' → '[보통]번 반복 학습' → '정확도 보기' → '실시간 예측 막대 보여주기'.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_live"
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 8,
+   "text": "결과 패널의 [웹캠] 탭에서 종류마다 사진을 20장 넘게 찍는다. 손을 조금씩 움직이고, 가까이·멀리, 왼쪽·오른쪽에서 찍는다.",
+   "widget": "webcam",
+   "check": null,
+   "hint": "웹캠 사진은 이 기기 안에서만 쓰이고 어디로도 보내지지 않는다. 얼굴이 나오지 않게 손만 찍자."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "▶ 실행해 학습시킨다.",
+   "widget": "webcam",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "손 모양을 바꿔 가며 예측 막대를 보자. 잘 맞히는 때와 헷갈리는 때는 언제인가? 학습은 몇 초 걸렸나?",
+   "widget": "webcam",
+   "check": null,
+   "answer": "학습은 대개 몇 초면 끝난다. 사진 보는 법은 이미 배운 모델을 쓰고, 가위·바위·보를 고르는 작은 부분만 학습하기 때문이다. 손이 화면 가장자리에 있거나 찍을 때와 각도가 많이 다르면 헷갈린다."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "실험: '보' 사진만 공책을 펼친 배경에서 다시 찍고(다른 종류는 그대로) 다시 학습시킨다. 공책만 비추거나, 공책 없이 '보'를 내 본다.",
+   "widget": "webcam",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "모델은 무엇을 보고 '보'라고 판단하게 되었을까? 이런 문제를 막으려면 사진을 어떻게 모아야 할까?",
+   "widget": "webcam",
+   "check": null,
+   "answer": "모델이 손 모양 대신 '공책 배경'이라는 더 쉬운 단서를 배웠다. 그래서 손이 없어도 공책만 보이면 '보'라고 하고, 공책이 없으면 '보'를 잘 못 맞힌다. 종류마다 배경, 조명, 손 주인, 각도를 고르게 섞어 모아야 한다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M11-q1",
+   "minutes": 1,
+   "text": "이 활동에서 학습이 몇 초 만에 끝나는 까닭은?",
+   "choices": [
+    "사진이 적어서만",
+    "사진 보는 법을 이미 배운 모델 위에 작은 부분만 학습해서",
+    "인터넷으로 보내서",
+    "학습을 하지 않아서"
+   ],
+   "answer": 1,
+   "explain": "사전학습 모델이 특징을 뽑아 주고, 우리는 고르는 부분만 학습한다(전이학습).",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M11-q2",
+   "minutes": 1,
+   "text": "AI가 배경을 보고 판단하는 문제를 막는 방법으로 알맞은 것은?",
+   "choices": [
+    "사진을 한 장만 찍는다",
+    "종류마다 배경과 조명을 섞어 고르게 찍는다",
+    "같은 배경에서만 찍는다",
+    "정확도만 본다"
+   ],
+   "answer": 1,
+   "explain": "어느 종류에나 같은 배경이 섞여 있으면 배경은 단서가 되지 못한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M11-q3",
+   "minutes": 1,
+   "text": "'정확도 보기'가 100%인데 실제로 써 보면 자주 틀렸다. 왜일까?",
+   "choices": [
+    "화면이 작아서",
+    "찍어 둔 사진으로만 채점해서, 처음 보는 상황을 시험하지 않았기 때문",
+    "모델이 고장 나서",
+    "웹캠이 꺼져서"
+   ],
+   "answer": 1,
+   "explain": "학습한 사진으로 채점하면 점수가 높게 나온다. 다른 사람의 손, 다른 장소로도 시험해 봐야 한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 얼굴 사진으로 분류기를 만들어 친구를 알아보게 한다면, 어떤 약속이 필요할까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M11-c1",
+   "title": "친구 손도 맞히기",
+   "text": "훈련 사진 정확도 95%를 넘기고, 사진을 찍지 않은 친구의 손으로도 시험해 보자.",
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_transfer",
+     "vis_live"
+    ]
+   },
+   "basis": "자동 채점은 훈련 사진 정확도(고등 H9와 같음). 친구 손 시험은 학생이 직접"
+  }
+ ],
+ "ethics": "얼굴 사진으로 분류기를 만들어 친구를 알아보게 한다면, 어떤 약속이 필요할까?",
+ "ethicsTeacherNote": "초상권과 동의, 사진은 기기 밖으로 나가지 않음. [9정04-05].",
+ "showCode": false,
+ "solutionExpect": {
+  "trainAccuracy": {
+   "min": 0.9
+  },
+  "note": "고등 H9와 같은 엔진. Q2 자동 테스트는 웹캠 대신 합성 이미지 사용"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "종류마다 사진 수가 크게 다름",
+   "message": "사진이 적은 종류는 잘 못 맞혀요. 종류마다 비슷한 수로 찍어요."
+  }
+ ],
+ "glossary": [
+  "training_data",
+  "image_classification",
+  "transfer_learning",
+  "pixel",
+  "data_bias"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "가위"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "바위"
+   }
+  },
+  {
+   "type": "data_webcam",
+   "fields": {
+    "CLASS": "보"
+   }
+  },
+  {
+   "type": "model_transfer"
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 20
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_live"
+  }
+ ]
+}

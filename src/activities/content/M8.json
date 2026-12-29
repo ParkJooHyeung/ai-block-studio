@@ -1,0 +1,268 @@
+{
+ "id": "M8",
+ "level": "middle",
+ "unit": 2,
+ "tier": "challenge",
+ "title": "우리 반 예측 미니 프로젝트",
+ "minutes": 45,
+ "summary": "급식 잔반이나 매점 아이스크림 판매량 중 하나를 골라, 문제 정하기부터 데이터 확인, 직선 모델 만들기, 오차 채점, 발표까지 빈 작업대에서 직접 해 본다.",
+ "goals": [
+  "해결할 예측 문제를 정하고 알맞은 데이터를 고를 수 있다.",
+  "빈 작업대에서 데이터 → 나누기 → 모델 → 학습 → 채점 순서로 블록을 조립할 수 있다.",
+  "단서(특징)를 바꿔 오차를 비교하고 결과를 설명할 수 있다."
+ ],
+ "concepts": [
+  "regression",
+  "mae",
+  "feature",
+  "project"
+ ],
+ "dataset": "lunch_waste",
+ "engine": {
+  "type": "linear"
+ },
+ "explanation": {
+  "title": "문제를 정하고, 데이터로 답하기",
+  "body": [
+   "AI 프로젝트는 '무엇을 왜 예측하고 싶은가'에서 시작한다. 급식실은 잔반을 미리 알면 음식을 알맞게 만들 수 있고, 매점은 판매량을 알면 아이스크림을 알맞게 들여놓을 수 있다.",
+   "데이터 표를 먼저 보고 어떤 단서가 있는지 확인한다. 그다음 M5처럼 직선 모델을 만들어 평균 오차로 채점한다.",
+   "단서를 하나 빼거나 더해 보며 어떤 단서가 예측에 도움이 되는지 비교하고, 결과를 친구들이 알아듣게 설명한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_table",
+  "vis_scatter",
+  "data_features",
+  "data_drop_feature",
+  "data_split",
+  "model_linear",
+  "train_fit",
+  "vis_fit_line",
+  "eval_regression",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "lunch_waste"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_regression"
+  },
+  {
+   "type": "vis_say",
+   "fields": {
+    "TEXT": "메뉴 인기가 1점 오르면 잔반이 약 4kg 줄어요"
+   }
+  }
+ ],
+ "solutionParts": {
+  "B_snack": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_sample",
+    "fields": {
+     "NAME": "snack_weather"
+    }
+   },
+   {
+    "type": "data_split",
+    "fields": {
+     "RATIO": 80,
+     "AS": "test"
+    }
+   },
+   {
+    "type": "model_linear"
+   },
+   {
+    "type": "train_fit"
+   },
+   {
+    "type": "eval_regression"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 3,
+   "text": "급식실 영양사 선생님은 '오늘 잔반이 얼마나 나올까'가 궁금하다. 매점 아저씨는 '내일 아이스크림을 몇 개 들여놓을까'가 궁금하다. 우리 모둠은 어느 문제를 풀까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "모둠에서 문제를 하나 고르고 활동지에 적는다: 누가 쓸까? 무엇을 예측할까? 오차가 얼마 이하면 쓸 만할까?",
+   "widget": null,
+   "check": null,
+   "hint": "잔반은 kg, 판매량은 개로 예측한다. '평균 몇 kg(개) 틀리면 괜찮은지' 먼저 정해 두자."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "빈 작업대에서 블록 꾸러미를 열어 '예제 데이터 불러오기 [급식 잔반]'(또는 [날씨와 매점 판매]) → '데이터 표 보기'를 조립해 실행한다.",
+   "widget": "data",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_table"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "표에 어떤 단서(특징)가 있나? 맞힐 것은 무엇인가?",
+   "widget": "data",
+   "check": null,
+   "answer": "급식 잔반: 메뉴 인기(점), 기온(℃), 나물 반찬(있음 1)으로 잔반(kg)을 맞힌다. 매점: 기온(℃), 비(1 = 비)로 아이스크림(개)을 맞힌다."
+  },
+  {
+   "kind": "task",
+   "minutes": 8,
+   "text": "데이터 → 나누기 [보통] → 직선 예측 모델 → 학습하기 → 회귀 채점 순서로 직접 조립해 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_regression"
+   },
+   "hint": "M5에서 쓴 블록과 같다. 막히면 '다음 블록 하나만' 힌트를 눌러 보자."
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "평균 오차는 얼마인가? 처음에 정한 목표를 넘었나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "급식 잔반은 평균 약 3.2kg(평균으로만 맞히면 6.5kg), 매점은 평균 약 5개(평균으로만 맞히면 19개) 틀린다(시드 42)."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "'특징 빼기' 블록으로 단서를 하나씩 빼 보며 오차가 어떻게 바뀌는지 표로 정리한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "어떤 단서를 빼면 오차가 가장 많이 커졌나? 그 단서가 왜 중요할까?",
+   "widget": "chart",
+   "check": null,
+   "answer": "급식 잔반에서는 메뉴 인기가 가장 중요하다(인기 1점에 약 4kg 덜 남음). 나물 반찬이 있으면 약 5kg 더 남는다. 기온은 거의 도움이 되지 않는다. 매점에서는 기온이 가장 중요하고(1℃에 약 2개), 비를 빼면 오차가 5개에서 7개쯤으로 커진다."
+  },
+  {
+   "kind": "task",
+   "minutes": 7,
+   "text": "'[ ]라고 말하기'로 결과를 한 문장으로 말하게 하고, 모둠별로 1분씩 발표한다: 무엇을 예측했나, 오차는 얼마였나, 어떤 단서가 중요했나, 이 모델을 실제로 쓸 때 조심할 점은?",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_say"
+   }
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M8-c1",
+   "title": "급식실을 돕는 예측",
+   "text": "급식 잔반을 평균 오차 4kg 이하로 예측해 보자.",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 4
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_linear",
+     "eval_regression"
+    ]
+   },
+   "basis": "시드 42 재현: 세 단서 3.19kg, 메뉴 인기만 3.35kg, 평균으로만 6.48kg"
+  },
+  {
+   "id": "M8-c2",
+   "title": "매점을 돕는 예측",
+   "text": "아이스크림 판매량을 평균 오차 7개 이하로 예측해 보자.",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 7
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_linear",
+     "eval_regression"
+    ]
+   },
+   "basis": "시드 42 재현: 기온·비 5.1개, 기온만 7.43개, 평균으로만 18.75개",
+   "hint": "비 칸을 빼지 말자."
+  }
+ ],
+ "ethics": "잔반 예측이 틀려 음식이 모자라면 마지막에 급식을 먹는 학년이 손해를 본다. 예측을 쓸 때 어떤 안전장치가 필요할까?",
+ "ethicsTeacherNote": "예측 오차의 피해가 누구에게 가는가, 여유분 두기. 프로젝트 평가 기준: 문제 정의, 조립, 비교, 설명.",
+ "showCode": false,
+ "solutionExpect": {
+  "lunch_waste_mae": 3.19,
+  "snack_weather_mae": 5.1,
+  "reference": "qa/reference-values.json → seed42.lunch_waste, seed42.snack_weather"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "나누기 없이 채점",
+   "message": "시험용 날짜를 떼어 두어야 '처음 보는 날'을 얼마나 맞히는지 알 수 있어요."
+  },
+  {
+   "pattern": "목표 없이 시작",
+   "message": "평균 몇 kg(개) 틀리면 쓸 만한지 먼저 정해 두면 결과를 판단하기 쉬워요."
+  }
+ ],
+ "glossary": [
+  "regression",
+  "mae",
+  "feature",
+  "label",
+  "project",
+  "train_set",
+  "test_set"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  }
+ ]
+}

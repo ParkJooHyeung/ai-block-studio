@@ -1,0 +1,249 @@
+{
+ "id": "M1",
+ "level": "middle",
+ "unit": 1,
+ "tier": "basic",
+ "title": "데이터 표와 특징",
+ "minutes": 45,
+ "summary": "동물 병원의 반려동물 기록을 표와 점 그래프(산점도)로 보며, 맞히고 싶은 것(정답)과 단서(특징)를 구별한다.",
+ "goals": [
+  "데이터 표에서 한 줄(샘플), 단서(특징), 맞힐 것(정답)을 찾을 수 있다.",
+  "점 그래프를 보고 어떤 특징이 동물을 잘 나누는지 말할 수 있다."
+ ],
+ "concepts": [
+  "data",
+  "sample",
+  "feature",
+  "label",
+  "scatter"
+ ],
+ "dataset": "pets",
+ "explanation": {
+  "title": "AI는 표에서 배운다",
+  "body": [
+   "인공지능이 배우는 재료는 데이터다. 데이터는 흔히 표로 정리한다. 표의 한 줄은 동물 한 마리(샘플)이다.",
+   "몸무게, 귀 길이, 꼬리 길이처럼 동물을 알아보는 단서를 특징이라고 한다. '강아지·고양이·토끼'처럼 맞히고 싶은 것을 정답(레이블)이라고 한다.",
+   "특징 두 개를 가로와 세로로 놓고 점을 찍으면(산점도) 같은 동물끼리 모이는지, 서로 섞이는지 눈으로 볼 수 있다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_table",
+  "data_features",
+  "vis_scatter",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "vis_table"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "몸무게(kg)",
+    "F2": "귀 길이(cm)"
+   }
+  },
+  {
+   "type": "vis_scatter"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "동물 병원에 이름표가 떨어진 진료 기록이 있다. 몸무게와 귀 길이, 꼬리 길이만 적혀 있다. 이 숫자만 보고 강아지인지 고양이인지 토끼인지 알 수 있을까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "작업대에 흩어진 블록을 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [반려동물]' → '데이터 표 보기'. 붙인 뒤 ▶ 실행을 누른다.",
+   "widget": "data",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_table"
+   },
+   "hint": "블록 위쪽 홈과 아래쪽 돌기가 맞아야 붙는다. 흐리게 보이는 블록은 아직 연결되지 않은 것이다."
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "표는 몇 줄이고 몇 칸인가? 어느 칸이 단서(특징)이고 어느 칸이 맞힐 것(정답)인가?",
+   "widget": "data",
+   "check": null,
+   "answer": "150줄, 4칸이다. 몸무게(kg), 귀 길이(cm), 꼬리 길이(cm)는 단서(특징)이고, 동물 칸이 맞힐 것(정답)이다. 한 줄이 동물 한 마리다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'데이터 표 보기'를 떼어 내고 '특징 [몸무게(kg)], [귀 길이(cm)] 고르기' → '산점도 그리기'를 붙여 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_scatter"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "점 그래프에서 어느 동물이 따로 모여 있는가? 어느 동물끼리 섞여 있는가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "토끼는 가볍고(1~4kg) 귀가 길어(8~15cm) 왼쪽 위에 따로 모인다. 강아지와 고양이는 몸무게 3~7kg 근처에서 섞여 있다. 작은 강아지는 고양이와 몸무게가 비슷하기 때문이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "특징을 [몸무게(kg)]와 [꼬리 길이(cm)]로 바꿔 다시 그린다. 그다음 [귀 길이(cm)]와 [꼬리 길이(cm)]로도 그린다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "세 그래프 중 세 동물이 가장 잘 나뉘는 것은 어느 것인가? 왜 그럴까?",
+   "widget": "chart",
+   "check": null,
+   "answer": "꼬리 길이를 넣으면 토끼(꼬리 3~10cm)가 확실히 떨어진다. 귀 길이와 꼬리 길이 그래프에서는 고양이(귀가 짧음)와 강아지(귀가 김)도 꽤 나뉜다. 어떤 단서를 고르느냐에 따라 나누기 쉬워지기도, 어려워지기도 한다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M1-q1",
+   "minutes": 1,
+   "text": "반려동물 표에서 '동물' 칸의 역할은?",
+   "choices": [
+    "단서(특징)",
+    "맞힐 것(정답)",
+    "줄 번호",
+    "단위"
+   ],
+   "answer": 1,
+   "explain": "AI가 맞혀야 하는 칸이 정답(레이블)이다. 몸무게·귀·꼬리 길이는 단서(특징)다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M1-q2",
+   "minutes": 1,
+   "text": "표의 한 줄은 무엇을 뜻하는가?",
+   "choices": [
+    "특징 하나",
+    "동물 한 마리의 기록(샘플)",
+    "동물 종류 전체",
+    "그래프의 축"
+   ],
+   "answer": 1,
+   "explain": "한 줄이 샘플 하나다. 이 데이터에는 샘플이 150개 있다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M1-q3",
+   "minutes": 1,
+   "text": "강아지와 고양이가 몸무게만으로 잘 나뉘지 않는 까닭은?",
+   "choices": [
+    "데이터가 틀려서",
+    "작은 강아지와 고양이의 몸무게가 비슷해서",
+    "고양이가 더 무거워서",
+    "그래프가 작아서"
+   ],
+   "answer": 1,
+   "explain": "몸무게 3~7kg 구간에 두 동물이 함께 있다. 다른 단서(귀 길이, 꼬리 길이)가 필요하다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 7,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 동물 병원 기록에는 보호자 이름과 전화번호도 있다. AI 학습에 쓸 데이터를 모을 때 어떤 칸은 빼야 할까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M1-c1",
+   "title": "가장 잘 나뉘는 그래프",
+   "text": "세 동물이 가장 잘 나뉘어 보이는 특징 두 개로 산점도를 그려 보자. 블록 3개면 된다.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": "<=",
+     "value": 3
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_features",
+     "vis_scatter"
+    ]
+   },
+   "basis": "블록 구성만 채점. 귀 길이·꼬리 길이 조합이 가장 잘 나뉜다(교사 확인)",
+   "hint": "꼬리 길이를 넣어 보자."
+  }
+ ],
+ "ethics": "동물 병원 기록에는 보호자 이름과 전화번호도 있다. AI 학습에 쓸 데이터를 모을 때 어떤 칸은 빼야 할까?",
+ "ethicsTeacherNote": "개인정보와 꼭 필요한 데이터만 모으기(최소 수집). [9정04-05]와 연결.",
+ "showCode": false,
+ "solutionExpect": {
+  "rows": 150,
+  "columns": 4,
+  "note": "pets: 강아지·고양이·토끼 각 50마리, 몸무게·귀 길이·꼬리 길이. 산점도 축 = 고른 두 특징"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "특징 고르기 없이 산점도",
+   "message": "특징을 먼저 고르면 그래프의 가로·세로 축이 정해져요."
+  }
+ ],
+ "glossary": [
+  "data",
+  "sample",
+  "feature",
+  "label",
+  "scatter"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "vis_table"
+  }
+ ]
+}

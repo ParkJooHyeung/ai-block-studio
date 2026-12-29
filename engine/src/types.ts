@@ -189,6 +189,8 @@ export interface ModelConfig {
   experts?: number;
   /** v0.6 transformer: MoE 토큰마다 쓰는 전문가 수 (기본 1) */
   topK?: number;
+  /** v0.9.5 linear: 'exact' 면 step() 한 번에 최소제곱 정답으로 맞춘다 (중학교 '학습하기'). 기본 'gd' (경사하강 한 걸음) */
+  solver?: 'gd' | 'exact';
   /** knn */
   k?: number;
   /** mlp: 은닉층 목록 (출력층은 데이터의 클래스 수로 엔진이 정한다) */

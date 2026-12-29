@@ -129,6 +129,8 @@ export type LayerBlock =
   | { kind: 'residual'; filters: number; kernel?: number; shortcut: boolean; repeat?: number };
 
 export interface ModelConfig {
+  /** [v0.9.5] linear: 'exact' 면 step() 한 번에 최소제곱 정답 (중학교 '학습하기') */
+  solver?: 'gd' | 'exact';
   /** [v0.5] seq2seq 어텐션, transformer·vit·word2vec·gan 설정 */
   attention?: boolean;
   depth?: number;

@@ -10,6 +10,13 @@ export function datasetFromJSON(obj: any, fallbackName = '예제 데이터'): Ta
     throw new EngineError('BAD_INPUT', '데이터 파일 형식이 맞지 않아요. (features, rows 가 필요해요)');
   const name = obj.title ?? obj.name ?? obj.id ?? fallbackName;
   const regression = obj.task === 'regression';
+  // v0.9.5 중학교 sleep_habits: 정답 칸이 없는 군집용 데이터 → 모두 한 클래스(y 0)로 읽는다. hidden(교사용 정답)은 읽지 않는다
+  if (obj.task === 'clustering' || obj.rows.every((r: any) => r.y === undefined)) {
+    return {
+      kind: 'table', name, features: obj.features.slice(), label: obj.label ?? '정답 없음', task: 'classification',
+      classNames: ['정답 없음'], rows: obj.rows.map((r: any) => ({ x: r.x.map(Number), y: 0 })),
+    };
+  }
   const ys = obj.rows.map((r: any) => r.y);
   let classNames: string[] | undefined;
   let rows: Row[];
@@ -47,9 +54,13 @@ export const SAMPLE_IDS: Record<string, string> = { fruit: 'fruit', study: 'stud
 
 export type SampleLoader = (id: string) => Promise<unknown>;
 
+/** v0.9.5 중학교 생활 데이터 (public/content/middle/datasets). samplesBaseUrl(…/high/datasets) 기준 상대 폴더 */
+export const MIDDLE_SAMPLES = ['pets', 'foot_height', 'walk_steps', 'sleep_habits', 'lunch_waste', 'snack_weather', 'menu_survey'];
+
 export function fetchSampleLoader(baseUrl: string): SampleLoader {
   return async (id) => {
-    const url = `${baseUrl.replace(/\/$/, '')}/${encodeURIComponent(id)}.json`;
+    const dir = MIDDLE_SAMPLES.includes(id) ? '/../../middle/datasets' : '';
+    const url = `${baseUrl.replace(/\/$/, '')}${dir}/${encodeURIComponent(id)}.json`;
     const res = await fetch(url);
     if (!res.ok) throw new EngineError('NO_DATA', `예제 데이터 '${id}'를 불러오지 못했어요. (${res.status})`);
     return res.json();

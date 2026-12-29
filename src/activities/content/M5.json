@@ -1,0 +1,313 @@
+{
+ "id": "M5",
+ "level": "middle",
+ "unit": 2,
+ "tier": "basic",
+ "title": "직선으로 예측하기",
+ "minutes": 45,
+ "summary": "키와 발 크기 데이터에 가장 잘 맞는 직선을 그려 숫자를 예측하고, 예측이 평균 몇 mm 틀리는지(오차)로 채점한다.",
+ "goals": [
+  "숫자를 맞히는 문제(예측)와 종류를 맞히는 문제(분류)를 구별할 수 있다.",
+  "점들에 맞춘 직선으로 새 값을 예측할 수 있다.",
+  "예측과 실제의 차이(오차)로 모델을 채점할 수 있다."
+ ],
+ "concepts": [
+  "regression",
+  "prediction",
+  "error",
+  "mae"
+ ],
+ "dataset": "foot_height",
+ "engine": {
+  "type": "linear"
+ },
+ "explanation": {
+  "title": "점들 사이로 직선 긋기",
+  "body": [
+   "M1~M4에서는 '어떤 동물인가'처럼 종류를 맞혔다(분류). 이번에는 '발이 몇 mm일까'처럼 숫자를 맞힌다(예측, 회귀).",
+   "키와 발 크기를 점으로 찍으면 오른쪽 위로 올라가는 모양이 보인다. 그 사이를 지나는 직선 하나를 그으면, 새 친구의 키로 발 크기를 짐작할 수 있다.",
+   "예측이 실제와 얼마나 다른지가 오차다. 시험 데이터에서 오차를 모두 재어 평균을 내면 '평균 몇 mm 틀린다'는 점수가 된다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_split",
+  "vis_scatter",
+  "model_linear",
+  "model_dummy",
+  "train_fit",
+  "vis_fit_line",
+  "eval_regression",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "foot_height"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_fit_line"
+  },
+  {
+   "type": "eval_regression"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "foot_height"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_fit_line"
+  },
+  {
+   "type": "eval_regression"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "온라인으로 신발을 사려는데 발 크기를 잰 적이 없다. 키는 안다. 키만으로 신발 크기를 짐작할 수 있을까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "흩어진 블록에서 '예제 데이터 불러오기 [키와 발 크기]' 아래에 '산점도 그리기'를 붙여 실행하고 점 모양을 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_scatter"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "키가 클수록 발 크기는 어떻게 되나? 키가 같은데 발 크기가 다른 친구도 있나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "키가 클수록 발도 대체로 커서 점들이 오른쪽 위로 올라간다. 하지만 키가 같아도 발 크기가 10mm쯤 다른 친구들이 있다. 키만으로 정확히 맞힐 수는 없다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'산점도 그리기'를 떼고 흩어진 블록을 이어 붙이자: '훈련용 [보통]%, 나머지는 [테스트]으로 나누기' → '직선 예측 모델 만들기' → '학습하기' → '예측 직선 그리기' → '회귀 채점'. 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_regression"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "예측 직선으로 키 160cm 친구의 발 크기를 읽어 보자. 회귀 채점의 평균 오차는 몇 mm인가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "직선에서 160cm는 약 244mm다. 평균 오차는 약 3.7mm로, 예측이 평균 4mm쯤 틀린다. 신발은 5mm 단위이니 한 치수 안팎으로 맞힌 셈이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "'직선 예측 모델 만들기'를 떼고 블록 꾸러미의 '[평균]만 말하는 모델'로 바꿔 실행한다. 아무것도 배우지 않고 모두를 평균 발 크기로 맞히는 모델이다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "model_dummy"
+   },
+   "answer": "모두를 평균으로 맞히면 평균 오차가 약 12mm다. 직선 모델(약 4mm)이 세 배쯤 더 정확하다. 키라는 단서가 쓸모 있다는 뜻이다."
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "키 200cm인 사람의 발 크기도 이 직선으로 믿고 예측할 수 있을까?",
+   "widget": "chart",
+   "check": null,
+   "answer": "직선으로 읽으면 약 302mm지만 믿기 어렵다. 데이터에는 키 145~178cm 중학생만 있다. 배운 범위 밖의 값은 직선을 그대로 늘려도 맞는다는 보장이 없다."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "'[ ]라고 말하기' 블록으로 '키 160cm면 발은 약 ___mm'라고 말하게 만들어 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_say"
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "M5-q1",
+   "minutes": 1,
+   "text": "다음 중 숫자를 맞히는 문제(예측, 회귀)는?",
+   "choices": [
+    "사진 속 동물 맞히기",
+    "내일 매점 아이스크림 판매량 맞히기",
+    "메일이 스팸인지 맞히기",
+    "가위바위보 맞히기"
+   ],
+   "answer": 1,
+   "explain": "판매량은 숫자다. 나머지는 종류를 고르는 분류다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M5-q2",
+   "minutes": 1,
+   "text": "실제 발 크기 250mm, 예측 245mm라면 오차는?",
+   "choices": [
+    "5mm",
+    "245mm",
+    "250mm",
+    "495mm"
+   ],
+   "answer": 0,
+   "explain": "차이는 250 − 245 = 5mm.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M5-q3",
+   "minutes": 1,
+   "text": "직선 예측을 믿기 어려운 경우는?",
+   "choices": [
+    "데이터 안쪽 키",
+    "데이터에 없던 아주 큰 키",
+    "평균 키",
+    "데이터에 있는 키"
+   ],
+   "answer": 1,
+   "explain": "배운 범위 밖에서는 관계가 달라질 수 있다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 키로 발 크기를 짐작하듯, 사진으로 몸무게나 나이를 짐작하는 AI가 있다. 이런 예측을 사람에게 함부로 알려 주면 어떤 문제가 생길까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M5-c1",
+   "title": "한 치수 안으로",
+   "text": "평균 오차(mae)를 5mm 이하로 만들어 보자.",
+   "goals": [
+    {
+     "metric": "mae",
+     "op": "<=",
+     "value": 5
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_linear",
+     "eval_regression"
+    ]
+   },
+   "basis": "시드 42 재현(최소제곱): 시험 mae 3.68, 평균으로만 맞히면 12.29. 30번 평균 3.989, 최대 5.609"
+  }
+ ],
+ "ethics": "키로 발 크기를 짐작하듯, 사진으로 몸무게나 나이를 짐작하는 AI가 있다. 이런 예측을 사람에게 함부로 알려 주면 어떤 문제가 생길까?",
+ "ethicsTeacherNote": "외모로 개인 특성을 추정하는 AI의 위험, 동의.",
+ "showCode": false,
+ "solutionExpect": {
+  "mae": {
+   "max": 5,
+   "approx": 3.68
+  },
+  "line": [
+   1.461,
+   10.001
+  ],
+  "reference": "qa/reference-values.json → seed42.foot_height, foot_height"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "분류 채점(정확도) 블록을 씀",
+   "message": "숫자 예측은 '정확도'가 아니라 '회귀 채점'으로 평균 오차를 봐요."
+  }
+ ],
+ "glossary": [
+  "regression",
+  "prediction",
+  "error",
+  "mae",
+  "feature",
+  "label"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "foot_height"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "vis_fit_line"
+  },
+  {
+   "type": "eval_regression"
+  }
+ ]
+}
