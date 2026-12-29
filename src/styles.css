@@ -469,3 +469,44 @@ a.m-card:hover { border-color: var(--accent); }
 .hill figcaption { font-size: 15px; }
 .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .m-banners { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+
+/* ---------- 캐릭터 "블록이" ---------- */
+.char-dock { position: fixed; right: 18px; bottom: 14px; z-index: 30; display: flex; align-items: flex-end; gap: 6px; pointer-events: none; }
+.char-dock > * { pointer-events: auto; }
+.char-dock.off { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: #fff; opacity: .7; cursor: pointer; font-size: 18px; pointer-events: auto; }
+.char-btn { background: none; border: 0; padding: 0; cursor: pointer; line-height: 0; filter: drop-shadow(0 3px 6px rgba(0,0,0,.12)); }
+.char-bubble { max-width: 260px; background: #fff; border: 2px solid #4d88d9; border-radius: 14px; padding: 8px 12px; font-size: 14px; line-height: 1.45; margin-bottom: 40px; box-shadow: 0 4px 14px rgba(0,0,0,.1); animation: ch-pop .25s ease-out; position: relative; }
+.char-bubble::after { content: ''; position: absolute; right: -10px; bottom: 14px; border: 6px solid transparent; border-left-color: #4d88d9; }
+.lv-high .char-bubble { font-size: 13px; max-width: 220px; margin-bottom: 20px; }
+.lv-middle .char-bubble { font-size: 16px; }
+.char-menu { position: absolute; right: 0; bottom: calc(100% + 8px); width: 280px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.char-items > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip { border: 1px solid var(--line); background: #f7f9fc; border-radius: 999px; padding: 2px 9px; font-size: 12px; cursor: pointer; }
+.chip.on { background: #dfeafd; border-color: #4d88d9; }
+.chip:disabled { cursor: default; opacity: .6; }
+.robot .ch-body { transform-origin: 80px 150px; }
+.robot.st-idle .ch-body { animation: ch-bob 3s ease-in-out infinite; }
+.robot.st-receive .ch-body { animation: ch-nod .5s ease-in-out 2; }
+.robot.st-think .ch-body { animation: ch-tilt 1.6s ease-in-out infinite; }
+.robot.st-joy .ch-body { animation: ch-hop .6s ease-out 2; }
+.robot.st-celebrate .ch-body { animation: ch-jump .5s ease-out 3; }
+.robot.st-dizzy .ch-body { animation: ch-spin 1.4s linear infinite; }
+.robot.st-puzzled .ch-body { transform: rotate(-6deg); }
+.robot.st-panic .ch-body { animation: ch-shake .25s linear 4; }
+.robot .ch-dot { animation: ch-glow 1.8s ease-in-out infinite; }
+.robot.st-think .ch-dot { animation-duration: .7s; }
+@keyframes ch-bob { 50% { transform: translateY(-3px); } }
+@keyframes ch-nod { 50% { transform: rotate(5deg) translateY(2px); } }
+@keyframes ch-tilt { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes ch-hop { 40% { transform: translateY(-8px); } }
+@keyframes ch-jump { 40% { transform: translateY(-16px) scale(1.04); } }
+@keyframes ch-spin { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } 100% { transform: rotate(-8deg); } }
+@keyframes ch-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes ch-glow { 50% { opacity: .45; } }
+@keyframes ch-pop { from { transform: scale(.85); opacity: 0; } }
+.ch-still .robot *, .ch-still .char-bubble { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .robot *, .char-bubble { animation: none !important; } }
+@media print { .char-dock { display: none; } }
+.gal { display: flex; flex-wrap: wrap; gap: 14px; }
+.gal figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; width: 160px; }
+.gal figcaption { font-size: 12px; color: var(--muted); }

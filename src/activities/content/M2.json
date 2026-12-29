@@ -330,5 +330,49 @@
   {
    "type": "vis_boundary"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "playground",
+  "props": [
+   "friends"
+  ],
+  "shape": [
+   "model_knn.K"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "비슷한 친구들에게 물어보면 알 수 있을까?"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "한 명한테만 물었더니 자꾸 흔들려!",
+    "state": "puzzled",
+    "if": {
+     "field": "model_knn.K",
+     "eq": 1
+    }
+   },
+   {
+    "on": "runEnd",
+    "say": "스물다섯 명이나 모였어. 선이 부드러워졌지?",
+    "state": "joy",
+    "if": {
+     "field": "model_knn.K",
+     "eq": 25
+    }
+   },
+   {
+    "on": "runEnd",
+    "say": "열 마리 중 아홉 마리 넘게 맞혔어!",
+    "state": "celebrate",
+    "if": {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   }
+  ]
+ }
 }

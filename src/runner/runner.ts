@@ -3,6 +3,7 @@
  * 실행 중 블록 강조, 한 칸 실행, 멈춤, 처음부터, 오류를 블록 옆 말풍선으로.
  */
 import { getLevel } from '../level';
+import { charEmit } from '../character/bus';
 import { execUnits, type UnitsResult } from './units';
 import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
@@ -242,6 +243,8 @@ export class Runner {
 
   private pushHistory(ctx: Ctx, s: StepInfo, force = false) {
     ctx.history.push(s);
+    // 엔진 v0.9.6 감지 이벤트(발산·과적합)를 캐릭터에게
+    for (const sg of s.signals ?? []) charEmit({ kind: 'signal', signal: sg.kind, level: sg.level });
     const h = ctx.history.slice();
     if (force || h.length % 3 === 0 || h.length < 5) this.hooks.panel((p) => ({ ...p, history: h }));
   }

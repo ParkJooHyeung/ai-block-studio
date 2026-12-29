@@ -245,5 +245,36 @@
   {
    "type": "vis_table"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "clinic",
+  "props": [
+   "data_bag"
+  ],
+  "shape": [
+   "data.rows"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "동물 병원 기록을 가방에 담아 볼까?"
+  },
+  "moments": [
+   {
+    "on": "dataIn",
+    "say": "150마리 기록이야! 표로 펼쳐 볼래?",
+    "state": "receive",
+    "once": true
+   },
+   {
+    "on": "runEnd",
+    "say": "토끼는 저쪽에 따로 모였네!",
+    "state": "joy",
+    "if": {
+     "field": "data_features.F2",
+     "eq": "귀 길이(cm)"
+    }
+   }
+  ]
+ }
 }

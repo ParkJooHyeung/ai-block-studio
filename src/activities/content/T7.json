@@ -435,5 +435,23 @@
   {
    "type": "vis_loss_curve"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "detect",
+  "props": [
+   "magnifier"
+  ],
+  "shape": [
+   "model_yolo.GRID"
+  ],
+  "moments": [
+   {
+    "on": "predictWrong",
+    "say": "",
+    "state": "puzzled"
+   }
+  ],
+  "note": "탐지 결과 상자를 캐릭터가 돋보기로 짚는다."
+ }
 }

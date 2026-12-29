@@ -319,5 +319,36 @@
   {
    "type": "vis_diffusion"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "studio",
+  "props": [
+   "brush"
+  ],
+  "shape": [
+   "diff_noise.STEPS"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "모래 그림을 흩뜨렸다가 거꾸로 되살려 볼게."
+  },
+  "moments": [
+   {
+    "on": "trainEnd",
+    "say": "잡음 지우는 붓질을 배웠어!",
+    "state": "joy"
+   },
+   {
+    "on": "runEnd",
+    "say": "잡음 속에서 새 소용돌이가 나타났어!",
+    "state": "celebrate",
+    "if": {
+     "metric": "sampleError",
+     "op": "<=",
+     "value": 0.1
+    }
+   }
+  ]
+ }
 }

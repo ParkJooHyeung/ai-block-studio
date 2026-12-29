@@ -350,5 +350,35 @@
   {
    "type": "vis_boundary"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "quiz_show",
+  "props": [
+   "question_cards"
+  ],
+  "shape": [
+   "model_tree.DEPTH"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "스무고개 시작! 첫 질문은 뭐가 좋을까?"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "질문 하나로는 세 동물을 다 못 나눠…",
+    "state": "puzzled",
+    "if": {
+     "field": "model_tree.DEPTH",
+     "eq": 1
+    }
+   },
+   {
+    "on": "overfit",
+    "say": "연습 동물은 다 맞혔는데 새 동물은 조금 헷갈려. 질문을 너무 많이 외웠나 봐!",
+    "state": "panic"
+   }
+  ]
+ }
 }

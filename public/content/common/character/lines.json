@@ -1,0 +1,189 @@
+{
+ "version": "0.1",
+ "signals": "엔진 v0.9.6(PR 17, ml-engine/signals-v0.9.6.md): diverged = 손실 NaN 또는 가장 낮던 손실의 10배 초과(strong만). overfit = 훈련·검증 정확도 차이 0.10 이상 mild, 0.20 이상 strong(회귀는 검증/훈련 손실 2배·4배). bias = 집단 정확도 차이 0.10 mild, 0.20 strong. overfit·bias는 세기별 대사를 쓴다.",
+ "note": "캐릭터 상태: idle 대기, receive 받기, think 생각, joy 기쁨, puzzled 갸웃, dizzy 어지러움, panic 당황, celebrate 축하. 사건(event)마다 대사 후보 중 하나를 고른다. 고등(high)은 말풍선을 중요한 사건에만 쓰고, 나머지 사건은 표정·모양만 바꾼다.",
+ "middle": {
+  "blockSnap": {
+   "state": "receive",
+   "say": [
+    "좋아, 이어졌어!",
+    "이제 배울 거리가 생겼어!",
+    "딸깍! 다음은 뭘까?"
+   ]
+  },
+  "blockReject": {
+   "state": "puzzled",
+   "say": {
+    "data": [
+     "데이터가 먼저 있어야 해. 무엇을 보고 배우지?"
+    ],
+    "model": [
+     "모델이 없는데 뭘 학습하지?"
+    ],
+    "trained": [
+     "아직 학습을 안 했어. '학습하기'를 먼저 붙여 줘."
+    ],
+    "net": [
+     "이 층은 '신경망 만들기' 안에 넣어 줘."
+    ],
+    "split": [
+     "시험용 데이터를 먼저 떼어 둘까?"
+    ],
+    "images": [
+     "사진을 먼저 모아 줘."
+    ],
+    "default": [
+     "여기는 안 맞는 것 같아. 순서를 다시 볼까?"
+    ]
+   }
+  },
+  "dataIn": {
+   "state": "receive",
+   "say": [
+    "카드 {n}장을 가방에 넣었어!",
+    "{n}개나? 열심히 볼게!"
+   ]
+  },
+  "trainStart": {
+   "state": "think",
+   "say": [
+    "공부 시작!",
+    "음… 규칙을 찾아볼게."
+   ]
+  },
+  "trainStep": {
+   "state": "think",
+   "say": []
+  },
+  "trainEnd": {
+   "state": "joy",
+   "say": [
+    "다 배웠어! 시험 볼 준비 됐어.",
+    "오차가 많이 줄었어!"
+   ]
+  },
+  "diverged": {
+   "state": "dizzy",
+   "say": [
+    "어지러워… 걸음이 너무 커서 언덕을 넘어가 버렸어. 학습률을 줄여 볼까?"
+   ]
+  },
+  "overfit": {
+   "mild": {
+    "state": "puzzled",
+    "say": [
+     "연습 문제랑 시험 점수가 조금 차이 나. 외우기 시작했나?"
+    ]
+   },
+   "strong": {
+    "state": "panic",
+    "say": [
+     "연습 문제는 다 맞혔는데… 처음 보는 문제는 어려워! 너무 외웠나 봐."
+    ]
+   }
+  },
+  "bias": {
+   "mild": {
+    "state": "puzzled",
+    "say": [
+     "어떤 친구들은 조금 더 자주 틀려. 왜 그럴까?"
+    ]
+   },
+   "strong": {
+    "state": "puzzled",
+    "say": [
+     "어? 한쪽 친구들 데이터만 잔뜩 봤나 봐. 다른 쪽은 자꾸 틀려."
+    ]
+   }
+  },
+  "predictRight": {
+   "state": "joy",
+   "say": [
+    "맞혔다!",
+    "이건 자신 있었어."
+   ]
+  },
+  "predictWrong": {
+   "state": "puzzled",
+   "say": [
+    "어라, 틀렸네. 무엇과 헷갈렸지?",
+    "다시 볼게…"
+   ]
+  },
+  "goalDone": {
+   "state": "celebrate",
+   "say": [
+    "해냈다! 새 꾸미기 아이템을 받았어!",
+    "목표 달성!"
+   ]
+  },
+  "hint": {
+   "state": "receive",
+   "say": [
+    "저기 {group} 묶음을 열어 봐!"
+   ]
+  },
+  "runError": {
+   "state": "puzzled",
+   "say": [
+    "실행이 멈췄어. 빨간 블록을 확인해 줄래?"
+   ]
+  }
+ },
+ "high": {
+  "diverged": {
+   "state": "dizzy",
+   "say": [
+    "손실이 발산했어. 학습률을 줄여 보자."
+   ]
+  },
+  "overfit": {
+   "mild": {
+    "state": "puzzled",
+    "say": []
+   },
+   "strong": {
+    "state": "panic",
+    "say": [
+     "훈련 점수와 검증 점수의 틈이 크게 벌어졌어. 과적합이야."
+    ]
+   }
+  },
+  "bias": {
+   "mild": {
+    "state": "puzzled",
+    "say": []
+   },
+   "strong": {
+    "state": "puzzled",
+    "say": [
+     "집단별 정확도 차이가 커. 데이터가 치우쳤는지 보자."
+    ]
+   }
+  },
+  "goalDone": {
+   "state": "celebrate",
+   "say": []
+  },
+  "blockSnap": {
+   "state": "receive",
+   "say": []
+  },
+  "trainStart": {
+   "state": "think",
+   "say": []
+  },
+  "trainEnd": {
+   "state": "joy",
+   "say": []
+  },
+  "predictRight": {
+   "state": "joy",
+   "say": []
+  },
+  "predictWrong": {
+   "state": "puzzled",
+   "say": []
+  }
+ }
+}

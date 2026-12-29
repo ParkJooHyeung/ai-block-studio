@@ -340,5 +340,32 @@
     ]
    }
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "schoolyard",
+  "props": [
+   "flags"
+  ],
+  "shape": [
+   "model_kmeans.K"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "정답이 없어. 비슷한 친구끼리 모아 볼까?"
+  },
+  "moments": [
+   {
+    "on": "trainStep",
+    "say": "깃발을 무리 한가운데로 옮겼어!",
+    "state": "think",
+    "once": true
+   },
+   {
+    "on": "runEnd",
+    "say": "무리에 이름은 네가 붙여 줘!",
+    "state": "joy"
+   }
+  ]
+ }
 }

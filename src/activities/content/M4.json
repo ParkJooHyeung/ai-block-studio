@@ -326,5 +326,35 @@
   {
    "type": "eval_confusion"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "exam_room",
+  "props": [
+   "test_paper"
+  ],
+  "shape": [
+   "data_split.RATIO"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "공부한 문제 말고, 처음 보는 문제로 시험 볼게!"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "시험 문제가 여섯 개뿐이야. 한 개만 틀려도 점수가 확 바뀌어!",
+    "state": "panic",
+    "if": {
+     "field": "data_split.RATIO",
+     "eq": 95
+    }
+   },
+   {
+    "on": "predictWrong",
+    "say": "강아지랑 고양이를 또 헷갈렸어…",
+    "state": "puzzled"
+   }
+  ]
+ }
 }

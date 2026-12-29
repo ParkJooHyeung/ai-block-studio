@@ -309,5 +309,34 @@
   {
    "type": "eval_regression"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "shoe_store",
+  "props": [
+   "ruler"
+  ],
+  "shape": [],
+  "intro": {
+   "state": "idle",
+   "say": "키만 보고 신발 크기를 맞혀 볼게!"
+  },
+  "moments": [
+   {
+    "on": "trainEnd",
+    "say": "점들 사이로 직선을 그었어!",
+    "state": "joy"
+   },
+   {
+    "on": "runEnd",
+    "say": "평균 5mm 안으로 맞혔어. 한 치수 안이야!",
+    "state": "celebrate",
+    "if": {
+     "metric": "mae",
+     "op": "<=",
+     "value": 5
+    }
+   }
+  ]
+ }
 }

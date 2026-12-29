@@ -1,3 +1,4 @@
+import { EMPTY_SHAPE, Robot } from '../character/Robot';
 /** 5단원 강화학습 결과: 환경 무대, 다시 보기, Q-값 지도, 보상 곡선, 사람과 틱택토 */
 import { useEffect, useMemo, useState } from 'react';
 import type { RLView } from '../runner/units5';
@@ -148,7 +149,7 @@ function GridView({ v }: { v: RLView }) {
             <div key={`${r},${k}`} className={`gcell ${visited.has(`${r},${k}`) ? 'seen' : ''}`} style={{ width: cell, height: cell, background: bg }} title={showQ && c !== '#' ? `Q 위 ${Q![r][k][0].toFixed(2)} 아래 ${Q![r][k][1].toFixed(2)} 왼 ${Q![r][k][2].toFixed(2)} 오 ${Q![r][k][3].toFixed(2)}` : undefined}>
               {c === 'G' ? '🏁' : c === 'C' ? '🪙' : c === 'S' && !here ? 'S' : ''}
               {label && !here && <span className="qarrow">{label}</span>}
-              {here && <span className="agent">🤖</span>}
+              {here && <span className="agent" aria-label="블록이"><Robot state={c === 'G' ? 'celebrate' : 'think'} shape={{ ...EMPTY_SHAPE, growth: 2 }} size={Math.max(18, cell * 0.8)} /></span>}
             </div>
           );
         }))}

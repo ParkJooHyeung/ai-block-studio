@@ -3,6 +3,7 @@ import { getActivity } from './activities';
 import { ActivityPage } from './components/ActivityPage';
 import { Home } from './components/Home';
 import { LevelChooser, MiddleHome } from './components/LevelHome';
+import { CharacterGallery } from './character/Gallery';
 import { getStore } from './storage/store';
 import { HistoryTrack } from './components/HistoryTrack';
 import { Notices } from './components/Notices';
@@ -25,6 +26,7 @@ export function App() {
     if (a) return <ActivityPage key={hash} activity={a} useSolution={!!m[2]} />;
   }
   if (/^#level$/i.test(hash)) return <LevelChooser />;
+  if (/^#character$/i.test(hash)) return <CharacterGallery />;
   if (/^#middle$/i.test(hash)) return <MiddleHome />;
   if (/^#high$/i.test(hash)) return <Home />;
   if (/^#history$/i.test(hash)) return <HistoryTrack />;

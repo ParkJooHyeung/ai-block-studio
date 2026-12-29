@@ -475,5 +475,24 @@
   {
    "type": "vis_loss_curve"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "corner",
+  "props": [
+   "rings"
+  ],
+  "shape": [
+   "model_layer.UNITS",
+   "model_layer.ACT",
+   "model_nn.layers"
+  ],
+  "moments": [
+   {
+    "on": "diverged",
+    "say": "손실이 발산했어. 학습률을 줄여 보자.",
+    "state": "dizzy"
+   }
+  ]
+ }
 }

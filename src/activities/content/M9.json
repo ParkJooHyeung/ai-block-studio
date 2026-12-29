@@ -328,5 +328,40 @@
   {
    "type": "vis_boundary"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "switch_room",
+  "props": [
+   "switches",
+   "bulb"
+  ],
+  "shape": [
+   "model_perceptron.W1",
+   "model_perceptron.W2",
+   "model_perceptron.B"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "스위치 두 개, 전구 하나. 언제 불을 켤까?"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "네 줄 다 맞혔어! 불이 딱 맞게 켜져.",
+    "state": "celebrate",
+    "if": {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 1.0
+    }
+   },
+   {
+    "on": "trainStep",
+    "say": "틀렸으니 무게를 조금 고칠게.",
+    "state": "think",
+    "once": true
+   }
+  ]
+ }
 }

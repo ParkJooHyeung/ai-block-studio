@@ -17,6 +17,10 @@ import { photoStore } from './photos';
 import { ResultPanel, type Tab } from './ResultPanel';
 import { TeacherPanel } from './Teacher';
 import { setLevel } from '../level';
+import { charEmit } from '../character/bus';
+import { unlockNext } from '../character/prefs';
+import { CharacterDock, type BlockInfo } from '../character/Dock';
+import type { Stage } from '../character/events';
 
 type Progress = SavedProject['progress'];
 
@@ -102,6 +106,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     const spec = BLOCK_MAP[next];
     const name = (spec?.message ?? next).replace(/%\d/g, '…').replace(/\s+/g, ' ').trim();
     const loose = all.find((b) => b.type === next && b.getRootBlock().type !== 'flow_start');
+    charEmit({ kind: 'hint', group: spec ? CATEGORY_MAP[spec.category].name : undefined });
     if (loose) {
       (loose as Blockly.BlockSvg).select();
       w.centerOnBlock(loose.id);
@@ -140,6 +145,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
         b.select();
       }
       showToast(msg);
+      charEmit({ kind: 'error', message: msg });
     },
     panel: (u) => setResult((prev) => {
       const next = u(prev);
@@ -163,7 +169,11 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     for (const card of activity.challenges) {
       const g = grade(card, m, history, blocks.map((b) => b.type));
       out[card.id] = g;
-      if (g.passed && rec && !useSolution) rec.challenges[`${activity.id}/${card.id}`] = { passedAt: new Date().toISOString(), values: m };
+      if (g.passed && rec && !useSolution) {
+        const first = !rec.challenges[`${activity.id}/${card.id}`];
+        rec.challenges[`${activity.id}/${card.id}`] = { passedAt: new Date().toISOString(), values: m };
+        charEmit({ kind: 'pass', card: card.id, unlocked: first ? unlockNext() : undefined });
+      } else if (g.passed) charEmit({ kind: 'pass', card: card.id });
     }
     setGrades(out);
     if (rec && !useSolution) { setRecord(rec); await store.saveRecord(rec); }
@@ -187,6 +197,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     clearMarks();
     const nr = makeRunner();
     runner.current = nr;
+    charEmit({ kind: 'runStart' });
     const res = await nr.run(plan, { stepMode, seed: seed ?? (useSolution ? 42 : undefined) });
     const loose = ws.current.getTopBlocks(false).filter((b) => b.type !== 'flow_start' && !b.isShadow()).length;
     if (loose) showToast(`'실행하면' 아래에 붙지 않은 블록 묶음 ${loose}개는 실행되지 않았어요. 흐리게 보이는 블록을 이어 붙여 보세요.`);
@@ -197,6 +208,15 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
     }
   }
   const lastMetrics = useRef<Record<string, number>>({});
+  const charBlocks = useMemo<BlockInfo[]>(() => {
+    void wsVersion;
+    const w = ws.current; if (!w) return [];
+    return w.getAllBlocks(true).filter((b) => b.isEnabled() && b.getRootBlock().type === 'flow_start' && b.type !== 'flow_start').map((b) => {
+      const fields: Record<string, unknown> = {};
+      for (const inp of b.inputList) for (const f of inp.fieldRow) if (f.name) fields[f.name] = f.getValue();
+      return { type: b.type, fields };
+    });
+  }, [wsVersion]);
   const pause = () => runner.current?.pause();
   const reset = () => { runner.current?.stop(); clearMarks(); setResult((p) => ({ ...emptyResult(), dataset: p.dataset, kHistory: p.kHistory, kInertia: p.kInertia })); setStatus('idle'); };
 
@@ -338,6 +358,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
           files={files} onUpload={upload} onRemoveFile={async (n) => { await store.removeFile(n); setFiles(await store.listFiles()); }} />
       </div>
       {toast && <div className="toast" role="status">{toast}</div>}
+      <CharacterDock level={middle ? 'middle' : 'high'} status={status} result={result} metrics={lastMetrics.current} blocks={charBlocks} runs={runs} stage={(activity as { stage?: Stage }).stage} />
       {info && (
         <div className="modal-back" onClick={() => setBlockInfo(null)}>
           <div className="modal" role="dialog" aria-label="블록 열어보기" onClick={(e) => e.stopPropagation()}>

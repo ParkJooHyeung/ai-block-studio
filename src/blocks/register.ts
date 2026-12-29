@@ -118,7 +118,8 @@ export function capsBefore(block: Blockly.Block, includeSelf: boolean) {
   return caps;
 }
 
-export let lastRejectReason: { text: string; at: number } | null = null;
+export let lastRejectReason: { text: string; at: number; cap?: string } | null = null;
+let lastMissCap: string | undefined;
 
 function missingFor(chainTop: Blockly.Block, caps: Set<Capability>): string | null {
   let b: Blockly.Block | null = chainTop;
@@ -127,6 +128,7 @@ function missingFor(chainTop: Blockly.Block, caps: Set<Capability>): string | nu
     const spec = BLOCK_MAP[b.type];
     const miss = spec?.requires?.find((r) => !have.has(r));
     if (miss) {
+      lastMissCap = miss;
       return miss === 'net'
         ? `'${b.toString()}' 블록은 신경망 만들기 블록 안에만 들어가요.`
         : `'${b.toString()}' 블록 앞에 ${CAPABILITY_NAMES[miss]} 블록이 먼저 있어야 해요.`;
@@ -149,7 +151,7 @@ class MLConnectionChecker extends Blockly.ConnectionChecker {
     const caps = capsBefore(upper, isNext);
     if (!isNext) BLOCK_MAP[upper.type]?.providesInside?.forEach((c) => caps.add(c));
     const reason = missingFor(lower, caps);
-    if (reason) { lastRejectReason = { text: reason, at: Date.now() }; return false; }
+    if (reason) { lastRejectReason = { text: reason, at: Date.now(), cap: lastMissCap }; return false; }
     return true;
   }
 }

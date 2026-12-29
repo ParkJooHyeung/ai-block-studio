@@ -339,5 +339,45 @@
     "TEMP": 0.7
    }
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "stage_talk",
+  "props": [
+   "speech_bubble"
+  ],
+  "shape": [
+   "gen_text.TEMP"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "다음 글자 맞히기 놀이 할래?"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "늘 같은 말만 나오네… 너무 조심스러웠나?",
+    "state": "puzzled",
+    "if": {
+     "field": "gen_text.TEMP",
+     "eq": 0.3
+    }
+   },
+   {
+    "on": "runEnd",
+    "say": "헉, 내가 뭐라고 한 거지? 너무 대담했어!",
+    "state": "dizzy",
+    "if": {
+     "field": "gen_text.TEMP",
+     "eq": 1.5
+    }
+   },
+   {
+    "on": "runEnd",
+    "say": "그럴듯해도 사실인지는 꼭 확인해 줘!",
+    "state": "idle",
+    "once": true
+   }
+  ]
+ }
 }

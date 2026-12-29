@@ -312,5 +312,36 @@
   {
    "type": "vis_live"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "photo_booth",
+  "props": [
+   "camera"
+  ],
+  "shape": [
+   "data.rows"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "가위, 바위, 보! 사진을 골고루 찍어 줘."
+  },
+  "moments": [
+   {
+    "on": "dataIn",
+    "say": "사진 {n}장 받았어!",
+    "state": "receive"
+   },
+   {
+    "on": "predictRight",
+    "say": "이건 확실히 보야!",
+    "state": "joy"
+   },
+   {
+    "on": "predictWrong",
+    "say": "음… 손 말고 공책을 보고 있었나?",
+    "state": "puzzled"
+   }
+  ]
+ }
 }

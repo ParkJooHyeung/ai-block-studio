@@ -508,5 +508,24 @@
   {
    "type": "vis_loss_curve"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "corner",
+  "props": [
+   "rings"
+  ],
+  "shape": [
+   "model_layer.UNITS",
+   "model_nn.layers",
+   "model_l2.L2"
+  ],
+  "moments": [
+   {
+    "on": "overfit",
+    "say": "검증 손실이 다시 오르기 시작했어. 이 지점을 기억해.",
+    "state": "panic"
+   }
+  ]
+ }
 }

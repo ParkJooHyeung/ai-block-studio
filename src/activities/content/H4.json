@@ -396,5 +396,22 @@
     "DO": []
    }
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "corner",
+  "props": [
+   "ball"
+  ],
+  "shape": [
+   "train_config.LR"
+  ],
+  "moments": [
+   {
+    "on": "diverged",
+    "say": "학습률이 너무 커서 손실이 발산했어.",
+    "state": "dizzy"
+   }
+  ]
+ }
 }

@@ -363,5 +363,44 @@
   {
    "type": "vis_loss_curve"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "hill",
+  "props": [
+   "ball"
+  ],
+  "shape": [
+   "train_config.LR"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "안개 낀 언덕이야. 내리막 쪽으로 한 걸음씩!"
+  },
+  "moments": [
+   {
+    "on": "trainEnd",
+    "say": "너무 조금씩 걸어서 아직 산 중턱이야…",
+    "state": "puzzled",
+    "if": {
+     "field": "train_config.LR",
+     "eq": 0.005
+    }
+   },
+   {
+    "on": "trainEnd",
+    "say": "골짜기 바닥에 거의 다 왔어!",
+    "state": "joy",
+    "if": {
+     "field": "train_config.LR",
+     "eq": 0.05
+    }
+   },
+   {
+    "on": "diverged",
+    "say": "으아, 걸음이 너무 커서 반대편으로 튕겨 나갔어!",
+    "state": "dizzy"
+   }
+  ]
+ }
 }

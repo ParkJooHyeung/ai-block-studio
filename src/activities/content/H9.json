@@ -312,5 +312,22 @@
     "CLASS": "바위"
    }
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "corner",
+  "props": [
+   "camera"
+  ],
+  "shape": [
+   "data.rows"
+  ],
+  "moments": [
+   {
+    "on": "predictWrong",
+    "say": "",
+    "state": "puzzled"
+   }
+  ]
+ }
 }

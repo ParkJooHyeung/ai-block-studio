@@ -359,5 +359,17 @@
   {
    "type": "vis_scaling"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "stage_talk",
+  "props": [
+   "speech_bubble"
+  ],
+  "shape": [
+   "exp_scaling"
+  ],
+  "moments": [],
+  "note": "크기 비교마다 캐릭터 크기가 커지고, 말풍선에 생성 글자가 하나씩 찍힌다."
+ }
 }

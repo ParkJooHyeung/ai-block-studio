@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getLevel } from '../level';
+import { charEmit } from '../character/bus';
 import * as Blockly from 'blockly/core';
 import { lastRejectReason, makeTheme, makeToolbox, registerBlocks } from '../blocks/register';
 
@@ -55,11 +56,19 @@ export function BlockEditor({ toolbox, initial, onReady, onChange, onToast }: Pr
         // 끼워지지 않은 블록을 놓았을 때 이유를 알려 준다
         if (e.type === Blockly.Events.BLOCK_DRAG && !(e as Blockly.Events.BlockDrag).isStart && lastRejectReason && Date.now() - lastRejectReason.at < 2500) {
           cb.current.onToast(lastRejectReason.text);
+          charEmit({ kind: 'badDrop', block: '', reason: lastRejectReason.text, cap: lastRejectReason.cap });
           lastRejectReason.at = 0;
         }
         return;
       }
       if (e.type === Blockly.Events.BLOCK_CHANGE && (e as Blockly.Events.BlockChange).name === 'PREVIEW') return;
+      if (e.type === Blockly.Events.BLOCK_MOVE) {
+        const mv = e as Blockly.Events.BlockMove;
+        if (mv.newParentId && mv.newParentId !== mv.oldParentId && !ws.isDragging()) {
+          const blk = ws.getBlockById(mv.blockId ?? '');
+          if (blk && blk.getRootBlock().type === 'flow_start') charEmit({ kind: 'connect', block: blk.type });
+        }
+      }
       if (e.type === Blockly.Events.BLOCK_MOVE || e.type === Blockly.Events.BLOCK_CREATE) {
         if (!ws.isDragging()) updateOrphans();
       }

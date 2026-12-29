@@ -381,5 +381,21 @@
     "GROUP": "지역"
    }
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "corner",
+  "props": [
+   "glasses",
+   "scale"
+  ],
+  "shape": [],
+  "moments": [
+   {
+    "on": "bias",
+    "say": "집단별 정확도 차이가 커. 데이터 비율을 확인해 보자.",
+    "state": "puzzled"
+   }
+  ]
+ }
 }

@@ -376,5 +376,37 @@
   {
    "type": "vis_filter_result"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "lab",
+  "props": [
+   "lens"
+  ],
+  "shape": [
+   "layer_conv.FILTERS"
+  ],
+  "intro": {
+   "state": "idle",
+   "say": "돋보기 렌즈로 그림 속 선을 찾아볼게."
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "세로선이 반짝반짝!",
+    "state": "joy",
+    "once": true
+   },
+   {
+    "on": "runEnd",
+    "say": "렌즈를 스스로 만들어서 숫자를 읽었어!",
+    "state": "celebrate",
+    "if": {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   }
+  ]
+ }
 }

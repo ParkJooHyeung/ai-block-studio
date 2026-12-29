@@ -343,5 +343,32 @@
     "GROUP": "학년"
    }
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "cafeteria",
+  "props": [
+   "glasses",
+   "scale"
+  ],
+  "shape": [],
+  "intro": {
+   "state": "idle",
+   "say": "새 메뉴, 모두가 좋아할까?"
+  },
+  "moments": [
+   {
+    "on": "bias",
+    "say": "한쪽 색만 보이는 안경을 쓰고 있었나 봐. 3학년 친구들 마음을 몰랐어!",
+    "state": "puzzled",
+    "level": "strong"
+   },
+   {
+    "on": "bias",
+    "say": "차이가 많이 줄었어! 그래도 3학년 데이터가 적어서 아직 조금 틀려.",
+    "state": "puzzled",
+    "level": "mild"
+   }
+  ]
+ }
 }

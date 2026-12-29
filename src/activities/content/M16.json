@@ -315,5 +315,35 @@
   {
    "type": "flow_start"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "normal",
+  "scene": "school",
+  "props": [
+   "clipboard",
+   "camera"
+  ],
+  "shape": [],
+  "intro": {
+   "state": "idle",
+   "say": "우리 학교의 작은 문제, 같이 풀어 보자!"
+  },
+  "moments": [
+   {
+    "on": "runEnd",
+    "say": "쓸 만한 AI가 됐어! 이제 누가 손해를 볼지도 점검하자.",
+    "state": "celebrate",
+    "if": {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.8
+    }
+   },
+   {
+    "on": "bias",
+    "say": "어떤 경우에 자꾸 틀리는지 발표에 꼭 넣자.",
+    "state": "puzzled"
+   }
+  ]
+ }
 }

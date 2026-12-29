@@ -329,5 +329,17 @@
   {
    "type": "vis_diffusion"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "studio",
+  "props": [
+   "brush"
+  ],
+  "shape": [
+   "diff_noise.STEPS"
+  ],
+  "moments": [],
+  "note": "되돌리기 단계마다 캐릭터가 붓으로 잡음을 지운다."
+ }
 }

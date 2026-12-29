@@ -368,5 +368,22 @@
   {
    "type": "eval_policy"
   }
- ]
+ ],
+ "stage": {
+  "intensity": "light",
+  "scene": "maze",
+  "props": [
+   "footprints"
+  ],
+  "shape": [],
+  "walk": true,
+  "moments": [
+   {
+    "on": "goalDone",
+    "say": "",
+    "state": "celebrate"
+   }
+  ],
+  "note": "미로 활동은 캐릭터가 에이전트로 직접 걷는다(기획안 '무대에서 직접 걷기')."
+ }
 }
