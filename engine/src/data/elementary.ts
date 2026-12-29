@@ -337,22 +337,22 @@ export interface CardSet {
   dataset: TabularDataset;
   cards: Card[];
 }
-export type CardKind = 'fruit_cards' | 'shape_doodles' | 'apple_cards';
-export const CARD_KINDS: CardKind[] = ['fruit_cards', 'shape_doodles', 'apple_cards'];
+export type CardKind = 'fruit_grape_cards' | 'shape_doodles' | 'apple_cards';
+export const CARD_KINDS: CardKind[] = ['fruit_grape_cards', 'shape_doodles', 'apple_cards'];
 
 /**
  * 초등 그림 카드 (시드 고정).
- * - fruit_cards (E1): 사과·바나나·포도. 특징 = 빨간 정도, 길쭉한 정도, 알갱이 수. 규칙(길쭉하면 바나나…)과 학습을 비교
+ * - fruit_grape_cards (예비, 콘텐츠 E1 은 fruit_cards.json 을 쓴다): 사과·바나나·포도. 특징 = 빨간 정도, 길쭉한 정도, 알갱이 수. 규칙(길쭉하면 바나나…)과 학습을 비교
  * - shape_doodles (E2~E4): 손으로 그린 듯한 동그라미·세모·네모 선. 일부(약 10%)는 일부러 헷갈리게(덜 닫힌 동그라미, 둥근 네모)
  * - apple_cards (E9): 빨간 사과·초록 사과·초록 공. greenShare 로 초록 사과 비율을 정한다 (기본 0 = 빨간 사과만 배운 로봇)
  */
 export function generateCards(kind: CardKind, o: { n?: number; seed?: number; greenShare?: number } = {}): CardSet {
-  const rng = new Rng(o.seed ?? { fruit_cards: 31, shape_doodles: 32, apple_cards: 33 }[kind]);
-  const n = Math.round(o.n ?? { fruit_cards: 30, shape_doodles: 30, apple_cards: 24 }[kind]);
+  const rng = new Rng(o.seed ?? { fruit_grape_cards: 31, shape_doodles: 32, apple_cards: 33 }[kind]);
+  const n = Math.round(o.n ?? { fruit_grape_cards: 30, shape_doodles: 90, apple_cards: 24 }[kind]);
   if (!(n >= 3 && n <= 500)) throw new EngineError('BAD_CONFIG', '카드 수는 3~500 사이여야 해요.');
   const rows: Row[] = [], cards: Card[] = [];
   const hex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
-  if (kind === 'fruit_cards') {
+  if (kind === 'fruit_grape_cards') {
     const names = ['사과', '바나나', '포도'];
     for (let i = 0; i < n; i++) {
       const y = i % 3;
