@@ -1,0 +1,330 @@
+{
+ "id": "M4",
+ "level": "middle",
+ "unit": 1,
+ "tier": "basic",
+ "title": "모델 채점하기",
+ "minutes": 45,
+ "summary": "시험 문제를 따로 떼어 두는 까닭을 알아보고, 훈련용과 시험용을 나누는 비율에 따라 점수가 얼마나 믿을 만한지 비교한다.",
+ "goals": [
+  "훈련용과 시험용(테스트) 데이터를 나누는 까닭을 설명할 수 있다.",
+  "시험 문제가 너무 적으면 점수가 흔들린다는 것을 말할 수 있다.",
+  "어떤 동물을 헷갈렸는지 표(혼동행렬)로 읽을 수 있다."
+ ],
+ "concepts": [
+  "train_set",
+  "test_set",
+  "accuracy",
+  "confusion_matrix"
+ ],
+ "dataset": "pets",
+ "engine": {
+  "type": "knn"
+ },
+ "explanation": {
+  "title": "처음 보는 문제로 시험 보기",
+  "body": [
+   "공부한 문제집과 똑같은 문제로 시험을 보면 실력을 알 수 없다. AI도 학습에 쓰지 않은 데이터(테스트 데이터)로 채점해야 진짜 실력을 안다.",
+   "그래서 데이터를 훈련용과 시험용으로 나눈다. 시험용이 너무 적으면 운에 따라 점수가 크게 흔들리고, 훈련용이 너무 적으면 배울 것이 모자란다.",
+   "정확도 하나만 보지 말고, 무엇을 무엇으로 헷갈렸는지 표(혼동행렬)로 보면 고칠 곳이 보인다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_features",
+  "data_split",
+  "model_knn",
+  "model_tree",
+  "train_fit",
+  "eval_accuracy",
+  "eval_confusion",
+  "flow_repeat"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "몸무게(kg)",
+    "F2": "귀 길이(cm)"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_confusion"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "몸무게(kg)",
+    "F2": "귀 길이(cm)"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_confusion"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "수학 시험이 딱 한 문제라면, 그 점수로 실력을 알 수 있을까? 100문제라면 어떨까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [반려동물]' → '특징 [몸무게(kg)], [귀 길이(cm)] 고르기' → '훈련용 [보통]%, 나머지는 [테스트]으로 나누기' → '이웃 찾기 모델 K = [보통]' → '학습하기' → '정확도 보기' → '혼동행렬 보기'.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_confusion"
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "▶ 실행하고 정확도와 혼동행렬을 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "시험 동물은 몇 마리인가? 혼동행렬에서 가장 많이 헷갈린 것은 무엇과 무엇인가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "150마리의 20%인 30마리다. 정확도는 87%다. 표의 대각선 칸이 맞힌 수이고, 나머지 칸이 틀린 수다. 강아지와 고양이를 서로 헷갈린 칸이 가장 많고, 토끼는 거의 틀리지 않는다."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "나누기 비율을 [작게(50)]와 [크게(95)]로 바꿔 실행한다. 시험 동물 수와 정확도를 적는다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 7,
+   "text": "시험 동물이 몇 마리일 때 점수를 가장 믿을 수 있을까? 95%로 나누면 어떤 문제가 생기나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "이번 실측은 50%(시험 75마리) 93%, 80%(30마리) 87%, 95%(6마리) 50%였다. 95%로 나누면 시험 동물이 몇 마리뿐이라 한두 마리만 틀려도 점수가 크게 바뀐다. 나누는 방법을 30번 바꿔 보면 95%의 점수는 62%~100%로 크게 흔들리고, 80%는 80%~93%로 덜 흔들린다."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "비율을 [보통]으로 되돌리고, 모델을 '결정트리 모델 깊이 [보통]'으로 바꿔 두 모델의 점수를 같은 시험으로 비교한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "M4-q1",
+   "minutes": 1,
+   "text": "학습에 쓴 데이터로 채점하면 안 되는 까닭은?",
+   "choices": [
+    "계산이 느려서",
+    "이미 본 문제라 실력보다 점수가 높게 나와서",
+    "데이터가 사라져서",
+    "그래프가 안 그려져서"
+   ],
+   "answer": 1,
+   "explain": "외운 문제로 시험 보면 처음 보는 문제를 얼마나 맞힐지 알 수 없다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M4-q2",
+   "minutes": 1,
+   "text": "동물 150마리를 훈련용 80%로 나누면 시험 동물은 몇 마리인가?",
+   "choices": [
+    "20",
+    "30",
+    "80",
+    "120"
+   ],
+   "answer": 1,
+   "explain": "150 × 0.2 = 30마리.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M4-q3",
+   "minutes": 1,
+   "text": "시험 동물 6마리 중 5마리를 맞혔다. 정확도는 약 몇 %인가?",
+   "choices": [
+    "50%",
+    "83%",
+    "95%",
+    "100%"
+   ],
+   "answer": 1,
+   "explain": "5 ÷ 6 ≈ 0.83. 한 마리만 더 틀려도 67%가 되어 크게 흔들린다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 7,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. AI가 우리 반 10명만으로 시험을 보고 '정확도 100%'라고 광고한다면 믿을 수 있을까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M4-c1",
+   "title": "믿을 만한 시험",
+   "text": "시험 동물이 30마리 이상이 되도록 나누고 정확도 85%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.85
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "data_split",
+     "eval_confusion"
+    ]
+   },
+   "basis": "시드 42 재현: 80% K 5 0.867, 50% K 5 0.933",
+   "hint": "나누기 비율은 [보통]이나 [작게]로."
+  }
+ ],
+ "ethics": "AI가 우리 반 10명만으로 시험을 보고 '정확도 100%'라고 광고한다면 믿을 수 있을까?",
+ "ethicsTeacherNote": "평가 데이터의 크기와 대표성, 과장 광고. [9정04-03].",
+ "showCode": false,
+ "solutionExpect": {
+  "testAccuracy": 0.867,
+  "testCount": {
+   "50": 75,
+   "80": 30,
+   "95": 6
+  },
+  "reference": "qa/reference-values.json → seed42.pets, pets.split*_knn5"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "95%로 나누고 점수만 봄",
+   "message": "시험 동물이 너무 적으면 점수가 운에 따라 크게 바뀌어요. 시험 동물 수도 함께 봐요."
+  }
+ ],
+ "glossary": [
+  "train_set",
+  "test_set",
+  "accuracy",
+  "confusion_matrix"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "몸무게(kg)",
+    "F2": "귀 길이(cm)"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_knn",
+   "fields": {
+    "K": 5
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_confusion"
+  }
+ ]
+}

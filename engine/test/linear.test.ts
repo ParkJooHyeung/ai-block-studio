@@ -53,3 +53,26 @@ describe('N4 선형회귀 + 경사하강법 (Q1 기준값)', () => {
     await expect(m.step(sample('fruit'))).rejects.toThrow(/회귀/);
   });
 });
+
+describe('v0.9.5 중학교: solver exact, 정답 없는 데이터', () => {
+  it('키-발 크기 (x 150~180) 를 발산 없이 최소제곱으로 맞춘다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { datasetFromJSON, split } = await import('../src');
+    const d = datasetFromJSON(JSON.parse(readFileSync(new URL('../../public/content/middle/datasets/foot_height.json', import.meta.url), 'utf8')));
+    const { train } = split(d, 0.8, 42) as any;
+    const m = new LinearModel({ solver: 'exact' });
+    const s = await m.fit(train, { epochs: 50 });
+    expect(s.diverged).toBeFalsy();
+    expect(s.epoch).toBe(1);
+    expect(s.params!.w).toBeCloseTo(1.461, 2);
+    expect(s.params!.b).toBeCloseTo(10.001, 1);
+  });
+  it('sleep_habits (task clustering, y 없음) 를 한 클래스로 읽는다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { datasetFromJSON } = await import('../src');
+    const d = datasetFromJSON(JSON.parse(readFileSync(new URL('../../public/content/middle/datasets/sleep_habits.json', import.meta.url), 'utf8')));
+    expect(d.rows.length).toBe(120);
+    expect(d.rows.every((r) => r.y === 0)).toBe(true);
+    expect(d.features.length).toBe(3);
+  });
+});

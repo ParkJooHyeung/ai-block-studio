@@ -1,0 +1,344 @@
+{
+ "id": "M7",
+ "level": "middle",
+ "unit": 2,
+ "tier": "basic",
+ "title": "비슷한 것끼리 모으기",
+ "minutes": 45,
+ "summary": "정답 칸이 없는 생활 습관 설문을 비슷한 친구끼리 무리(군집)로 나누어 보고, 무리 수(K)를 바꿔 결과를 해석한다.",
+ "goals": [
+  "정답 없이 비슷한 것끼리 모으는 학습(군집)을 설명할 수 있다.",
+  "무리의 중심이 옮겨 가며 무리가 정해지는 과정을 볼 수 있다.",
+  "무리에 이름을 붙이는 것은 사람의 몫임을 말할 수 있다."
+ ],
+ "concepts": [
+  "clustering",
+  "kmeans",
+  "centroid",
+  "unsupervised"
+ ],
+ "dataset": "sleep_habits",
+ "engine": {
+  "type": "kmeans"
+ },
+ "explanation": {
+  "title": "정답 없이 무리 짓기",
+  "body": [
+   "지금까지는 정답이 있는 데이터로 배웠다. 정답이 없을 때도 '서로 비슷한 것끼리' 묶을 수는 있다. 이것을 군집이라고 한다.",
+   "먼저 무리 수(K)만큼 중심을 아무 데나 찍는다. 각 점을 가장 가까운 중심의 무리에 넣고, 무리마다 점들의 한가운데로 중심을 옮긴다. 이것을 몇 번 되풀이하면 무리가 자리 잡는다.",
+   "AI는 무리를 나눌 뿐, '잠꾸러기 무리' 같은 이름은 사람이 데이터를 보고 붙인다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_features",
+  "vis_scatter",
+  "model_kmeans",
+  "flow_repeat",
+  "train_cluster_step",
+  "vis_clusters",
+  "vis_table"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "sleep_habits"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "수면 시간",
+    "F2": "스마트폰 시간"
+   }
+  },
+  {
+   "type": "model_kmeans",
+   "fields": {
+    "K": 3
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 5
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_cluster_step"
+     },
+     {
+      "type": "vis_clusters"
+     }
+    ]
+   }
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "sleep_habits"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "수면 시간",
+    "F2": "스마트폰 시간"
+   }
+  },
+  {
+   "type": "model_kmeans",
+   "fields": {
+    "K": 3
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 5
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_cluster_step"
+     },
+     {
+      "type": "vis_clusters"
+     }
+    ]
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "학교에서 생활 습관이 비슷한 친구들끼리 모둠을 만들어 건강 캠페인을 하려고 한다. 설문 결과만 보고 어떻게 모둠을 나눌까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "흩어진 블록에서 '예제 데이터 불러오기 [생활 습관 설문]' → '데이터 표 보기'를 붙여 실행한다. 정답 칸이 있는지 확인한다.",
+   "widget": "data",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_table"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 3,
+   "text": "이 표는 M1의 동물 표와 무엇이 다른가?",
+   "widget": "data",
+   "check": null,
+   "answer": "수면 시간, 스마트폰 시간, 운동 시간만 있고 맞힐 것(정답) 칸이 없다. 그래서 맞히기 대신 비슷한 친구끼리 모으기를 한다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'데이터 표 보기'를 떼고 흩어진 블록을 이어 붙이자: '특징 [수면 시간], [스마트폰 시간] 고르기' → 'k-평균 군집 K = [보통]' → '[작게]번 반복'(안쪽에 '한 단계 군집' → '군집 그리기'). 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_clusters"
+   },
+   "hint": "'한 단계 군집'과 '군집 그리기'는 반복 블록 안쪽에 넣는다."
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "단계가 지날 때마다 중심(큰 점)은 어떻게 움직였나? 마지막에 생긴 세 무리에 이름을 붙여 보자.",
+   "widget": "chart",
+   "check": null,
+   "answer": "처음에는 중심이 엉뚱한 곳에 있다가, 단계마다 자기 무리의 한가운데로 옮겨 가며 두세 단계 뒤에는 거의 멈춘다. 예를 들어 '잠이 많고 스마트폰을 적게 쓰는 무리', '잠이 적고 스마트폰을 많이 쓰는 무리', '그 중간 무리'로 이름 붙일 수 있다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "K를 [작게(2)]와 [크게(5)]로 바꿔 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "무리가 2개일 때와 5개일 때는 각각 어떤 점이 아쉬운가? 몇 개가 알맞아 보이나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "2개면 서로 다른 친구들이 한 무리에 섞인다. 5개면 비슷한 친구들이 억지로 쪼개진다. 3개가 가장 자연스럽다. 이 데이터는 일부러 세 무리로 만들었고, K 3이면 같은 무리끼리 약 89%가 모인다(교사 확인용 숨은 칸 기준). K가 커질수록 점과 중심의 거리 합(퍼짐)은 늘 줄어들기 때문에, 그것만 보고 K를 정하면 안 된다."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "특징을 [수면 시간]과 [운동 시간]으로 바꿔 K [보통]으로 실행하고 무리가 어떻게 바뀌는지 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "M7-q1",
+   "minutes": 1,
+   "text": "군집이 분류와 다른 점은?",
+   "choices": [
+    "데이터가 필요 없다",
+    "정답 없이 비슷한 것끼리 묶는다",
+    "숫자를 예측한다",
+    "그림만 쓴다"
+   ],
+   "answer": 1,
+   "explain": "분류는 정답을 보고 배우고, 군집은 정답 없이 묶는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M7-q2",
+   "minutes": 1,
+   "text": "k-평균에서 한 단계마다 하는 일은?",
+   "choices": [
+    "점을 지운다",
+    "점을 가까운 중심 무리에 넣고, 중심을 무리 한가운데로 옮긴다",
+    "정답을 붙인다",
+    "K를 늘린다"
+   ],
+   "answer": 1,
+   "explain": "나누기와 중심 옮기기를 되풀이한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M7-q3",
+   "minutes": 1,
+   "text": "'잠꾸러기 무리' 같은 이름은 누가 붙이나?",
+   "choices": [
+    "AI가 자동으로",
+    "사람이 무리의 특징을 보고",
+    "데이터 파일에 이미 있다",
+    "붙일 수 없다"
+   ],
+   "answer": 1,
+   "explain": "AI는 무리만 나누고, 뜻은 사람이 해석한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 쇼핑 앱이 손님을 무리로 나눠 '돈을 잘 쓰는 무리'에게만 할인 쿠폰을 준다면 공정할까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M7-c1",
+   "title": "자연스러운 무리",
+   "text": "K [보통(3)]으로 무리를 나누고 각 무리에 이름을 붙여 '[ ]라고 말하기'로 발표해 보자.",
+   "goals": [
+    {
+     "metric": "blocks",
+     "op": ">=",
+     "value": 5
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_kmeans",
+     "vis_say"
+    ]
+   },
+   "basis": "블록 구성만 채점. 콘텐츠 계산: K 2/3/5 퍼짐 합 160.762/95.684/70.088, 숨은 무리와 맞는 비율 0.655/0.891/0.899"
+  }
+ ],
+ "ethics": "쇼핑 앱이 손님을 무리로 나눠 '돈을 잘 쓰는 무리'에게만 할인 쿠폰을 준다면 공정할까?",
+ "ethicsTeacherNote": "군집을 이용한 차별적 대우, 낙인 효과.",
+ "showCode": false,
+ "solutionExpect": {
+  "inertia": {
+   "mean": 95.684,
+   "min": 95.336,
+   "max": 96.503
+  },
+  "purity": {
+   "mean": 0.891,
+   "min": 0.85,
+   "max": 0.908
+  },
+  "note": "특징 크기 맞추기 없이(시간 단위가 같아 불필요). purity는 숨은 칸 기준, 화면에 보이지 않음",
+  "reference": "qa/reference-values.json → sleep_habits"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "반복 없이 군집 한 번",
+   "message": "중심을 옮기는 단계를 여러 번 되풀이해야 무리가 자리 잡아요."
+  }
+ ],
+ "glossary": [
+  "clustering",
+  "kmeans",
+  "centroid",
+  "unsupervised",
+  "feature"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "sleep_habits"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "수면 시간",
+    "F2": "스마트폰 시간"
+   }
+  },
+  {
+   "type": "model_kmeans",
+   "fields": {
+    "K": 3
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 5
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_cluster_step"
+     },
+     {
+      "type": "vis_clusters"
+     }
+    ]
+   }
+  }
+ ]
+}

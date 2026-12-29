@@ -74,6 +74,16 @@ export class LinearModel extends BaseModel {
     const d = this.bind(data);
     if (this.diverged) return this.info(d, opts.validation);
     if (!this.path.length) this.path.push({ w: this.w[0] ?? 0, b: this.b, loss: this.lossOn(d) });
+    if (this.config.solver === 'exact') {
+      // v0.9.5 중학교 M5·M8 '학습하기': 경사하강 대신 최소제곱 정답으로 한 번에 맞춘다 (키 160cm 같은 큰 값에서도 발산 없음)
+      const ls = this.leastSquares(d);
+      this.w = ls.w;
+      this.b = ls.b;
+      this.epoch++;
+      const loss = this.lossOn(d);
+      this.path.push({ w: this.w[0], b: this.b, loss });
+      return { ...this.info(d, opts.validation, loss), converged: true };
+    }
     const n = d.rows.length;
     const gw = new Array(this.dim).fill(0);
     let gb = 0;

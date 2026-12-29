@@ -2,6 +2,7 @@
  * 블록 실행기 (F9): 실행 계획을 한 단계씩 엔진 API 로 실행한다.
  * 실행 중 블록 강조, 한 칸 실행, 멈춤, 처음부터, 오류를 블록 옆 말풍선으로.
  */
+import { getLevel } from '../level';
 import { execUnits, type UnitsResult } from './units';
 import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
@@ -414,7 +415,10 @@ export class Runner {
         const ext = anyTrain(ctx);
         const data = m.type === 'transfer' ? ctx.images! : ext ?? this.trainSet(ctx)!;
         const deep = ['cnn', 'yolo', 'rnn', 'lstm'].includes(m.type);
-        const epochs = s.op === 'train_epochs' ? Number(a.EPOCHS) : m.type === 'knn' || m.type === 'transfer' ? 1 : deep ? 5 : 50;
+        // 중학교 '학습하기' + 직선: 경사하강 없이 최소제곱 정답 (M5 키 160cm 처럼 큰 값에서 기본 학습률이 발산하던 것)
+        const exact = s.op === 'train_fit' && m.type === 'linear' && getLevel() === 'middle';
+        if (exact) m.configure({ solver: 'exact' });
+        const epochs = s.op === 'train_epochs' ? Number(a.EPOCHS) : exact || m.type === 'knn' || m.type === 'transfer' ? 1 : deep ? 5 : 50;
         const validation = ext ? (ctx.px?.val ?? ctx.sq?.val) : ctx.val;
         if (m.type === 'transfer') this.hooks.preview(s.id, '학습 중…');
         const st = await m.fit(data, {

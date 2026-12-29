@@ -1,0 +1,347 @@
+{
+ "id": "M13",
+ "level": "middle",
+ "unit": 4,
+ "tier": "basic",
+ "title": "치우친 데이터",
+ "minutes": 45,
+ "summary": "1학년이 대부분인 급식 메뉴 설문으로 '좋아할지' 예측 모델을 만들고, 학년별 정확도를 비교해 데이터가 한쪽으로 치우치면 누가 손해를 보는지 확인한다.",
+ "goals": [
+  "학습 데이터가 한 집단에 치우치면 다른 집단에서 AI가 자주 틀린다는 것을 설명할 수 있다.",
+  "집단별 정확도를 비교해 공정한지 따져 볼 수 있다.",
+  "치우침을 줄이는 방법을 제안할 수 있다."
+ ],
+ "concepts": [
+  "bias",
+  "fairness",
+  "group_accuracy",
+  "training_data"
+ ],
+ "dataset": "menu_survey",
+ "engine": {
+  "type": "tree"
+ },
+ "explanation": {
+  "title": "많이 본 쪽만 잘 아는 AI",
+  "body": [
+   "AI는 데이터에서 배운다. 데이터에 어떤 집단이 적게 들어 있으면, AI는 그 집단의 취향을 잘 모른다.",
+   "전체 정확도가 높아도 집단별로 나눠 보면 한 집단만 자주 틀릴 수 있다. 그래서 '누구에게 잘 맞고 누구에게 안 맞는지'를 따로 확인해야 한다.",
+   "치우침을 줄이려면 적은 집단의 데이터를 더 모으거나, 집단의 차이를 모델이 알 수 있게 하고, 결과를 집단별로 꼭 확인한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "vis_table",
+  "vis_group_counts",
+  "data_drop_feature",
+  "data_split",
+  "model_tree",
+  "train_fit",
+  "eval_accuracy",
+  "eval_group"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "menu_survey"
+   }
+  },
+  {
+   "type": "vis_group_counts",
+   "fields": {
+    "GROUP": "학년"
+   }
+  },
+  {
+   "type": "data_drop_feature",
+   "fields": {
+    "FEATURE": "학년"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 50,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "학년"
+   }
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "menu_survey"
+   }
+  },
+  {
+   "type": "vis_group_counts",
+   "fields": {
+    "GROUP": "학년"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 50,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "학년"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "급식실이 새 메뉴를 정하려고 '학생들이 좋아할 메뉴를 맞히는 AI'를 만들었다. 설문은 점심시간에 급식실 앞에서 받았는데, 그날 3학년은 체험학습을 가서 거의 없었다. 이 AI는 모든 학생에게 공평할까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [새 급식 메뉴 설문]' → '[학년]별 개수 보기' → '특징 빼기 [학년]' → '훈련용 [작게]%, 나머지는 [테스트]으로 나누기' → '결정트리 모델 깊이 [보통]' → '학습하기' → '정확도 보기' → '[학년]별 정확도'.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "eval_group"
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "▶ 실행하고 학년별 개수와 학년별 정확도를 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 7,
+   "text": "설문에 1학년과 3학년은 각각 몇 명인가? 전체 정확도와 학년별 정확도를 비교하자.",
+   "widget": "chart",
+   "check": null,
+   "answer": "1학년 170명, 3학년 30명이다. 전체 정확도는 0.81로 괜찮아 보이지만, 1학년은 0.84, 3학년은 0.55로 3학년에서 훨씬 자주 틀린다(시드 42). 3학년은 매운 메뉴를 좋아하는데, AI는 대부분인 1학년의 '단 메뉴를 좋아한다'는 규칙을 배웠기 때문이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "'특징 빼기 [학년]' 블록을 떼어 내 AI가 학년 칸도 볼 수 있게 하고 다시 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "학년별 정확도 차이는 어떻게 바뀌었나? 그래도 남는 문제는?",
+   "widget": "chart",
+   "check": null,
+   "answer": "3학년 정확도가 0.73으로 올라 차이가 줄었다(1학년 0.84). 학년마다 취향이 다르다는 것을 AI가 알 수 있게 되었기 때문이다. 하지만 시험에 쓰인 3학년이 11명뿐이라 점수가 크게 흔들리고, 3학년의 취향을 배울 데이터 자체가 적다. 3학년 설문을 더 받는 것이 가장 확실한 방법이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "모둠 토의: 이 AI로 메뉴를 정하면 누가 손해를 볼까? 설문을 다시 한다면 어떻게 받을까? 활동지에 세 가지 방법을 적는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M13-q1",
+   "minutes": 1,
+   "text": "전체 정확도가 높은데도 확인해야 할 것은?",
+   "choices": [
+    "블록 색",
+    "집단별(학년별) 정확도",
+    "실행 시간만",
+    "데이터 파일 이름"
+   ],
+   "answer": 1,
+   "explain": "적은 집단에서만 자주 틀리는 것은 전체 정확도에 잘 드러나지 않는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M13-q2",
+   "minutes": 1,
+   "text": "3학년에서 AI가 자주 틀린 가장 큰 까닭은?",
+   "choices": [
+    "3학년이 메뉴를 싫어해서",
+    "학습 데이터에 3학년이 적어 그 취향을 배우지 못해서",
+    "트리가 깊어서",
+    "정답이 없어서"
+   ],
+   "answer": 1,
+   "explain": "AI는 많이 본 1학년의 규칙을 따랐다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M13-q3",
+   "minutes": 1,
+   "text": "치우친 데이터를 고치는 방법으로 알맞지 않은 것은?",
+   "choices": [
+    "적은 집단의 데이터를 더 모은다",
+    "집단별 결과를 확인한다",
+    "많은 집단의 데이터만 남긴다",
+    "설문을 여러 시간에 나눠 받는다"
+   ],
+   "answer": 2,
+   "explain": "많은 집단만 남기면 치우침이 더 심해진다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 채용 AI가 지난 10년 동안 뽑힌 사람들의 데이터로 학습했는데, 그중 대부분이 한 성별이었다. 어떤 일이 생길 수 있을까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M13-c1",
+   "title": "차이 줄이기",
+   "text": "학년별 정확도 차이를 0.15 이하로 줄여 보자.",
+   "goals": [
+    {
+     "metric": "groupGap",
+     "op": "<=",
+     "value": 0.15
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "eval_group"
+    ]
+   },
+   "basis": "시드 42 재현(50% 나누기, 깊이 3): 학년 칸 뺌 0.843/0.545(차이 0.30), 학년 칸 넣음 0.843/0.727(차이 0.12), 깊이 8은 0.798/0.909(차이 0.11). 시험 3학년 11명이라 흔들림이 큼",
+   "hint": "학년 칸을 AI가 볼 수 있게 해 보자."
+  }
+ ],
+ "ethics": "채용 AI가 지난 10년 동안 뽑힌 사람들의 데이터로 학습했는데, 그중 대부분이 한 성별이었다. 어떤 일이 생길 수 있을까?",
+ "ethicsTeacherNote": "실제 사례(채용 AI의 성별 편향)로 확장. 데이터 수집 단계의 공정성. [9정04-05], [9정04-02].",
+ "showCode": false,
+ "solutionExpect": {
+  "groupAccuracy": {
+   "1학년": 0.843,
+   "3학년": 0.727
+  },
+  "withoutGrade": {
+   "1학년": 0.843,
+   "3학년": 0.545
+  },
+  "reference": "콘텐츠 계산(엔진 시드 42 분할, 결정트리 지니 기준 재현). 30번 평균: 학년 칸 뺌 3학년 0.519, 넣음 0.677. 엔진 실측 확인 필요"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "전체 정확도만 봄",
+   "message": "'[학년]별 정확도'로 집단마다 따로 확인해요."
+  }
+ ],
+ "glossary": [
+  "bias",
+  "fairness",
+  "group_accuracy",
+  "training_data",
+  "accuracy"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "menu_survey"
+   }
+  },
+  {
+   "type": "vis_group_counts",
+   "fields": {
+    "GROUP": "학년"
+   }
+  },
+  {
+   "type": "data_drop_feature",
+   "fields": {
+    "FEATURE": "학년"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 50,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "eval_group",
+   "fields": {
+    "GROUP": "학년"
+   }
+  }
+ ]
+}

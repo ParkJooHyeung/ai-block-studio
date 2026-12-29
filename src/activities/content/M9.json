@@ -1,0 +1,332 @@
+{
+ "id": "M9",
+ "level": "middle",
+ "unit": 3,
+ "tier": "basic",
+ "title": "뉴런 스위치",
+ "minutes": 45,
+ "summary": "두 스위치 신호에 무게(가중치)를 곱해 더하고 기준(편향)을 넘으면 켜지는 인공 뉴런 하나로 '둘 다 켜져야 불 켜기(AND)'와 '하나만 켜져도 불 켜기(OR)'를 만든다.",
+ "goals": [
+  "인공 뉴런이 입력에 무게를 곱해 더하고 기준과 비교해 켜고 끄는 방식을 설명할 수 있다.",
+  "무게와 기준을 바꿔 AND와 OR을 만들 수 있다.",
+  "학습은 틀릴 때마다 무게를 조금씩 고치는 일임을 말할 수 있다."
+ ],
+ "concepts": [
+  "neuron",
+  "weight",
+  "bias",
+  "perceptron"
+ ],
+ "dataset": "gate_and",
+ "engine": {
+  "type": "perceptron"
+ },
+ "explanation": {
+  "title": "뇌세포를 흉내 낸 스위치",
+  "body": [
+   "뇌의 신경세포(뉴런)는 여러 신호를 받아 충분히 세면 다음 세포로 신호를 보낸다. 인공 뉴런도 비슷하다.",
+   "입력 신호마다 얼마나 중요한지 나타내는 무게(가중치)를 곱해 더한다. 여기에 기준값(편향)을 더해 0보다 크면 켜짐(1), 아니면 꺼짐(0)이다.",
+   "사람이 무게를 정할 수도 있지만, 틀린 예를 볼 때마다 무게를 조금씩 고쳐 스스로 찾게 할 수도 있다. 이것이 학습이다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_generate",
+  "model_perceptron",
+  "flow_repeat",
+  "train_step",
+  "vis_truth",
+  "vis_boundary",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "gate_and"
+   }
+  },
+  {
+   "type": "model_perceptron",
+   "fields": {
+    "W1": 1,
+    "W2": 1,
+    "B": 0
+   }
+  },
+  {
+   "type": "vis_truth"
+  },
+  {
+   "type": "vis_boundary"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "gate_and"
+   }
+  },
+  {
+   "type": "model_perceptron",
+   "fields": {
+    "W1": 0,
+    "W2": 0,
+    "B": 0
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 20
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_truth"
+  },
+  {
+   "type": "vis_boundary"
+  }
+ ],
+ "solutionParts": {
+  "A_manual": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_generate",
+    "fields": {
+     "KIND": "gate_and"
+    }
+   },
+   {
+    "type": "model_perceptron",
+    "fields": {
+     "W1": 1,
+     "W2": 1,
+     "B": -1.5
+    }
+   },
+   {
+    "type": "vis_truth"
+   },
+   {
+    "type": "vis_boundary"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "금고는 열쇠 두 개를 모두 꽂아야 열린다. 방 불은 문 옆 스위치나 침대 옆 스위치 중 하나만 켜도 켜진다. 이런 규칙을 뉴런 하나로 만들 수 있을까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '예제 데이터 만들기 [AND 진리표]' → '퍼셉트론 w1 [1] w2 [1] 편향 [0]' → '진리표 보기' → '결정 경계 그리기'. 실행해 진리표를 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_truth"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "지금 뉴런은 네 줄 중 몇 줄을 맞혔나? 어느 줄이 틀렸나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "편향이 0이면 스위치가 하나만 켜져도 합이 1이 되어 0보다 크므로 켜진다. (0,1)과 (1,0) 두 줄이 틀려 4줄 중 2줄만 맞힌다. 둘 다 꺼진 (0,0)은 합이 0이라 꺼짐으로 맞힌다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "편향 값을 −0.5, −1, −1.5, −2로 바꿔 가며 실행한다. 네 줄을 모두 맞히는 값을 찾는다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   },
+   "hint": "편향이 작아질수록(음수 쪽) 켜지기 어려워진다."
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "AND가 되는 편향은 어느 값인가? 그래프의 선은 네 점 중 어디를 가르나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "편향 −1.5(−2보다 크고 −1 이하)일 때 네 줄을 모두 맞힌다. 두 스위치가 모두 켜져야 1 + 1 − 1.5 = 0.5로 0보다 커진다. 그래프의 선은 (1,1) 한 점만 한쪽에 두고 나머지 세 점과 가른다."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "데이터를 [OR 진리표]로 바꾸고, 하나만 켜져도 켜지게 편향을 고친다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   },
+   "answer": "편향 −0.5면 스위치 하나만 켜져도 1 − 0.5 = 0.5로 켜지고, 둘 다 꺼지면 −0.5로 꺼진다."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "다시 [AND 진리표]로 두고 무게와 편향을 모두 0으로 바꾼다. 퍼셉트론 아래에 '[보통]번 반복' 블록을 붙이고 안쪽에 '한 걸음 학습'을 넣어 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "train_step"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "뉴런이 스스로 찾은 무게와 편향은 내가 정한 값과 같은가? 언제 값이 바뀌었나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "틀린 줄을 만날 때만 값이 조금씩 바뀌고, 맞힌 줄에서는 그대로다. 몇 바퀴 만에 네 줄을 모두 맞힌다. 찾은 값(예: w1 0.2, w2 0.1, 편향 −0.2)은 내가 정한 값(1, 1, −1.5)과 달라도 같은 네 점을 바르게 가르므로 둘 다 정답이다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M9-q1",
+   "minutes": 1,
+   "text": "w1 = 1, w2 = 1, 편향 = −1.5인 뉴런에 두 스위치가 모두 켜지면(1, 1)?",
+   "choices": [
+    "꺼짐",
+    "켜짐",
+    "모른다",
+    "오류"
+   ],
+   "answer": 1,
+   "explain": "1 + 1 − 1.5 = 0.5로 0보다 크므로 켜진다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M9-q2",
+   "minutes": 1,
+   "text": "같은 뉴런에 스위치 하나만 켜지면(1, 0)?",
+   "choices": [
+    "꺼짐",
+    "켜짐",
+    "모른다",
+    "오류"
+   ],
+   "answer": 0,
+   "explain": "1 + 0 − 1.5 = −0.5로 0보다 작아 꺼진다. 그래서 AND다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M9-q3",
+   "minutes": 1,
+   "text": "뉴런이 학습할 때 무게를 바꾸는 때는?",
+   "choices": [
+    "매번",
+    "틀렸을 때",
+    "맞혔을 때",
+    "바꾸지 않는다"
+   ],
+   "answer": 1,
+   "explain": "틀린 만큼 무게를 고친다. 다 맞히면 더 이상 바뀌지 않는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 자동문 센서처럼 '켜고 끄는' 판단을 AI가 대신하는 곳이 많아진다. 판단이 틀렸을 때 위험한 곳은 어디일까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M9-c1",
+   "title": "반대로 켜기",
+   "text": "둘 다 켜져 있을 때만 꺼지는(NAND) 뉴런을 무게와 편향을 직접 정해 만들어 보자.",
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 1.0
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_perceptron"
+    ],
+    "forbidBlocks": [
+     "train_step"
+    ]
+   },
+   "basis": "w1 = w2 = −1, 편향 1.5 (고등 H5와 같은 계산)",
+   "hint": "무게를 음수로 바꿔 보자."
+  }
+ ],
+ "ethics": "자동문 센서처럼 '켜고 끄는' 판단을 AI가 대신하는 곳이 많아진다. 판단이 틀렸을 때 위험한 곳은 어디일까?",
+ "ethicsTeacherNote": "AI 판단 오류가 큰 피해로 이어지는 영역(의료, 교통)과 사람의 확인.",
+ "showCode": false,
+ "solutionExpect": {
+  "trainAccuracy": 1.0,
+  "reference": "고등 H5 기준값(qa/priority1-reference-values.json → H5_perceptron): AND 4바퀴 만에 오류 0, w (0.2, 0.1), b −0.2. 이 활동은 20번 반복"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "편향을 양수로 둠",
+   "message": "편향이 양수면 스위치가 모두 꺼져도 켜져요. 음수 쪽으로 바꿔 봐요."
+  }
+ ],
+ "glossary": [
+  "neuron",
+  "weight",
+  "bias",
+  "perceptron",
+  "learning"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "gate_and"
+   }
+  },
+  {
+   "type": "model_perceptron",
+   "fields": {
+    "W1": 1,
+    "W2": 1,
+    "B": 0
+   }
+  },
+  {
+   "type": "vis_truth"
+  },
+  {
+   "type": "vis_boundary"
+  }
+ ]
+}

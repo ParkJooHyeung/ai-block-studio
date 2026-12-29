@@ -453,7 +453,7 @@ export const mockEngine: MLEngine = {
     if (name === 'fruit') return sampleFruit();
     if (name === 'study') return sampleStudy();
     // 그 밖의 예제는 콘텐츠 파일을 그대로 읽는다
-    const j = await (await fetch(`${import.meta.env.BASE_URL}content/high/datasets/${name}.json`)).json();
+    const j = await (await fetch(`${import.meta.env.BASE_URL}content/${['pets', 'foot_height', 'walk_steps', 'sleep_habits', 'lunch_waste', 'snack_weather', 'menu_survey'].includes(name) ? 'middle' : 'high'}/datasets/${name}.json`)).json();
     const classes: string[] | undefined = j.classes;
     return { kind: 'table', name: j.title ?? name, features: j.features, label: j.label, task: classes ? 'classification' : 'regression', classNames: classes,
       rows: j.rows.map((r: { x: number[]; y: number | string }) => ({ x: r.x, y: typeof r.y === 'string' ? classes!.indexOf(r.y) : r.y })) } as TabularDataset;
