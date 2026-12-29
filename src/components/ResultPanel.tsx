@@ -1,3 +1,4 @@
+import { HillView } from './middle';
 import { useEffect, useState } from 'react';
 import type { ResultState } from '../runner/runner';
 import type { UploadedFile } from '../storage/store';
@@ -52,7 +53,7 @@ export function ResultPanel(p: Props) {
 }
 
 function ChartTab({ r, code }: { r: ResultState; code?: string }) {
-  const empty = !r.scatter && !r.boundary && !r.contour && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length
+  const empty = !r.scatter && !r.boundary && !r.contour && !r.hill && !(r.showLoss || r.history.length) && !r.network && !r.accuracy && !r.confusion && !r.kHistory.length
     && !r.tree && !r.truth && !r.clusters && !r.sigmoid && !r.stats
     && !r.featureMaps && !r.filters && !r.mistakes && !r.gradRuns?.length && !r.boxes && !r.detectStats && !r.hidden && !r.byDistance?.length && !r.generated?.length && !r.layerTable
     && !r.embedding && !r.wordResults?.length && !r.attention && !r.translations?.length && !r.heads && !r.tokens && !r.scaling && !r.samples && !r.diffusion && !r.timing
@@ -153,12 +154,13 @@ function ChartTab({ r, code }: { r: ResultState; code?: string }) {
       {r.mistakes && <MistakesView m={r.mistakes} />}
       {r.truth && <TruthView t={r.truth} />}
       {r.clusters && <ClusterView c={r.clusters} kInertia={r.kInertia} />}
+      {r.hill && <HillView h={r.hill} />}
       {r.contour && <Contour c={r.contour} />}
       {r.boundary && <Boundary s={r.boundary} />}
       {!r.boundary && r.scatter && <Scatter s={r.scatter} />}
       {r.sigmoid && <SigmoidView s={r.sigmoid} />}
       {r.tree && <TreeView t={r.tree} />}
-      {(r.showLoss || (r.history.length > 1 && !r.contour && !r.clusters)) && <LossCurve history={r.history} title={r.clusters ? '군집 거리합' : undefined} />}
+      {(r.showLoss || (r.history.length > 1 && !r.contour && !r.hill && !r.clusters)) && <LossCurve history={r.history} title={r.clusters ? '군집 거리합' : undefined} />}
       {r.network && <Network n={r.network} />}
       {r.confusion && <Confusion c={r.confusion} />}
       {r.layerTable && <LayerTable t={r.layerTable} />}

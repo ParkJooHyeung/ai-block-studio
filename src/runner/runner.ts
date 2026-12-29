@@ -19,6 +19,8 @@ export interface ResultState extends TrackResult, ModernResult, UnitsResult {
   boundary?: { grid: number[][]; gridProb?: number[][]; bounds: Bounds; train: TabularDataset; test?: TabularDataset; classNames: string[]; epoch?: number };
   history: StepInfo[];
   showLoss: boolean;
+  /** 중학교 M6 오차 언덕: 지금 b 에서 기울기 w 에 따른 오차 곡선, 지나온 자리, 지금 공 */
+  hill?: { curve: { w: number; loss: number }[]; trail: { w: number; loss: number }[]; ball: { w: number; loss: number }; best: { w: number; loss: number }; lr?: number };
   contour?: { surface: number[][]; w: [number, number]; b: [number, number]; path: { w: number; b: number }[]; params?: { w: number; b: number } };
   network?: Inspection;
   accuracy?: { value?: number; mse?: number; on: string; count: number };
@@ -83,6 +85,7 @@ interface Ctx extends TrackCtx {
   evalVal?: EvalResult;
   diverged?: boolean;
   contourBox?: { w: [number, number]; b: [number, number]; surface: number[][] };
+  lr?: number;
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
@@ -403,6 +406,7 @@ export class Runner {
       case 'train_config':
         if (!ctx.model) this.fail(s, '먼저 모델 블록이 있어야 해요.');
         ctx.model.configure({ loss: a.LOSS as 'mse', learningRate: Number(a.LR) });
+        ctx.lr = Number(a.LR);
         break;
       case 'train_fit':
       case 'train_epochs': {
@@ -631,6 +635,25 @@ export class Runner {
         }
         const bx = box;
         this.hooks.panel((p) => ({ ...p, contour: { surface: bx.surface, w: bx.w, b: bx.b, path: path.map(({ w, b }) => ({ w, b })), params: ins0.params }, focus: 'chart' }));
+        break;
+      }
+      case 'vis_hill': {
+        const m = ctx.model ?? this.fail(s, '먼저 직선 예측 모델 블록이 있어야 해요.');
+        if (m.type !== 'linear') this.fail(s, '오차 언덕은 직선 예측 모델에서만 그릴 수 있어요.');
+        const d = this.trainSet(ctx) as TabularDataset;
+        const ins = await m.inspect();
+        const cur = ins.params ?? { w: 0, b: 0 };
+        const mse = (w: number, b: number) => d.rows.reduce((t, r) => t + (w * r.x[0] + b - r.y) ** 2, 0) / Math.max(1, d.rows.length);
+        const path = (ins.path?.length ? ins.path : [cur]).map((p) => ({ w: p.w, loss: mse(p.w, p.b) }));
+        // 지금 b 를 고정했을 때 가장 낮은 w (닫힌 꼴)
+        const sxx = d.rows.reduce((t, r) => t + r.x[0] ** 2, 0) || 1;
+        const wLow = d.rows.reduce((t, r) => t + r.x[0] * (r.y - cur.b), 0) / sxx;
+        const ws = [...path.map((p) => p.w), cur.w, wLow];
+        let lo = Math.min(...ws), hi = Math.max(...ws);
+        const padW = (hi - lo) * 0.25 + Math.abs(wLow) * 0.2 + 0.2; lo -= padW; hi += padW;
+        const curve = Array.from({ length: 61 }, (_, i) => { const w = lo + ((hi - lo) * i) / 60; return { w, loss: mse(w, cur.b) }; });
+        const lr = ctx.lr;
+        this.hooks.panel((p) => ({ ...p, hill: { curve, trail: path.slice(-40), ball: { w: cur.w, loss: mse(cur.w, cur.b) }, best: { w: wLow, loss: mse(wLow, cur.b) }, lr }, focus: 'chart' }));
         break;
       }
       case 'vis_network': {

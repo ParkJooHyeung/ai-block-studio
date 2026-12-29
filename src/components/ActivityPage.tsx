@@ -16,10 +16,13 @@ import { GuidePanel } from './GuidePanel';
 import { photoStore } from './photos';
 import { ResultPanel, type Tab } from './ResultPanel';
 import { TeacherPanel } from './Teacher';
+import { setLevel } from '../level';
 
 type Progress = SavedProject['progress'];
 
 export function ActivityPage({ activity, useSolution }: { activity: ActivityDef; useSolution: boolean }) {
+  const middle = activity.level === 'middle';
+  setLevel(middle ? 'middle' : 'high'); // 블록을 만들기 전에 정해야 3단계 칸이 적용된다
   const store = getStore();
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
   const runner = useRef<Runner | null>(null);
@@ -46,8 +49,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   const tabs: Tab[] = useMemo(() => {
     const t: Tab[] = ['chart', 'data'];
     if (usesWebcam) t.splice(0, 2, 'webcam', 'chart');
-    if (activity.showCode || activity.unit >= 4) t.push('code');
-    else t.push('code'); // 읽기 전용 코드 보기는 모든 단원에서 열어 둔다 (교사 판단으로 숨길 수 있게 showCode 예약)
+    if (!middle) t.push('code'); // 중학교는 수식·코드를 숨긴다 // 읽기 전용 코드 보기는 모든 단원에서 열어 둔다 (교사 판단으로 숨길 수 있게 showCode 예약)
     return t;
   }, [activity, usesWebcam]);
 
@@ -298,7 +300,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
   return (
     <div className="activity">
       <header className="toolbar">
-        <a href={activity.problem ? '#problems' : activity.track === 'history' ? '#history' : '#'} className="back" aria-label="활동 목록으로">←</a>
+        <a href={activity.problem ? (middle ? '#middle-problems' : '#problems') : activity.track === 'history' ? '#history' : middle ? '#middle' : '#high'} className="back" aria-label="활동 목록으로">←</a>
         <div className="title"><span className="aid">{activity.id}</span> {activity.title}</div>
         <div className="run-controls" role="group" aria-label="실행">
           <button className="btn run" onClick={() => run(false)} disabled={status === 'running'} title="실행 (Ctrl+Enter)">▶ {status === 'paused' || status === 'stepping' ? '이어서' : '실행'}</button>
@@ -309,7 +311,7 @@ export function ActivityPage({ activity, useSolution }: { activity: ActivityDef;
         </div>
         <div className="file-controls">
           {teacher && !activity.problem && <button className={`btn ghost ${showGuide ? 'on' : ''}`} onClick={() => setShowGuide(!showGuide)}>📋 지도안</button>}
-          <button className={`btn ghost ${showCode ? 'on' : ''}`} onClick={() => { setShowCode(!showCode); setTab(showCode ? 'chart' : 'code'); }}>{'</>'} 코드</button>
+          {!middle && <button className={`btn ghost ${showCode ? 'on' : ''}`} onClick={() => { setShowCode(!showCode); setTab(showCode ? 'chart' : 'code'); }}>{'</>'} 코드</button>}
           <button className="btn ghost" onClick={exportProject}>내보내기</button>
           <label className="btn ghost">가져오기<input type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} /></label>
           <button className="btn ghost" onClick={restoreStart}>처음 상태로</button>

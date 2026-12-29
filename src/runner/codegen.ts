@@ -63,6 +63,7 @@ function line(s: PlanStep, ind: string, out: string[]) {
     case 'vis_boundary': out.push(`${ind}plot_boundary(model, data)`); return;
     case 'vis_loss_curve': out.push(`${ind}plot_loss(history)`); return;
     case 'vis_contour': out.push(`${ind}plot_loss_contour(model)`); return;
+    case 'vis_hill': out.push(`${ind}plot_loss_hill(model)`); return;
     case 'vis_network': out.push(`${ind}draw_network(model)`); return;
     case 'vis_live': out.push(`${ind}live_predict(model, webcam)`); return;
     case 'vis_say': out.push(`${ind}say(${q(a.TEXT)})`); return;

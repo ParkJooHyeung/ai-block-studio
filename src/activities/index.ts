@@ -82,6 +82,15 @@ export const UNIT_NAMES = ['', '데이터와 머신러닝', '학습의 원리', 
 /** 단계 지도에 보이는 단원 순서 */
 export const UNIT_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
+// ---------- 중학교 (기획서 12월 29일 확정: 4단원 16개, 45분) ----------
+export const MIDDLE_UNIT_NAMES = ['', '데이터와 분류', '예측과 오차', '신경망과 이미지', 'AI와 사회'];
+export const MIDDLE_TITLES: { id: string; unit: number; title: string }[] = [
+  { id: 'M1', unit: 1, title: '데이터 표와 특징' }, { id: 'M2', unit: 1, title: '가까운 이웃 찾기' }, { id: 'M3', unit: 1, title: '스무고개 트리' }, { id: 'M4', unit: 1, title: '모델 채점하기' },
+  { id: 'M5', unit: 2, title: '직선으로 예측하기' }, { id: 'M6', unit: 2, title: '오차 언덕 내려가기' }, { id: 'M7', unit: 2, title: '비슷한 것끼리 모으기' }, { id: 'M8', unit: 2, title: '우리 반 예측 미니 프로젝트' },
+  { id: 'M9', unit: 3, title: '뉴런 스위치' }, { id: 'M10', unit: 3, title: '층을 쌓으면' }, { id: 'M11', unit: 3, title: '웹캠 분류기' }, { id: 'M12', unit: 3, title: '그림 속 무늬 찾기' },
+  { id: 'M13', unit: 4, title: '치우친 데이터' }, { id: 'M14', unit: 4, title: 'AI는 그림을 어떻게 만들까' }, { id: 'M15', unit: 4, title: '챗봇은 다음 말을 어떻게 고를까' }, { id: 'M16', unit: 4, title: '우리 학교 문제 해결 프로젝트' },
+];
+
 export function getActivity(id: string) {
   return ACTIVITIES.find((a) => a.id === id);
 }

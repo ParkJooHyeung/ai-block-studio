@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ALL_TITLES, getActivity, isUnlocked, TIER_NAMES, trackUnlocked, UNIT_NAMES, UNIT_ORDER, type Tier } from '../activities';
 import { PROBLEMS, solvedKey } from '../problems';
+import { setLevel } from '../level';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 
 const TIERS: Tier[] = ['basic', 'advanced', 'challenge'];
@@ -17,6 +18,7 @@ export function Home() {
   const [record, setRecord] = useState<ProgressRecord>(emptyRecord);
   const [teacher, setTeacher] = useState(false);
   useEffect(() => {
+    setLevel('high');
     store.listSaved().then((l) => setSaved(Object.fromEntries(l.map((x) => [x.activityId, x.updatedAt]))));
     store.getRecord().then(setRecord);
     store.getSettings().then((s) => setTeacher(s.teacherMode));
@@ -33,6 +35,7 @@ export function Home() {
           <h1><span className="logo">◆▦↻</span> ML 블록 실험실</h1>
           <p>블록을 쌓으면 그 순서가 곧 머신러닝의 작업 순서가 돼요. 모든 학습은 이 기기의 브라우저 안에서만 돌아가요.</p>
         </div>
+        <a className="btn ghost" href="#level">학교급 바꾸기</a>
         <label className="teacher">
           <input type="checkbox" checked={teacher} onChange={toggleTeacher} /> 교사 모드 (모든 단계 열기)
         </label>

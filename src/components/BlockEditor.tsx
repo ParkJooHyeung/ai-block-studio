@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getLevel } from '../level';
 import * as Blockly from 'blockly/core';
 import { lastRejectReason, makeTheme, makeToolbox, registerBlocks } from '../blocks/register';
 
@@ -24,7 +25,7 @@ export function BlockEditor({ toolbox, initial, onReady, onChange, onToast }: Pr
       renderer: 'thrasos',
       plugins: { connectionChecker: 'ml_checker' },
       grid: { spacing: 24, length: 2, colour: '#dde3ec', snap: true },
-      zoom: { controls: true, wheel: true, startScale: 0.95, maxScale: 2, minScale: 0.5 },
+      zoom: { controls: true, wheel: true, startScale: getLevel() === 'middle' ? 1.1 : 0.95, maxScale: 2, minScale: 0.5 },
       trashcan: true,
       move: { scrollbars: true, drag: true, wheel: false },
       sounds: false,

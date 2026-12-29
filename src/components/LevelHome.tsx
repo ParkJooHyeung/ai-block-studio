@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { getActivity, MIDDLE_TITLES, MIDDLE_UNIT_NAMES } from '../activities';
+import { LEVEL_NAMES, setLevel, type Level } from '../level';
+import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
+
+/** 첫 화면: 학교급 고르기 */
+export function LevelChooser() {
+  const store = getStore();
+  const [last, setLast] = useState<Level | undefined>();
+  useEffect(() => { setLevel('high'); store.getSettings().then((s) => setLast(s.level)); }, [store]);
+  const pick = async (l: Level) => { await store.saveSettings({ level: l }); window.location.hash = l === 'middle' ? '#middle' : '#high'; };
+  return (
+    <div className="home level-choose">
+      <h1><span className="logo">◆▦↻</span> ML 블록 실험실</h1>
+      <p>블록을 쌓아 머신러닝을 직접 해 보는 실험실이에요. 어느 학교 과정으로 시작할까요?</p>
+      <div className="level-cards">
+        <button className={`level-card lc-middle ${last === 'middle' ? 'last' : ''}`} onClick={() => pick('middle')}>
+          <span className="lc-emoji">🧩</span><b>중학교</b>
+          <span>4단원 16개 활동 · 45분 수업</span>
+          <span className="muted small">큰 글씨, 쉬운 말, '작게·보통·크게'로 고르는 블록</span>
+        </button>
+        <button className={`level-card lc-high ${last === 'high' ? 'last' : ''}`} onClick={() => pick('high')}>
+          <span className="lc-emoji">🧪</span><b>고등학교</b>
+          <span>9단원 활동 · 모델 역사 트랙 · 문제 은행</span>
+          <span className="muted small">숫자를 직접 바꾸고 코드와 수식도 함께 봐요</span>
+        </button>
+      </div>
+      {last && <p className="muted small">지난번에는 {LEVEL_NAMES[last]} 과정을 골랐어요.</p>}
+      <footer className="home-foot muted small"><a href="#notices">오픈소스 고지</a></footer>
+    </div>
+  );
+}
+
+/** 중학교 단원 지도 */
+export function MiddleHome() {
+  const store = getStore();
+  const [record, setRecord] = useState<ProgressRecord>(emptyRecord);
+  const [saved, setSaved] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setLevel('middle');
+    store.getRecord().then(setRecord);
+    store.listSaved().then((l) => setSaved(Object.fromEntries(l.map((x) => [x.activityId, x.updatedAt]))));
+  }, [store]);
+  const completed = new Set(Object.keys(record.activities));
+  const ready = MIDDLE_TITLES.filter((t) => getActivity(t.id)).length;
+  return (
+    <div className="home middle-home">
+      <header className="home-head">
+        <div>
+          <h1><span className="logo">◆▦↻</span> ML 블록 실험실 <span className="level-tag">중학교</span></h1>
+          <p>블록을 순서대로 이어 붙이면 AI가 배우는 순서가 돼요. 모든 학습은 이 기기 안에서만 해요.</p>
+        </div>
+        <a className="btn ghost" href="#level">학교급 바꾸기</a>
+      </header>
+      <p className="muted">마친 활동 {MIDDLE_TITLES.filter((t) => completed.has(t.id)).length}개 / {MIDDLE_TITLES.length}개{ready < MIDDLE_TITLES.length ? ` · 지금 열린 활동 ${ready}개 (나머지는 준비 중)` : ''}</p>
+      <div className="m-units">
+        {[1, 2, 3, 4].map((u) => (
+          <section key={u} className={`m-unit mu-${u}`}>
+            <h2><span className="m-unum">{u}</span> {MIDDLE_UNIT_NAMES[u]}</h2>
+            <div className="m-cards">
+              {MIDDLE_TITLES.filter((t) => t.unit === u).map((t) => {
+                const a = getActivity(t.id);
+                const done = completed.has(t.id);
+                if (!a) return <div key={t.id} className="m-card locked" aria-disabled="true"><span className="aid">{t.id}</span><b>{t.title}</b><span className="muted small">준비 중</span></div>;
+                return (
+                  <a key={t.id} className={`m-card ${done ? 'done' : ''}`} href={`#${t.id}`}>
+                    <span className="aid">{t.id}</span><b>{a.title}</b>
+                    <span className="small">{a.summary}</span>
+                    <span className="small card-foot">{done ? <span className="saved">✔ 다 했어요</span> : saved[t.id] ? <span className="saved">이어서 하기</span> : <span className="muted">{a.minutes}분</span>}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+      <footer className="home-foot muted small"><a href="#notices">오픈소스 고지</a></footer>
+    </div>
+  );
+}

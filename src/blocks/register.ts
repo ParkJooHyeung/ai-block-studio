@@ -3,6 +3,7 @@
  */
 import * as Blockly from 'blockly/core';
 import * as Ko from 'blockly/msg/ko';
+import { installMiddleFields } from './middleFields';
 import { BLOCKS, BLOCK_MAP, CAPABILITY_NAMES, CATEGORIES, CATEGORY_MAP, type Capability } from './catalog';
 
 let registered = false;
@@ -40,6 +41,7 @@ export function registerBlocks() {
     return def;
   });
   Blockly.common.defineBlocksWithJsonArray(defs);
+  installMiddleFields();
 
   Blockly.registry.register(Blockly.registry.Type.CONNECTION_CHECKER, 'ml_checker', MLConnectionChecker, true);
   registerContextMenu();

@@ -55,7 +55,7 @@ export interface ChallengeCard {
 
 export interface ActivityDef {
   id: string; // 'H1'
-  level: 'high';
+  level: 'high' | 'middle';
   unit: 1 | 2 | 3 | 4;
   /** 단계 지도(F10): 기초 → 심화 → 도전 */
   tier?: 'basic' | 'advanced' | 'challenge';

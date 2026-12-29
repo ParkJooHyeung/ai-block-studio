@@ -32,7 +32,7 @@ export interface ProgressRecord {
   challenges: Record<string, { passedAt: string; values: Record<string, number> }>;
 }
 
-export interface Settings { teacherMode: boolean }
+export interface Settings { teacherMode: boolean; level?: 'high' | 'middle' }
 
 export const emptyRecord = (): ProgressRecord => ({ format: 'mlblocks-record', version: 1, activities: {}, challenges: {} });
 
@@ -40,7 +40,8 @@ export interface ProjectStore {
   getRecord(): Promise<ProgressRecord>;
   saveRecord(r: ProgressRecord): Promise<void>;
   getSettings(): Promise<Settings>;
-  saveSettings(s: Settings): Promise<void>;
+  /** 주어진 칸만 바꾸고 나머지 설정은 그대로 둔다 */
+  saveSettings(s: Partial<Settings>): Promise<void>;
   load(activityId: string): Promise<SavedProject | null>;
   save(project: SavedProject): Promise<void>;
   remove(activityId: string): Promise<void>;
@@ -62,7 +63,7 @@ export class LocalProjectStore implements ProjectStore {
   async getSettings() {
     try { return { teacherMode: false, ...JSON.parse(this.ls.getItem(`${PREFIX}settings`) ?? '{}') } as Settings; } catch { return { teacherMode: false }; }
   }
-  async saveSettings(s: Settings) { this.ls.setItem(`${PREFIX}settings`, JSON.stringify(s)); }
+  async saveSettings(s: Partial<Settings>) { const cur = await this.getSettings(); this.ls.setItem(`${PREFIX}settings`, JSON.stringify({ ...cur, ...s })); }
   async load(id: string) {
     const raw = this.ls.getItem(`${PREFIX}project:${id}`);
     if (!raw) return null;

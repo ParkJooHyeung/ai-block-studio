@@ -430,6 +430,7 @@ export const BLOCKS: BlockSpec[] = [
   { type: 'vis_boundary', category: 'vis', message: '결정 경계 그리기', requires: ['trained'], help: '평면의 모든 곳에서 모델이 무엇으로 예측하는지 색으로 칠해요.' },
   { type: 'vis_loss_curve', category: 'vis', message: '손실 곡선 그리기', requires: ['trained'], help: '학습할수록 손실이 어떻게 변했는지 그려요. 검증 데이터가 있으면 두 곡선을 같이 그려요.' },
   { type: 'vis_contour', category: 'vis', message: '손실 등고선 위에 현재 위치 찍기', requires: ['model'], help: 'w와 b에 따른 손실을 등고선 지도로 그리고, 지금 모델의 위치와 지나온 길을 찍어요.' },
+  { type: 'vis_hill', category: 'vis', message: '오차 언덕 보기', requires: ['model'], help: '기울기를 바꾸면 오차가 어떻게 달라지는지 언덕 그림으로 보여 줘요. 공(지금 모델)은 한 걸음 학습할 때마다 언덕 아래로 굴러가요.' },
   { type: 'vis_network', category: 'vis', message: '신경망 그림 보기', requires: ['model'], help: '층과 뉴런, 가중치를 그림으로 보여 줘요. 선이 굵을수록 가중치가 커요.' },
   { type: 'vis_live', category: 'vis', message: '실시간 예측 막대 보여주기', requires: ['trained'], help: '웹캠 화면을 계속 예측해 분류별 확률을 막대로 보여 줘요.' },
   {
