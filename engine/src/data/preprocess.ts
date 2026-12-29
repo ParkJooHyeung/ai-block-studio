@@ -64,6 +64,11 @@ export function split(
   if (!(tr > 0 && tr <= 1) || va < 0 || tr + va > 1 + 1e-9)
     throw new EngineError('BAD_CONFIG', '훈련 비율은 0~100% 사이여야 하고, 검증과 합쳐 100%를 넘을 수 없어요.');
   const rng = new Rng(seed);
+  // v0.9.7 초등 apples_*: 행마다 정해 둔 공부·시험 카드가 있으면 비율·시드와 상관없이 그대로 나눈다
+  if (d.rows.length && d.rows.every((r) => r.split === 'train' || r.split === 'test')) {
+    const mk = (rows: Row[]): TabularDataset => ({ ...d, raw: undefined, rows });
+    return { train: mk(d.rows.filter((r) => r.split === 'train')), test: mk(d.rows.filter((r) => r.split === 'test')) };
+  }
   const strat = (opts.stratify ?? true) && d.task === 'classification';
   const groups: Row[][] = [];
   if (strat) {

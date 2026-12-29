@@ -76,3 +76,17 @@ describe('v0.9.5 중학교: solver exact, 정답 없는 데이터', () => {
     expect(d.features.length).toBe(3);
   });
 });
+
+describe('v0.9.7 초등 데이터: 정해 둔 나누기, 카드 글', () => {
+  it('apples_red_only: split 칸을 따르고 card 를 남긴다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { datasetFromJSON, split } = await import('../src');
+    const raw = JSON.parse(readFileSync(new URL('../../public/content/elementary/datasets/apples_red_only.json', import.meta.url), 'utf8'));
+    const d = datasetFromJSON(raw);
+    const { train, test } = split(d, 0.5, 7);
+    expect(test.rows.length).toBe(raw.rows.filter((r: any) => r.split === 'test').length);
+    expect(train.rows.length + test.rows.length).toBe(raw.rows.length);
+    expect(test.rows.every((r) => r.split === 'test')).toBe(true);
+    expect(typeof d.rows[0].card).toBe('string');
+  });
+});
