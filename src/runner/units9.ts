@@ -52,7 +52,7 @@ function rng(seed: number) {
 const withRows = (d: TabularDataset, rows: TabularDataset['rows']): TabularDataset => ({ ...d, rows });
 
 /** 표 데이터용 간단한 모델: 기준(늘 같은 답)과 여러 특징 최소제곱 직선 */
-class LocalModel {
+export class LocalModel {
   readonly type: string;
   config: Record<string, unknown>;
   private w: number[] = [];
@@ -102,7 +102,7 @@ class LocalModel {
     d.rows.forEach((r) => conf[r.y][this.cls]++);
     return { accuracy: d.rows.filter((r) => r.y === this.cls).length / (d.rows.length || 1), confusion: conf, count: d.rows.length, classNames: d.classNames };
   }
-  async inspect() { return { weights: this.w, bias: this.b }; }
+  async inspect() { return { weights: this.w, bias: this.b, params: { w: this.w[0] ?? 0, b: this.b }, path: [{ w: this.w[0] ?? 0, b: this.b, loss: 0 }] }; }
   configure() {}
   dispose() {}
 }

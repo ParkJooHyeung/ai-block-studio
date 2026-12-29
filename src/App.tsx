@@ -29,9 +29,11 @@ export function App() {
   if (/^#high$/i.test(hash)) return <Home />;
   if (/^#history$/i.test(hash)) return <HistoryTrack />;
   if (/^#problems$/i.test(hash)) return <ProblemBank />;
+  if (/^#middle-problems$/i.test(hash)) return <ProblemBank key="m" middle />;
   if (/^#notices$/i.test(hash)) return <Notices />;
   if (/^#teacher$/i.test(hash)) return <TeacherHome />;
-  const pm = hash.match(/^#(P\d+)(-solution)?$/i);
+  if (/^#middle-teacher$/i.test(hash)) return <TeacherHome key="m" middle />;
+  const pm = hash.match(/^#(M?P\d+)(-solution)?$/i);
   if (pm) {
     const p = getProblem(pm[1].toUpperCase());
     if (p?.kind === 'build') return <ActivityPage key={hash} activity={problemToActivity(p)} useSolution={!!pm[2]} />;

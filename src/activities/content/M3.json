@@ -1,0 +1,354 @@
+{
+ "id": "M3",
+ "level": "middle",
+ "unit": 1,
+ "tier": "basic",
+ "title": "스무고개 트리",
+ "minutes": 45,
+ "summary": "'몸무게가 3kg 이하인가?' 같은 예/아니오 질문을 이어 동물을 맞히는 결정트리를 만들고, 질문 수(깊이)를 바꿔 본다.",
+ "goals": [
+  "예/아니오 질문을 이어 분류하는 방법을 설명할 수 있다.",
+  "질문이 너무 적거나 많을 때 생기는 문제를 말할 수 있다."
+ ],
+ "concepts": [
+  "decision_tree",
+  "depth",
+  "overfitting"
+ ],
+ "dataset": "pets",
+ "engine": {
+  "type": "tree"
+ },
+ "explanation": {
+  "title": "질문을 이어 맞히기",
+  "body": [
+   "스무고개처럼 '몸무게가 3kg 이하인가?' '귀가 8cm보다 긴가?' 같은 질문을 차례로 던져 동물을 맞힌다. 이것을 그림으로 그리면 나무를 거꾸로 세운 모양이라 결정트리라고 한다.",
+   "AI는 훈련 데이터를 가장 잘 나누는 질문을 스스로 고른다.",
+   "질문을 몇 번까지 할지(깊이)를 정한다. 질문이 너무 적으면 다 나누지 못하고, 너무 많으면 훈련 동물 하나하나에 맞춘 질문까지 만들어 처음 보는 동물에서 틀린다(과적합)."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "data_features",
+  "data_split",
+  "model_tree",
+  "train_fit",
+  "eval_tree",
+  "eval_accuracy",
+  "vis_boundary"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "몸무게(kg)",
+    "F2": "귀 길이(cm)"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_tree"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_boundary"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "몸무게(kg)",
+    "F2": "귀 길이(cm)"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_tree"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_boundary"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "친구가 동물 하나를 떠올렸다. '네/아니오'로만 답하는 질문 몇 개면 맞힐 수 있을까? 어떤 질문을 먼저 하면 좋을까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [반려동물]' → '특징 [몸무게(kg)], [귀 길이(cm)] 고르기' → '훈련용 [보통]%, 나머지는 [테스트]으로 나누기' → '결정트리 모델 깊이 [보통]' → '학습하기' → '트리 그림 보기' → '정확도 보기' → '결정 경계 그리기'.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_boundary"
+   }
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "▶ 실행하고 트리 그림을 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "맨 위 첫 질문은 무엇인가? 왜 그 질문을 먼저 했을까?",
+   "widget": "chart",
+   "check": null,
+   "answer": "첫 질문은 '몸무게가 약 3kg 이하인가?'다. 이 질문 하나로 가벼운 토끼를 거의 다 떼어 낼 수 있어서, AI가 가장 먼저 골랐다. 색칠된 그래프의 경계는 가로·세로 직선으로만 생긴다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "깊이를 [작게(1)], [크게(8)]로 바꿔 각각 실행한다. 정확도 블록에 나오는 훈련 정확도와 테스트 정확도를 함께 적는다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 7,
+   "text": "깊이 1, 3, 8의 훈련 정확도와 테스트 정확도를 비교하자. 깊이 8은 왜 훈련에서는 거의 다 맞히는데 테스트에서는 덜 맞힐까?",
+   "widget": "chart",
+   "check": null,
+   "answer": "이번 실측(시드 42)은 깊이 1 훈련 62%·테스트 63%, 깊이 3 93%·93%, 깊이 8 100%·90%였다. 질문 하나로는 세 동물을 다 나눌 수 없어 많이 틀린다. 깊이 8은 훈련 동물 하나하나에 맞춘 질문까지 만들어 훈련은 다 맞히지만, 처음 보는 동물에서는 오히려 덜 맞힌다(과적합). 30번 평균은 깊이 3 88%, 깊이 8 87%다."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "깊이를 [보통]으로 되돌리고 '특징 고르기'를 떼어 세 특징을 모두 쓰게 해 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   },
+   "answer": "세 특징을 쓰면 꼬리 길이 질문이 들어가 정확도가 97%로 오른다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M3-q1",
+   "minutes": 1,
+   "text": "세 동물을 질문 하나(깊이 1)로 나누면?",
+   "choices": [
+    "모두 맞힌다",
+    "예/아니오 두 갈래뿐이라 한 동물은 반드시 틀린다",
+    "더 정확하다",
+    "학습이 안 된다"
+   ],
+   "answer": 1,
+   "explain": "갈래가 두 개뿐이라 세 동물을 다 가를 수 없다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M3-q2",
+   "minutes": 1,
+   "text": "훈련 정확도는 100%인데 테스트 정확도가 낮다. 이것을 무엇이라고 하나?",
+   "choices": [
+    "과적합(지나치게 외움)",
+    "정규화",
+    "군집",
+    "예측"
+   ],
+   "answer": 0,
+   "explain": "훈련 데이터를 외우듯 맞춰 처음 보는 데이터에서 틀리는 것을 과적합이라고 한다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M3-q3",
+   "minutes": 1,
+   "text": "결정트리의 장점으로 알맞은 것은?",
+   "choices": [
+    "사람이 질문 순서를 읽고 이해할 수 있다",
+    "데이터가 필요 없다",
+    "항상 100% 맞힌다",
+    "그림을 그릴 수 있다"
+   ],
+   "answer": 0,
+   "explain": "트리 그림을 보면 AI가 어떤 질문으로 판단했는지 사람이 확인할 수 있다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 8,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. AI가 결정트리로 '이 학생은 지각할 것 같다'고 판단했다. 그 질문 목록을 학생이 볼 수 있어야 할까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M3-c1",
+   "title": "알맞은 질문 수",
+   "text": "결정트리로 테스트 정확도 90%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.9
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_tree"
+    ]
+   },
+   "basis": "시드 42 재현: 두 특징 깊이 3 0.933, 세 특징 깊이 3 0.967",
+   "hint": "깊이와 특징을 함께 바꿔 보자."
+  },
+  {
+   "id": "M3-c2",
+   "title": "다 외우기",
+   "text": "훈련 정확도 100%를 만들어 보고, 그때 테스트 정확도를 적어 보자.",
+   "goals": [
+    {
+     "metric": "trainAccuracy",
+     "op": ">=",
+     "value": 1.0
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_tree"
+    ]
+   },
+   "basis": "시드 42 재현: 깊이 8 훈련 1.0, 테스트 0.9"
+  }
+ ],
+ "ethics": "AI가 결정트리로 '이 학생은 지각할 것 같다'고 판단했다. 그 질문 목록을 학생이 볼 수 있어야 할까?",
+ "ethicsTeacherNote": "설명할 수 있는 AI, 판단 근거 공개.",
+ "showCode": false,
+ "solutionExpect": {
+  "testAccuracy": 0.933,
+  "root": {
+   "feature": "몸무게(kg)",
+   "thresholdApprox": 2.95
+  },
+  "reference": "qa/reference-values.json → seed42.pets.tree_*"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "깊이를 크게만 함",
+   "message": "깊이가 크면 훈련은 잘 맞혀도 처음 보는 동물에서 틀릴 수 있어요. 테스트 정확도를 함께 봐요."
+  }
+ ],
+ "glossary": [
+  "decision_tree",
+  "depth",
+  "overfitting",
+  "train_set",
+  "test_set"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "pets"
+   }
+  },
+  {
+   "type": "data_features",
+   "fields": {
+    "F1": "몸무게(kg)",
+    "F2": "귀 길이(cm)"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_tree",
+   "fields": {
+    "DEPTH": 3
+   }
+  },
+  {
+   "type": "train_fit"
+  },
+  {
+   "type": "eval_tree"
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_boundary"
+  }
+ ]
+}

@@ -1,0 +1,367 @@
+{
+ "id": "M6",
+ "level": "middle",
+ "unit": 2,
+ "tier": "basic",
+ "title": "오차 언덕 내려가기",
+ "minutes": 45,
+ "summary": "직선의 기울기와 시작점을 바꾸면 오차가 어떻게 변하는지 '오차 언덕'으로 보고, 공이 언덕을 굴러 내려가듯 오차를 줄이는 학습을 걸음 크기(학습률)를 바꿔 가며 해 본다.",
+ "goals": [
+  "학습은 오차를 줄이는 방향으로 조금씩 고쳐 나가는 일임을 설명할 수 있다.",
+  "걸음 크기(학습률)가 너무 작거나 크면 생기는 일을 말할 수 있다."
+ ],
+ "concepts": [
+  "gradient_descent",
+  "learning_rate",
+  "error",
+  "loss"
+ ],
+ "dataset": "walk_steps",
+ "engine": {
+  "type": "linear",
+  "config": {
+   "loss": "mse"
+  }
+ },
+ "explanation": {
+  "title": "눈을 감고 언덕 내려가기",
+  "body": [
+   "M5에서는 컴퓨터가 계산 한 번으로 가장 잘 맞는 직선을 찾았다. 신경망처럼 복잡한 모델은 그렇게 못 해서, 조금씩 고쳐 가며 찾는다.",
+   "직선의 기울기와 시작점을 바꿀 때마다 오차가 달라진다. 이것을 땅의 높이로 그리면 오목한 언덕(오차 언덕)이 된다. 가장 낮은 곳이 가장 좋은 직선이다.",
+   "눈을 가리고 언덕을 내려간다면, 발밑이 기울어진 쪽으로 한 걸음씩 내디디면 된다. 걸음이 너무 작으면 한참 걸리고, 너무 크면 골짜기를 넘어 반대편으로 튕겨 나간다. 이 걸음 크기가 학습률이다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_sample",
+  "model_linear",
+  "train_config",
+  "flow_repeat",
+  "train_step",
+  "vis_hill",
+  "vis_fit_line",
+  "vis_loss_curve",
+  "vis_say"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "walk_steps"
+   }
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_config",
+   "fields": {
+    "LOSS": "mse",
+    "LR": 0.005
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 20
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     },
+     {
+      "type": "vis_hill"
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_fit_line"
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "walk_steps"
+   }
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_config",
+   "fields": {
+    "LOSS": "mse",
+    "LR": 0.05
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 20
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     },
+     {
+      "type": "vis_hill"
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_fit_line"
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "안개가 짙은 산에서 길을 잃었다. 앞이 안 보이는데 골짜기 마을로 내려가려면 어떻게 걸어야 할까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '예제 데이터 불러오기 [걷기 시간과 걸음 수]' → '직선 예측 모델 만들기' → '학습 설정 학습률 [작게]' → '[보통]번 반복'(안쪽에 '한 걸음 학습' → '오차 언덕 보기') → '예측 직선 그리기' → '손실 곡선 그리기'.",
+   "widget": null,
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_hill"
+   },
+   "hint": "'한 걸음 학습'과 '오차 언덕 보기'는 반복 블록 안쪽에 넣는다."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "▶ 실행하고 언덕 위의 공과 예측 직선을 본다.",
+   "widget": "chart",
+   "check": {
+    "type": "ran"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "공은 어디서 출발해 어디까지 내려갔나? 예측 직선은 점들에 잘 맞나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "공은 기울기 0, 시작점 0(오차 약 139)에서 출발해 언덕을 조금 내려갔지만 바닥에 한참 못 미친다. 20걸음 뒤 오차는 약 29다. 걸음이 너무 작아 직선이 아직 점들보다 아래에 있다."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "학습률을 [보통]으로 바꿔 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 2
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "이번에는 몇 걸음 만에 바닥 가까이 갔나? 직선은?",
+   "widget": "chart",
+   "check": null,
+   "answer": "몇 걸음 만에 바닥 근처로 내려간다(오차 5걸음 2.0, 20걸음 1.02). 직선이 점들 사이를 지난다. 1시간 걸으면 약 7천 걸음이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "학습률을 [크게]로 바꿔 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "공은 어떻게 움직였나? 손실 곡선은? 왜 그럴까?",
+   "widget": "chart",
+   "check": null,
+   "answer": "공이 골짜기를 넘어 반대편으로 더 높이 튕겨 나가기를 되풀이해 언덕 밖으로 달아난다. 손실이 줄기는커녕 폭발적으로 커진다(발산). 걸음이 너무 커서 바닥을 지나쳐 버리기 때문이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "학습률을 [작게]로 두고 반복을 [크게(100)]로 늘려 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 4
+   },
+   "answer": "100걸음이면 작은 걸음으로도 바닥 근처(오차 1.13)까지 간다. 대신 오래 걸린다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M6-q1",
+   "minutes": 1,
+   "text": "오차 언덕에서 가장 낮은 곳은 무엇을 뜻하나?",
+   "choices": [
+    "가장 나쁜 직선",
+    "오차가 가장 작은, 가장 잘 맞는 직선",
+    "데이터가 없는 곳",
+    "학습률"
+   ],
+   "answer": 1,
+   "explain": "높이가 오차이므로 바닥이 가장 잘 맞는 직선이다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M6-q2",
+   "minutes": 1,
+   "text": "학습률이 너무 크면?",
+   "choices": [
+    "아주 천천히 내려간다",
+    "바닥을 지나쳐 튕겨 나가 오차가 커질 수 있다",
+    "항상 가장 빠르다",
+    "아무 일도 없다"
+   ],
+   "answer": 1,
+   "explain": "한 걸음이 골짜기보다 크면 반대편으로 넘어간다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M6-q3",
+   "minutes": 1,
+   "text": "학습률이 너무 작으면?",
+   "choices": [
+    "튕겨 나간다",
+    "바닥에 가기까지 걸음이 아주 많이 필요하다",
+    "오차가 커진다",
+    "직선이 사라진다"
+   ],
+   "answer": 1,
+   "explain": "방향은 맞지만 한 걸음이 짧아 오래 걸린다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. AI가 오차를 줄이도록 학습하는데, 무엇을 '오차'로 정하느냐는 사람이 정한다. 동영상 앱이 '시청 시간이 짧은 것'을 오차로 정하면 어떤 일이 생길까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M6-c1",
+   "title": "빨리 내려가기",
+   "text": "20걸음 안에 오차(손실)를 1.5 아래로 내려 보자. 튕겨 나가면 안 된다.",
+   "goals": [
+    {
+     "metric": "stepsToLoss",
+     "op": "<=",
+     "value": 20,
+     "threshold": 1.5
+    },
+    {
+     "metric": "diverged",
+     "op": "<=",
+     "value": 0
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "train_config",
+     "train_step"
+    ]
+   },
+   "basis": "콘텐츠 계산(w = b = 0 시작, MSE, 전체 데이터): 학습률 0.05는 6걸음, 0.005는 73걸음, 0.5는 발산. 바닥 손실 0.761",
+   "hint": "학습률을 [보통]으로."
+  }
+ ],
+ "ethics": "AI가 오차를 줄이도록 학습하는데, 무엇을 '오차'로 정하느냐는 사람이 정한다. 동영상 앱이 '시청 시간이 짧은 것'을 오차로 정하면 어떤 일이 생길까?",
+ "ethicsTeacherNote": "목표(손실) 설정의 가치 판단, 추천 알고리즘과 과몰입.",
+ "showCode": false,
+ "solutionExpect": {
+  "loss20": 1.02,
+  "lsq": [
+   6.093,
+   1.157
+  ],
+  "diverged": false,
+  "reference": "qa/reference-values.json → walk_steps (lr 0.005/0.05/0.5, 5·20·100걸음)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "반복 블록 밖에 한 걸음 학습",
+   "message": "'한 걸음 학습'은 반복 블록 안쪽에 넣어야 여러 걸음 내려가요."
+  }
+ ],
+ "glossary": [
+  "gradient_descent",
+  "learning_rate",
+  "loss",
+  "error"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "walk_steps"
+   }
+  },
+  {
+   "type": "model_linear"
+  },
+  {
+   "type": "train_config",
+   "fields": {
+    "LOSS": "mse",
+    "LR": 0.005
+   }
+  },
+  {
+   "type": "flow_repeat",
+   "fields": {
+    "TIMES": 20
+   },
+   "inputs": {
+    "DO": [
+     {
+      "type": "train_step"
+     },
+     {
+      "type": "vis_hill"
+     }
+    ]
+   }
+  },
+  {
+   "type": "vis_fit_line"
+  },
+  {
+   "type": "vis_loss_curve"
+  }
+ ]
+}

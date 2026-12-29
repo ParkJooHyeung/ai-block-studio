@@ -2,6 +2,7 @@
  * 블록 실행기 (F9): 실행 계획을 한 단계씩 엔진 API 로 실행한다.
  * 실행 중 블록 강조, 한 칸 실행, 멈춤, 처음부터, 오류를 블록 옆 말풍선으로.
  */
+import { LocalModel } from './units9';
 import { execUnits, type UnitsResult } from './units';
 import type {
   EvalResult, FeatureStat, ImageDataset, ImageInput, Inspection, MLEngine, ModelHandle, StepInfo, TabularDataset, TreeNode,
@@ -410,6 +411,11 @@ export class Runner {
         break;
       case 'train_fit':
       case 'train_epochs': {
+        if (s.op === 'train_fit' && ctx.model?.type === 'linear' && ctx.lr === undefined && !(ctx.model instanceof LocalModel)) {
+          // '학습하기'(학습률을 정하지 않음)는 직선을 한 번에 맞춘다(최소제곱). 단위가 큰 데이터(키 cm 등)에서 경사하강법이 발산하지 않게
+          ctx.model.dispose?.();
+          ctx.model = new LocalModel('ols') as unknown as typeof ctx.model;
+        }
         const m = ctx.model ?? this.fail(s, '먼저 모델 블록이 있어야 해요.');
         const ext = anyTrain(ctx);
         const data = m.type === 'transfer' ? ctx.images! : ext ?? this.trainSet(ctx)!;

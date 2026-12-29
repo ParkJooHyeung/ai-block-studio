@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ALL_TITLES, getActivity, isUnlocked, TIER_NAMES, trackUnlocked, UNIT_NAMES, UNIT_ORDER, type Tier } from '../activities';
-import { PROBLEMS, solvedKey } from '../problems';
+import { problemsFor, solvedKey } from '../problems';
+const PROBLEMS = problemsFor(false);
 import { setLevel } from '../level';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 

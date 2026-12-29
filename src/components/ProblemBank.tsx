@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getActivity } from '../activities';
-import { PROBLEMS, parseNumber, solvedKey, type Problem } from '../problems';
+import { isMiddleProblem, parseNumber, problemsFor, solvedKey, type Problem } from '../problems';
+import { setLevel } from '../level';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
 
 const KIND_NAME: Record<Problem['kind'], string> = { build: '🧩 조립', choice: '✅ 객관식', number: '🔢 계산' };
@@ -18,19 +19,21 @@ function useRecord() {
 }
 
 /** #problems: 문제 은행 목록 */
-export function ProblemBank() {
+export function ProblemBank({ middle = false }: { middle?: boolean }) {
+  setLevel(middle ? 'middle' : 'high');
+  const PROBLEMS = useMemo(() => problemsFor(middle), [middle]);
   const { record } = useRecord();
   const [kind, setKind] = useState<'all' | Problem['kind']>('all');
   const [diff, setDiff] = useState(0);
   const [act, setAct] = useState('all');
-  const acts = useMemo(() => [...new Set(PROBLEMS.map((p) => p.activity))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), []);
+  const acts = useMemo(() => [...new Set(PROBLEMS.map((p) => p.activity))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [PROBLEMS]);
   const list = PROBLEMS.filter((p) => (kind === 'all' || p.kind === kind) && (!diff || p.difficulty === diff) && (act === 'all' || p.activity === act));
   const solved = PROBLEMS.filter((p) => record.challenges[solvedKey(p.id)]).length;
   return (
     <div className="home problems">
       <header className="home-head">
         <div>
-          <a href="#" className="back" aria-label="단계 지도로">←</a>
+          <a href={middle ? '#middle' : '#high'} className="back" aria-label="단계 지도로">←</a>
           <h1>📝 문제 은행</h1>
           <p>활동에서 배운 것을 문제로 다시 풀어 봐요. 조립 문제는 블록을 직접 맞춰 실행하면 자동으로 채점돼요.</p>
           <p className="muted small">{PROBLEMS.length}문제 중 {solved}개 풀었어요 · 기록은 이 기기에만 저장돼요</p>
@@ -67,6 +70,10 @@ export function ProblemBank() {
 
 /** #P057 같은 객관식·계산 문제 화면 */
 export function QuizProblem({ problem: p }: { problem: Problem }) {
+  const middle = isMiddleProblem(p);
+  setLevel(middle ? 'middle' : 'high');
+  const PROBLEMS = problemsFor(middle);
+  const bank = middle ? '#middle-problems' : '#problems';
   const { record, markSolved } = useRecord();
   const [chosen, setChosen] = useState<number | undefined>();
   const [input, setInput] = useState('');
@@ -86,7 +93,7 @@ export function QuizProblem({ problem: p }: { problem: Problem }) {
     <div className="home problems">
       <header className="home-head">
         <div>
-          <a href="#problems" className="back" aria-label="문제 은행으로">←</a>
+          <a href={bank} className="back" aria-label="문제 은행으로">←</a>
           <h1><span className="aid">{p.id}</span> {p.title}</h1>
           <p className="muted small">{KIND_NAME[p.kind]} · {DIFF[p.difficulty]} · <a href={`#${p.activity}`}>{p.activity} {getActivity(p.activity)?.title ?? ''}</a>{done && ' · ✔ 푼 문제'}</p>
         </div>
@@ -116,7 +123,7 @@ export function QuizProblem({ problem: p }: { problem: Problem }) {
         )}
         {checked === false && p.hint && <details><summary>힌트</summary><p>{p.hint}</p></details>}
         <div className="pb-nav">
-          <a className="btn" href="#problems">목록</a>
+          <a className="btn" href={bank}>목록</a>
           {next && <a className="btn primary" href={`#${next.id}`}>다음 문제 {next.id} →</a>}
         </div>
       </section>

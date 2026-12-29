@@ -18,6 +18,7 @@ export const THREE_STEPS: Record<string, Record<string, [number, number, number]
   diff_noise: { STEPS: [10, 50, 200] },
   model_denoiser: { UNITS: [16, 64, 128] },
   flow_repeat: { TIMES: [5, 20, 100] },
+  gen_text: { TEMP: [0.3, 0.7, 1.5] },
 };
 /** 중학교에서도 숫자를 직접 바꾸는 칸 (M9 뉴런 스위치, M12 필터) */
 export const EDITABLE_NUMBERS: Record<string, string[]> = {
@@ -41,6 +42,11 @@ function simplify(block: Blockly.Block) {
         input.removeField(name, true);
         input.insertFieldAt(i, dd, name);
         dd.setValue(String(vals[1]));
+      } else if (block.type === 'data_split' && f.name === 'SEED') {
+        // 중학교는 섞는 순서를 숨긴다 (기본 42로 고정)
+        f.setVisible(false);
+        const prev = input.fieldRow[i - 1];
+        if (prev instanceof Blockly.FieldLabel && String(prev.getValue()).includes('섞는 순서')) prev.setVisible(false);
       } else if (!keep.includes(f.name)) {
         f.setEnabled(false);
       }

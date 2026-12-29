@@ -1,0 +1,323 @@
+{
+ "id": "M14",
+ "level": "middle",
+ "unit": 4,
+ "tier": "basic",
+ "title": "AI는 그림을 어떻게 만들까",
+ "minutes": 45,
+ "summary": "점 그림에 잡음(노이즈)을 조금씩 섞어 흐트러뜨린 뒤, 그 잡음을 거꾸로 걷어 내는 법을 배운 모델로 잡음에서 새 그림을 만들어 본다.",
+ "goals": [
+  "그림을 만드는 AI가 잡음에서 시작해 조금씩 그림을 되살린다는 것을 설명할 수 있다.",
+  "되돌리는 단계 수와 모델 크기에 따라 만든 그림이 어떻게 다른지 비교할 수 있다.",
+  "만든 그림을 쓸 때 지켜야 할 약속을 말할 수 있다."
+ ],
+ "concepts": [
+  "generative_ai",
+  "diffusion",
+  "noise"
+ ],
+ "dataset": "spiral",
+ "engine": {
+  "type": "diffusion"
+ },
+ "explanation": {
+  "title": "흐트러뜨리기를 거꾸로 배우기",
+  "body": [
+   "모래 위에 그린 소용돌이 그림에 바람이 조금씩 불면 결국 모래가 고르게 흩어진다. 그 과정을 거꾸로 돌릴 수 있다면, 흩어진 모래에서 소용돌이를 다시 만들 수 있다.",
+   "그림 AI(디퓨전 모델)는 그림에 잡음을 조금씩 섞는 과정을 여러 단계 보여 주고, '이 단계에서 섞인 잡음이 무엇인지' 맞히도록 학습한다.",
+   "다 배우면 아무 잡음에서 출발해 한 단계씩 잡음을 걷어 낸다. 출발하는 잡음이 매번 다르니 매번 새로운 그림이 나온다. 사진을 만드는 AI도 같은 원리를 훨씬 큰 모델로 쓴다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_generate",
+  "diff_noise",
+  "model_denoiser",
+  "train_epochs",
+  "vis_loss_curve",
+  "diff_sample",
+  "vis_diffusion"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 1000,
+    "NOISE": 0.02
+   }
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "model_denoiser",
+   "fields": {
+    "UNITS": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 80
+   }
+  },
+  {
+   "type": "diff_sample",
+   "fields": {
+    "N": 500
+   }
+  },
+  {
+   "type": "vis_diffusion"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 1000,
+    "NOISE": 0.02
+   }
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "model_denoiser",
+   "fields": {
+    "UNITS": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 80
+   }
+  },
+  {
+   "type": "diff_sample",
+   "fields": {
+    "N": 500
+   }
+  },
+  {
+   "type": "vis_diffusion"
+  }
+ ],
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "'우주를 나는 고래'라고 쓰면 그림을 그려 주는 AI가 있다. 세상에 없던 그림을 AI는 어떻게 만들어 낼까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 4,
+   "text": "흩어진 블록 중 '예제 데이터 만들기 [나선]' → '노이즈 더하기 [보통]단계' → '단계별 점 보기'만 먼저 이어 붙여 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_diffusion"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 5,
+   "text": "단계 막대를 움직여 보자. 몇 단계쯤부터 소용돌이를 알아볼 수 없나? 마지막 단계의 점들은 어떤 모양인가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "처음 몇 단계는 소용돌이가 조금 흐려질 뿐이고, 중간을 지나면 모양이 무너진다. 마지막 단계는 가운데가 진한 둥근 잡음 덩어리다."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "'노이즈 예측 모델 뉴런 [보통]' → '[크게]번 반복 학습' → '한 단계씩 되돌려 점 [500]개'를 '단계별 점 보기' 앞에 넣어 실행한다. 학습에 1~2분 걸린다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "diff_sample"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "단계 막대를 마지막에서 처음 쪽으로 움직이며, 잡음에서 소용돌이가 언제 드러나는지 보자.",
+   "widget": "chart",
+   "check": null,
+   "answer": "처음 많은 단계에서는 덩어리가 조금씩 퍼지고 돌기만 하다가, 마지막 단계들에서 소용돌이 팔이 또렷해진다. 큰 모양이 먼저, 세부가 나중에 정해진다. 데이터의 점을 그대로 베낀 것이 아니라 새로 만든 점들이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "노이즈 단계 수를 [작게(10)]와 [크게(200)]로 바꾸거나, 뉴런 수를 [작게]로 바꿔 실행한다. 모둠마다 하나씩 맡아 결과를 모은다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "단계 수와 모델 크기에 따라 만든 그림과 걸린 시간은 어떻게 달랐나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "뉴런이 적으면 잡음을 잘 못 걷어 내 소용돌이가 뭉개진다. 단계가 많으면 한 단계에 걷어 낼 잡음이 작아 다루기 쉽지만, 그림을 만들 때 단계 수만큼 모델을 실행하므로 오래 걸린다. 정확한 값은 엔진 실측으로 채운다."
+  },
+  {
+   "kind": "quiz",
+   "id": "M14-q1",
+   "minutes": 1,
+   "text": "디퓨전 모델이 학습하는 것은?",
+   "choices": [
+    "그림을 외우는 법",
+    "각 단계에 섞인 잡음을 맞히는 법",
+    "글자를 쓰는 법",
+    "색칠하는 법"
+   ],
+   "answer": 1,
+   "explain": "섞인 잡음을 맞힐 수 있으면 그만큼 걷어 낼 수 있다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M14-q2",
+   "minutes": 1,
+   "text": "같은 모델로 만들 때마다 다른 그림이 나오는 까닭은?",
+   "choices": [
+    "고장 나서",
+    "출발하는 잡음이 매번 달라서",
+    "데이터가 바뀌어서",
+    "단계를 건너뛰어서"
+   ],
+   "answer": 1,
+   "explain": "무작위 잡음에서 출발하므로 결과도 매번 다르다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M14-q3",
+   "minutes": 1,
+   "text": "AI로 만든 그림을 친구 이름으로 퍼뜨리면 안 되는 까닭으로 가장 알맞은 것은?",
+   "choices": [
+    "그림이 작아서",
+    "진짜처럼 보이는 가짜가 다른 사람에게 피해를 줄 수 있어서",
+    "색이 이상해서",
+    "저장 공간이 부족해서"
+   ],
+   "answer": 1,
+   "explain": "AI 생성물은 만들었다고 밝히고, 다른 사람의 얼굴이나 이름을 함부로 쓰지 않는다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 친구 얼굴이 들어간 가짜 사진을 AI로 만들어 장난으로 단체방에 올렸다. 어떤 문제가 생길까? 우리는 어떤 약속을 해야 할까?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M14-c1",
+   "title": "또렷한 소용돌이",
+   "text": "만든 점들이 데이터와 가깝게(생성 오차 0.1 이하) 만들어 보자.",
+   "goals": [
+    {
+     "metric": "sampleError",
+     "op": "<=",
+     "value": 0.1
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "model_denoiser",
+     "diff_sample"
+    ]
+   },
+   "basis": "고등 T18 엔진 실측 v0.6(200에폭): 단계 50 → 0.060, 단계 10 → 0.052. 중학교 [크게] 80에폭은 엔진 실측 대기",
+   "hint": "학습 횟수를 [크게]로."
+  }
+ ],
+ "ethics": "친구 얼굴이 들어간 가짜 사진을 AI로 만들어 장난으로 단체방에 올렸다. 어떤 문제가 생길까? 우리는 어떤 약속을 해야 할까?",
+ "ethicsTeacherNote": "딥페이크, 초상권, 생성물 표시. 디지털 문화 영역과 연결.",
+ "showCode": false,
+ "solutionExpect": {
+  "sampleError": {
+   "max": 0.1
+  },
+  "note": "고등 T18 엔진 재사용. 80에폭(중학교 [크게]) 실측 필요. 단계 10/50/200, 뉴런 16/64/128 조합의 sampleError와 시간도 실측 요청"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "학습 횟수 [작게]",
+   "message": "잡음 걷어 내기를 충분히 배우지 못하면 점이 흩어진 채로 남아요. 학습 횟수를 [크게]로 해 봐요."
+  }
+ ],
+ "glossary": [
+  "generative_ai",
+  "diffusion",
+  "noise",
+  "learning"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_generate",
+   "fields": {
+    "KIND": "spiral",
+    "N": 1000,
+    "NOISE": 0.02
+   }
+  },
+  {
+   "type": "diff_noise",
+   "fields": {
+    "STEPS": 50
+   }
+  },
+  {
+   "type": "model_denoiser",
+   "fields": {
+    "UNITS": 64
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 80
+   }
+  },
+  {
+   "type": "diff_sample",
+   "fields": {
+    "N": 500
+   }
+  },
+  {
+   "type": "vis_diffusion"
+  }
+ ]
+}

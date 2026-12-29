@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getActivity, MIDDLE_TITLES, MIDDLE_UNIT_NAMES } from '../activities';
 import { LEVEL_NAMES, setLevel, type Level } from '../level';
 import { emptyRecord, getStore, type ProgressRecord } from '../storage/store';
+import { problemsFor, solvedKey } from '../problems';
 
 /** 첫 화면: 학교급 고르기 */
 export function LevelChooser() {
@@ -36,8 +37,11 @@ export function MiddleHome() {
   const store = getStore();
   const [record, setRecord] = useState<ProgressRecord>(emptyRecord);
   const [saved, setSaved] = useState<Record<string, string>>({});
+  const [teacher, setTeacher] = useState(false);
+  const probs = problemsFor(true);
   useEffect(() => {
     setLevel('middle');
+    store.getSettings().then((s) => setTeacher(!!s.teacherMode));
     store.getRecord().then(setRecord);
     store.listSaved().then((l) => setSaved(Object.fromEntries(l.map((x) => [x.activityId, x.updatedAt]))));
   }, [store]);
@@ -50,9 +54,16 @@ export function MiddleHome() {
           <h1><span className="logo">◆▦↻</span> ML 블록 실험실 <span className="level-tag">중학교</span></h1>
           <p>블록을 순서대로 이어 붙이면 AI가 배우는 순서가 돼요. 모든 학습은 이 기기 안에서만 해요.</p>
         </div>
-        <a className="btn ghost" href="#level">학교급 바꾸기</a>
+        <div className="head-actions">
+          <a className="btn ghost" href="#level">학교급 바꾸기</a>
+          <label className="teacher"><input type="checkbox" checked={teacher} onChange={async () => { const v = !teacher; setTeacher(v); await store.saveSettings({ teacherMode: v }); }} /> 교사 모드</label>
+        </div>
       </header>
       <p className="muted">마친 활동 {MIDDLE_TITLES.filter((t) => completed.has(t.id)).length}개 / {MIDDLE_TITLES.length}개{ready < MIDDLE_TITLES.length ? ` · 지금 열린 활동 ${ready}개 (나머지는 준비 중)` : ''}</p>
+      <div className="m-banners">
+        <a className="track-banner pb-banner" href="#middle-problems"><b>📝 문제 풀기</b><span className="small">블록 맞추기·고르기·숫자 문제 {probs.length}개</span><span className="small muted">{probs.filter((p) => record.challenges[solvedKey(p.id)]).length}개 풀었어요 →</span></a>
+        {teacher && <a className="track-banner teacher-banner" href="#middle-teacher"><b>📋 교사용 지도안</b><span className="small">단원별 차시 순서, 활동별 시간 배분·발문·오개념. 활동 화면의 [📋 지도안] 버튼으로도 열려요.</span></a>}
+      </div>
       <div className="m-units">
         {[1, 2, 3, 4].map((u) => (
           <section key={u} className={`m-unit mu-${u}`}>

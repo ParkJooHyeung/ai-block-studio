@@ -1,0 +1,380 @@
+{
+ "id": "M12",
+ "level": "middle",
+ "unit": 3,
+ "tier": "basic",
+ "title": "그림 속 무늬 찾기",
+ "minutes": 45,
+ "summary": "3×3 숫자 칸(필터)을 직접 만들어 그림에서 세로선이나 가로선을 찾아보고, 신경망이 손글씨 숫자를 읽으려고 스스로 만든 필터와 비교한다.",
+ "goals": [
+  "필터가 그림 위를 움직이며 특정 무늬를 찾는다는 것을 설명할 수 있다.",
+  "필터 숫자를 바꿔 세로선과 가로선을 찾을 수 있다.",
+  "사진을 읽는 신경망은 필터를 스스로 학습한다는 것을 말할 수 있다."
+ ],
+ "concepts": [
+  "pixel",
+  "filter",
+  "convolution",
+  "feature_map"
+ ],
+ "dataset": "digits",
+ "engine": {
+  "type": "cnn"
+ },
+ "explanation": {
+  "title": "작은 돋보기로 무늬 찾기",
+  "body": [
+   "그림은 작은 칸(픽셀)마다 밝기 숫자가 적힌 표다. 3×3 숫자 칸(필터)을 그림 위에 겹쳐 놓고, 겹친 칸끼리 곱해 모두 더하면 그 자리의 점수가 나온다.",
+   "필터를 한 칸씩 옮기며 점수를 구하면 새 그림(특징 맵)이 생긴다. 왼쪽은 −1, 오른쪽은 +1인 필터는 '왼쪽은 어둡고 오른쪽은 밝은 곳', 곧 세로 경계에서 큰 점수를 낸다.",
+   "손글씨를 읽는 신경망(합성곱 신경망)은 이런 필터 숫자를 사람이 정하지 않고, 숫자를 잘 맞히도록 스스로 학습한다."
+  ],
+  "formula": null
+ },
+ "toolbox": [
+  "data_draw",
+  "filter_edit",
+  "vis_filter_result",
+  "data_sample",
+  "data_split",
+  "model_nn",
+  "layer_conv",
+  "layer_pool",
+  "layer_flatten",
+  "model_layer",
+  "train_epochs",
+  "eval_accuracy",
+  "vis_filters"
+ ],
+ "startBlocks": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_draw"
+  },
+  {
+   "type": "filter_edit",
+   "fields": {
+    "W1": 0,
+    "W2": 0,
+    "W3": 0,
+    "W4": 0,
+    "W5": 1,
+    "W6": 0,
+    "W7": 0,
+    "W8": 0,
+    "W9": 0
+   }
+  },
+  {
+   "type": "vis_filter_result"
+  }
+ ],
+ "solution": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_sample",
+   "fields": {
+    "NAME": "digits"
+   }
+  },
+  {
+   "type": "data_split",
+   "fields": {
+    "RATIO": 80,
+    "AS": "test"
+   }
+  },
+  {
+   "type": "model_nn",
+   "inputs": {
+    "LAYERS": [
+     {
+      "type": "layer_conv",
+      "fields": {
+       "FILTERS": 6,
+       "SIZE": 5,
+       "ACT": "relu"
+      }
+     },
+     {
+      "type": "layer_pool",
+      "fields": {
+       "SIZE": 2
+      }
+     },
+     {
+      "type": "layer_flatten"
+     },
+     {
+      "type": "model_layer",
+      "fields": {
+       "UNITS": 32,
+       "ACT": "relu"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "train_epochs",
+   "fields": {
+    "EPOCHS": 5
+   }
+  },
+  {
+   "type": "eval_accuracy"
+  },
+  {
+   "type": "vis_filters"
+  }
+ ],
+ "solutionParts": {
+  "A_filter": [
+   {
+    "type": "flow_start"
+   },
+   {
+    "type": "data_draw"
+   },
+   {
+    "type": "filter_edit",
+    "fields": {
+     "W1": -1,
+     "W2": 0,
+     "W3": 1,
+     "W4": -1,
+     "W5": 0,
+     "W6": 1,
+     "W7": -1,
+     "W8": 0,
+     "W9": 1
+    }
+   },
+   {
+    "type": "vis_filter_result"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "kind": "intro",
+   "minutes": 4,
+   "text": "카메라 앱은 사진에서 얼굴의 윤곽을 찾아 네모를 그려 준다. 컴퓨터는 숫자로 된 그림에서 '선'이나 '모서리'를 어떻게 찾을까?",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "흩어진 블록을 ▶ 아래에 이어 붙이자: '그림판 28×28' → '3×3 필터 만들기' → '필터 적용 결과 보기'. 그림판에 네모를 하나 크게 그리고 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_filter_result"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 4,
+   "text": "가운데만 1인 필터를 쓰면 결과 그림은 원래 그림과 비교해 어떤가?",
+   "widget": "chart",
+   "check": null,
+   "answer": "원래 그림과 거의 같다. 가운데 칸만 1이라 각 자리의 밝기를 그대로 옮겨 적기 때문이다."
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "필터의 왼쪽 세 칸을 −1, 가운데 세 칸을 0, 오른쪽 세 칸을 1로 바꿔 실행한다. 그다음 위쪽 세 칸 −1, 아래쪽 세 칸 1로 바꿔 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "두 필터는 네모의 어느 부분을 밝게(빨강) 또는 파랗게 표시했나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "첫 필터는 네모의 세로 변(왼쪽 변은 한 색, 오른쪽 변은 반대 색)을, 둘째 필터는 가로 변(위쪽과 아래쪽)을 표시한다. 밝기가 바뀌지 않는 네모 안쪽과 바깥 배경은 0에 가깝다. 필터마다 찾는 무늬가 다르다."
+  },
+  {
+   "kind": "task",
+   "minutes": 6,
+   "text": "새 작업대에서 흩어진 블록을 이어 붙이자: '예제 데이터 불러오기 [손글씨 숫자]' → '훈련용 [보통]%, 나머지는 [테스트]으로 나누기' → '신경망 만들기'(안쪽에 '합성곱 층 필터 [보통]개 크기 [5]' → '풀링 층 [2]' → '펼치기' → '층 추가 뉴런 [크게]') → '[작게]번 반복 학습' → '정확도 보기' → '필터 보기'. 실행한다.",
+   "widget": "chart",
+   "check": {
+    "type": "hasBlock",
+    "block": "vis_filters"
+   }
+  },
+  {
+   "kind": "observe",
+   "minutes": 6,
+   "text": "정확도는 얼마인가? 신경망이 스스로 만든 필터 6개 중 내가 만든 세로선·가로선 필터와 닮은 것이 있나?",
+   "widget": "chart",
+   "check": null,
+   "answer": "5번 학습만으로 손글씨 숫자를 거의 다(95% 넘게) 맞힌다. 필터 그림 중에는 한쪽은 밝고 반대쪽은 어두운, 선이나 경계를 찾는 모양이 섞여 있다. 사람이 숫자를 정해 주지 않았는데도 숫자 읽기에 필요한 무늬를 스스로 찾았다."
+  },
+  {
+   "kind": "task",
+   "minutes": 3,
+   "text": "필터 수를 [작게(2)]와 [크게(16)]로 바꿔 정확도를 비교한다.",
+   "widget": "chart",
+   "check": {
+    "type": "runs",
+    "count": 3
+   }
+  },
+  {
+   "kind": "quiz",
+   "id": "M12-q1",
+   "minutes": 1,
+   "text": "필터 칸이 모두 1/9이면 결과 그림은?",
+   "choices": [
+    "더 선명해진다",
+    "주변 9칸의 평균이라 흐려진다",
+    "선만 남는다",
+    "까맣게 된다"
+   ],
+   "answer": 1,
+   "explain": "주변 밝기를 고르게 섞으므로 흐려진다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M12-q2",
+   "minutes": 1,
+   "text": "밝기가 고른 배경에 세로선 찾기 필터(−1, 0, 1)를 대면 점수는?",
+   "choices": [
+    "매우 크다",
+    "0에 가깝다",
+    "항상 1이다",
+    "음수만 나온다"
+   ],
+   "answer": 1,
+   "explain": "왼쪽과 오른쪽 밝기가 같으면 −1과 +1이 서로 지워져 0이 된다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "quiz",
+   "id": "M12-q3",
+   "minutes": 1,
+   "text": "손글씨를 읽는 신경망의 필터 숫자는 누가 정하나?",
+   "choices": [
+    "사람이 하나하나",
+    "신경망이 학습으로 스스로",
+    "무작위로 고정",
+    "필터는 없다"
+   ],
+   "answer": 1,
+   "explain": "처음에는 아무 값이었다가 숫자를 잘 맞히도록 학습하며 바뀐다.",
+   "widget": null,
+   "check": null
+  },
+  {
+   "kind": "task",
+   "minutes": 5,
+   "text": "정리와 토의: 오늘 배운 것을 한 문장으로 적고, 모둠에서 이야기해 보자. 사진에서 사람의 얼굴 윤곽을 찾는 기술이 거리의 CCTV에 쓰인다면 좋은 점과 걱정되는 점은?",
+   "widget": null,
+   "check": null,
+   "wrap": true
+  }
+ ],
+ "challenges": [
+  {
+   "id": "M12-c1",
+   "title": "흐리게 만드는 필터",
+   "text": "아홉 칸이 모두 같은 양수인 필터를 만들어 그림을 흐리게 해 보자.",
+   "goals": [
+    {
+     "metric": "filterSum",
+     "op": ">=",
+     "value": 0.9
+    },
+    {
+     "metric": "filterCenterMax",
+     "op": ">=",
+     "value": 1
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "filter_edit"
+    ]
+   },
+   "basis": "W 아홉 칸이 같으면 filterSum = 9 × 값, 가운데 칸이 최댓값(같음 포함)이면 filterCenterMax = 1. 고등 H8 정의"
+  },
+  {
+   "id": "M12-c2",
+   "title": "필터 두 개로 숫자 읽기",
+   "text": "필터 수 [작게(2)]로 정확도 95%를 넘겨 보자.",
+   "goals": [
+    {
+     "metric": "testAccuracy",
+     "op": ">=",
+     "value": 0.95
+    }
+   ],
+   "constraints": {
+    "requireBlocks": [
+     "layer_conv"
+    ]
+   },
+   "basis": "고등 H8 엔진 실측(unit78 v0.9): 필터 1개도 0.996, 필터 4개 0.997(3·5에폭). 필터 2개는 그 사이로 봄. 엔진 실측 확인 필요"
+  }
+ ],
+ "ethics": "사진에서 사람의 얼굴 윤곽을 찾는 기술이 거리의 CCTV에 쓰인다면 좋은 점과 걱정되는 점은?",
+ "ethicsTeacherNote": "얼굴 인식과 사생활, 공공장소 감시. [9정04-05].",
+ "showCode": false,
+ "solutionExpect": {
+  "testAccuracy": {
+   "min": 0.95
+  },
+  "note": "filter_edit W1~W9 = 왼쪽 위부터 행 순서. vis_filter_result 음수 파랑·양수 빨강. 숫자 분류 기준은 고등 H8 실측(필터 4개 0.997)"
+ },
+ "commonMistakes": [
+  {
+   "pattern": "필터 숫자를 모두 크게",
+   "message": "칸 숫자의 합이 크면 그림 전체가 밝아져요. 찾고 싶은 무늬 모양대로 +와 −를 놓아요."
+  }
+ ],
+ "glossary": [
+  "pixel",
+  "filter",
+  "convolution",
+  "feature_map",
+  "neural_network"
+ ],
+ "assembleGuide": [
+  {
+   "type": "flow_start"
+  },
+  {
+   "type": "data_draw"
+  },
+  {
+   "type": "filter_edit",
+   "fields": {
+    "W1": 0,
+    "W2": 0,
+    "W3": 0,
+    "W4": 0,
+    "W5": 1,
+    "W6": 0,
+    "W7": 0,
+    "W8": 0,
+    "W9": 0
+   }
+  },
+  {
+   "type": "vis_filter_result"
+  }
+ ]
+}

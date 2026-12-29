@@ -1,0 +1,431 @@
+{
+ "version": "0.1",
+ "level": "middle",
+ "note": "중학생용. 쉬운 말을 먼저 쓰고 정식 용어는 괄호에. 수식 없음.",
+ "terms": [
+  {
+   "id": "data",
+   "ko": "데이터",
+   "en": "data",
+   "unit": 1,
+   "definition": "AI가 배우는 재료. 숫자, 글, 사진, 소리 모두 데이터가 될 수 있다. 흔히 표로 정리한다.",
+   "formula": null
+  },
+  {
+   "id": "sample",
+   "ko": "한 줄 기록(샘플)",
+   "en": "sample",
+   "unit": 1,
+   "definition": "데이터 표의 한 줄. 반려동물 표에서는 동물 한 마리가 샘플 하나다.",
+   "formula": null
+  },
+  {
+   "id": "feature",
+   "ko": "단서(특징)",
+   "en": "feature",
+   "unit": 1,
+   "definition": "AI가 답을 맞힐 때 쓰는 정보. 몸무게, 귀 길이처럼 표의 칸 하나하나다.",
+   "formula": null
+  },
+  {
+   "id": "label",
+   "ko": "맞힐 것(정답, 레이블)",
+   "en": "label",
+   "unit": 1,
+   "definition": "AI가 맞혀야 하는 칸. 반려동물 표의 '동물' 칸이다.",
+   "formula": null
+  },
+  {
+   "id": "scatter",
+   "ko": "점 그래프(산점도)",
+   "en": "scatter plot",
+   "unit": 1,
+   "definition": "특징 두 개를 가로와 세로로 놓고 샘플마다 점을 찍은 그래프.",
+   "formula": null
+  },
+  {
+   "id": "knn",
+   "ko": "이웃 찾기 모델(k-최근접 이웃)",
+   "en": "k-nearest neighbors",
+   "unit": 1,
+   "definition": "새 샘플과 가장 비슷한 샘플 K개를 찾아, 많은 쪽 정답으로 맞히는 방법.",
+   "formula": null
+  },
+  {
+   "id": "neighbor",
+   "ko": "이웃",
+   "en": "neighbor",
+   "unit": 1,
+   "definition": "특징 값이 비슷해서 점 그래프에서 가까이 있는 샘플.",
+   "formula": null
+  },
+  {
+   "id": "decision_boundary",
+   "ko": "나누는 선(결정 경계)",
+   "en": "decision boundary",
+   "unit": 1,
+   "definition": "AI가 '여기부터는 다른 것'이라고 판단이 바뀌는 곳. 색칠된 그래프에서 색이 바뀌는 선이다.",
+   "formula": null
+  },
+  {
+   "id": "accuracy",
+   "ko": "맞힌 비율(정확도)",
+   "en": "accuracy",
+   "unit": 1,
+   "definition": "시험 문제 가운데 맞힌 것의 비율. 30개 중 27개를 맞히면 90%다.",
+   "formula": null
+  },
+  {
+   "id": "decision_tree",
+   "ko": "스무고개 트리(결정트리)",
+   "en": "decision tree",
+   "unit": 1,
+   "definition": "예/아니오 질문을 차례로 이어 답을 맞히는 모델. 질문 순서를 그림으로 볼 수 있다.",
+   "formula": null
+  },
+  {
+   "id": "depth",
+   "ko": "질문 수(깊이)",
+   "en": "depth",
+   "unit": 1,
+   "definition": "결정트리에서 위에서 아래까지 이어지는 질문의 최대 개수.",
+   "formula": null
+  },
+  {
+   "id": "overfitting",
+   "ko": "지나치게 외우기(과적합)",
+   "en": "overfitting",
+   "unit": 1,
+   "definition": "훈련 데이터는 거의 다 맞히는데 처음 보는 데이터에서는 자주 틀리는 것. 문제집 답만 외운 것과 비슷하다.",
+   "formula": null
+  },
+  {
+   "id": "train_set",
+   "ko": "공부용 데이터(훈련 데이터)",
+   "en": "training set",
+   "unit": 1,
+   "definition": "AI가 보고 배우는 데이터.",
+   "formula": null
+  },
+  {
+   "id": "test_set",
+   "ko": "시험용 데이터(테스트 데이터)",
+   "en": "test set",
+   "unit": 1,
+   "definition": "학습에 쓰지 않고 떼어 두었다가 채점에만 쓰는 데이터.",
+   "formula": null
+  },
+  {
+   "id": "confusion_matrix",
+   "ko": "헷갈림 표(혼동행렬)",
+   "en": "confusion matrix",
+   "unit": 1,
+   "definition": "정답과 AI의 답을 가로세로로 놓고 개수를 센 표. 무엇을 무엇으로 헷갈렸는지 보인다.",
+   "formula": null
+  },
+  {
+   "id": "regression",
+   "ko": "숫자 예측(회귀)",
+   "en": "regression",
+   "unit": 2,
+   "definition": "몇 mm, 몇 개처럼 숫자를 맞히는 문제.",
+   "formula": null
+  },
+  {
+   "id": "prediction",
+   "ko": "예측",
+   "en": "prediction",
+   "unit": 2,
+   "definition": "AI가 내놓은 답. 숫자 예측에서는 직선 위에서 읽은 값이다.",
+   "formula": null
+  },
+  {
+   "id": "error",
+   "ko": "틀린 정도(오차)",
+   "en": "error",
+   "unit": 2,
+   "definition": "예측과 실제 값의 차이. 실제 250mm, 예측 245mm면 오차는 5mm다.",
+   "formula": null
+  },
+  {
+   "id": "mae",
+   "ko": "평균 오차(평균 절대 오차)",
+   "en": "mean absolute error",
+   "unit": 2,
+   "definition": "시험 데이터마다 오차의 크기를 재어 평균 낸 값. 작을수록 잘 맞힌다.",
+   "formula": null
+  },
+  {
+   "id": "loss",
+   "ko": "오차 점수(손실)",
+   "en": "loss",
+   "unit": 2,
+   "definition": "학습할 때 AI가 얼마나 틀렸는지 나타내는 점수. 학습은 이 점수를 줄이는 일이다.",
+   "formula": null
+  },
+  {
+   "id": "gradient_descent",
+   "ko": "언덕 내려가기(경사하강법)",
+   "en": "gradient descent",
+   "unit": 2,
+   "definition": "오차가 줄어드는 쪽(내리막)으로 조금씩 고쳐 나가는 학습 방법.",
+   "formula": null
+  },
+  {
+   "id": "learning_rate",
+   "ko": "걸음 크기(학습률)",
+   "en": "learning rate",
+   "unit": 2,
+   "definition": "한 번 고칠 때 얼마나 크게 고칠지. 너무 작으면 느리고, 너무 크면 튕겨 나간다.",
+   "formula": null
+  },
+  {
+   "id": "clustering",
+   "ko": "무리 짓기(군집)",
+   "en": "clustering",
+   "unit": 2,
+   "definition": "정답 없이 비슷한 것끼리 묶는 일.",
+   "formula": null
+  },
+  {
+   "id": "kmeans",
+   "ko": "k-평균 군집",
+   "en": "k-means",
+   "unit": 2,
+   "definition": "중심 K개를 정하고, 점을 가까운 중심에 넣고 중심을 옮기는 일을 되풀이해 무리를 짓는 방법.",
+   "formula": null
+  },
+  {
+   "id": "centroid",
+   "ko": "무리의 중심",
+   "en": "centroid",
+   "unit": 2,
+   "definition": "한 무리에 속한 점들의 한가운데.",
+   "formula": null
+  },
+  {
+   "id": "unsupervised",
+   "ko": "정답 없이 배우기(비지도 학습)",
+   "en": "unsupervised learning",
+   "unit": 2,
+   "definition": "정답 칸 없이 데이터의 모양만 보고 규칙을 찾는 학습. 군집이 대표적이다.",
+   "formula": null
+  },
+  {
+   "id": "project",
+   "ko": "프로젝트",
+   "en": "project",
+   "unit": 2,
+   "definition": "문제를 정하고 데이터와 AI로 해결 방법을 만들어 발표하는 활동.",
+   "formula": null
+  },
+  {
+   "id": "neuron",
+   "ko": "인공 뉴런",
+   "en": "artificial neuron",
+   "unit": 3,
+   "definition": "입력에 무게를 곱해 더하고, 기준을 넘으면 켜지는 작은 계산 단위. 뇌의 신경세포를 흉내 냈다.",
+   "formula": null
+  },
+  {
+   "id": "weight",
+   "ko": "무게(가중치)",
+   "en": "weight",
+   "unit": 3,
+   "definition": "입력 하나하나가 얼마나 중요한지 나타내는 숫자. 학습으로 바뀐다.",
+   "formula": null
+  },
+  {
+   "id": "bias",
+   "ko": "치우침(편향)",
+   "en": "bias",
+   "unit": 4,
+   "definition": "① 데이터나 AI가 한쪽으로 기운 것. 적은 집단에서 AI가 자주 틀리게 된다. ② 인공 뉴런에서 켜지는 기준을 정하는 숫자(편향값).",
+   "formula": null
+  },
+  {
+   "id": "perceptron",
+   "ko": "퍼셉트론",
+   "en": "perceptron",
+   "unit": 3,
+   "definition": "인공 뉴런 하나로 된 가장 단순한 신경망. 직선 하나로 둘을 나눈다.",
+   "formula": null
+  },
+  {
+   "id": "learning",
+   "ko": "학습",
+   "en": "learning",
+   "unit": 3,
+   "definition": "데이터를 보며 틀린 만큼 모델 속 숫자를 고쳐 나가는 일.",
+   "formula": null
+  },
+  {
+   "id": "neural_network",
+   "ko": "신경망",
+   "en": "neural network",
+   "unit": 3,
+   "definition": "인공 뉴런을 여러 층으로 이어 붙인 모델. 복잡한 모양도 배울 수 있다.",
+   "formula": null
+  },
+  {
+   "id": "layer",
+   "ko": "층",
+   "en": "layer",
+   "unit": 3,
+   "definition": "나란히 놓인 뉴런들의 한 줄.",
+   "formula": null
+  },
+  {
+   "id": "hidden_layer",
+   "ko": "숨은 층(은닉층)",
+   "en": "hidden layer",
+   "unit": 3,
+   "definition": "입력과 출력 사이에 있는 층.",
+   "formula": null
+  },
+  {
+   "id": "training_data",
+   "ko": "학습 데이터",
+   "en": "training data",
+   "unit": 3,
+   "definition": "AI에게 보여 주며 가르치는 데이터. 고르게 모아야 한다.",
+   "formula": null
+  },
+  {
+   "id": "image_classification",
+   "ko": "사진 분류",
+   "en": "image classification",
+   "unit": 3,
+   "definition": "사진을 보고 무엇인지 종류를 맞히는 일.",
+   "formula": null
+  },
+  {
+   "id": "transfer_learning",
+   "ko": "배운 것 빌려 쓰기(전이학습)",
+   "en": "transfer learning",
+   "unit": 3,
+   "definition": "이미 많은 사진으로 공부한 모델 위에 새 분류만 덧붙여 빠르게 학습하는 방법.",
+   "formula": null
+  },
+  {
+   "id": "pixel",
+   "ko": "화소(픽셀)",
+   "en": "pixel",
+   "unit": 3,
+   "definition": "그림을 이루는 아주 작은 칸. 칸마다 밝기나 색이 숫자로 적혀 있다.",
+   "formula": null
+  },
+  {
+   "id": "data_bias",
+   "ko": "데이터 치우침",
+   "en": "data bias",
+   "unit": 3,
+   "definition": "데이터가 한쪽으로 몰려 있는 것. 배경, 조명, 집단이 고르지 않으면 AI가 엉뚱한 단서를 배운다.",
+   "formula": null
+  },
+  {
+   "id": "filter",
+   "ko": "무늬 찾기 칸(필터)",
+   "en": "filter",
+   "unit": 3,
+   "definition": "그림 위에 겹쳐 곱하고 더하는 작은 숫자 칸. 칸 숫자에 따라 찾는 무늬가 다르다.",
+   "formula": null
+  },
+  {
+   "id": "convolution",
+   "ko": "필터 훑기(합성곱)",
+   "en": "convolution",
+   "unit": 3,
+   "definition": "필터를 그림 위로 한 칸씩 옮기며 점수를 구하는 계산.",
+   "formula": null
+  },
+  {
+   "id": "feature_map",
+   "ko": "무늬 지도(특징 맵)",
+   "en": "feature map",
+   "unit": 3,
+   "definition": "필터 훑기로 얻은 점수를 모은 새 그림. 무늬가 있는 곳이 밝다.",
+   "formula": null
+  },
+  {
+   "id": "fairness",
+   "ko": "공정성",
+   "en": "fairness",
+   "unit": 4,
+   "definition": "AI가 어떤 집단에게만 불리하지 않은 것.",
+   "formula": null
+  },
+  {
+   "id": "group_accuracy",
+   "ko": "집단별 정확도",
+   "en": "group accuracy",
+   "unit": 4,
+   "definition": "학년이나 지역처럼 집단을 나눠 따로 잰 정확도. 차이가 크면 공정하지 않을 수 있다.",
+   "formula": null
+  },
+  {
+   "id": "generative_ai",
+   "ko": "생성 AI",
+   "en": "generative AI",
+   "unit": 4,
+   "definition": "그림, 글, 소리처럼 새로운 것을 만들어 내는 AI.",
+   "formula": null
+  },
+  {
+   "id": "diffusion",
+   "ko": "잡음 걷어 내기 모델(디퓨전)",
+   "en": "diffusion model",
+   "unit": 4,
+   "definition": "그림에 잡음을 섞는 과정을 거꾸로 배워, 잡음에서 새 그림을 만드는 생성 AI.",
+   "formula": null
+  },
+  {
+   "id": "noise",
+   "ko": "잡음(노이즈)",
+   "en": "noise",
+   "unit": 4,
+   "definition": "무작위로 흩어진 값. 그림에 섞으면 모양이 흐트러진다.",
+   "formula": null
+  },
+  {
+   "id": "language_model",
+   "ko": "언어 모델",
+   "en": "language model",
+   "unit": 4,
+   "definition": "앞 글자를 보고 다음 글자를 확률로 맞히도록 배운 모델. 챗봇의 바탕이다.",
+   "formula": null
+  },
+  {
+   "id": "next_token",
+   "ko": "다음 글자 맞히기(다음 토큰 예측)",
+   "en": "next-token prediction",
+   "unit": 4,
+   "definition": "앞 글자들 다음에 올 글자를 맞히는 일. 언어 모델은 이것을 되풀이해 문장을 만든다.",
+   "formula": null
+  },
+  {
+   "id": "temperature",
+   "ko": "대담함(온도)",
+   "en": "temperature",
+   "unit": 4,
+   "definition": "문장을 만들 때 드문 글자를 얼마나 고를지 정하는 값. 높을수록 다양하지만 엉뚱해진다.",
+   "formula": null
+  },
+  {
+   "id": "hallucination",
+   "ko": "그럴듯한 거짓(환각)",
+   "en": "hallucination",
+   "unit": 4,
+   "definition": "AI가 사실이 아닌 내용을 그럴듯하게 말하는 것.",
+   "formula": null
+  },
+  {
+   "id": "problem_solving",
+   "ko": "문제 해결",
+   "en": "problem solving",
+   "unit": 4,
+   "definition": "문제를 찾고, 방법을 정하고, 만들어 보고, 고치는 과정.",
+   "formula": null
+  }
+ ]
+}

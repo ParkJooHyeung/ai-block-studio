@@ -467,3 +467,5 @@ a.m-card:hover { border-color: var(--accent); }
 .m-card.locked { opacity: .55; }
 .m-card b { font-size: 16px; }
 .hill figcaption { font-size: 15px; }
+.head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.m-banners { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
