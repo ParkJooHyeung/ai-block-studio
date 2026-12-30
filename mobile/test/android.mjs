@@ -30,6 +30,13 @@ for (const id of ['E1', 'E2', 'H2', 'H9', 'T7']) {
   await page.waitForTimeout(500);
   await snap(id);
 }
+// 상태 표시줄과 아래 막대가 앱 단추를 가리지 않는지
+const inset = await page.evaluate(() => {
+  const px = (n) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-area-inset-${n}`)) || 0;
+  const tab = document.querySelector('.ph-tabs button').getBoundingClientRect(), back = document.querySelector('a.back').getBoundingClientRect();
+  return { top: px('top'), bottom: px('bottom'), backTop: back.top, tabBottom: innerHeight - tab.bottom };
+});
+check(inset.backTop >= inset.top - 1 && inset.tabBottom >= inset.bottom - 1, `화면 가장자리 ${JSON.stringify(inset)}`);
 // 뒤로 가기: 결과 화면에서 목록으로
 await device.shell('input keyevent 4'); await page.waitForTimeout(1000);
 check(await page.evaluate(() => !document.querySelector('.ph-tabs')), '뒤로 가기 단추로 목록에 돌아간다');
