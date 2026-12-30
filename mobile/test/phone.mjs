@@ -12,7 +12,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const here = import.meta.dirname, www = resolve(here, '../www');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer(async (q, s) => {
-  const p = join(www, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  let p = join(www, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (!extname(p) && !p.endsWith('/')) p = join(www, '/'); // 앱의 내장 서버처럼: 확장자가 없으면 index.html
   try { const b = await readFile(p.endsWith('/') ? join(p, 'index.html') : p); s.writeHead(200, { 'content-type': TYPES[extname(p)] ?? (p.endsWith('/') ? 'text/html' : 'application/octet-stream') }); s.end(b); } catch { s.writeHead(404); s.end(); }
 }).listen(0);
 const base = `http://localhost:${server.address().port}/`;
