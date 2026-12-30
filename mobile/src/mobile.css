@@ -108,7 +108,8 @@ a.back { display: inline-flex; align-items: center; min-width: 44px; min-height:
 [data-pane] .blocklyToolboxCategoryIcon, [data-pane] .blocklyTreeIcon { display: none !important; }
 [data-pane] .blocklyToolboxCategoryLabel, [data-pane] .blocklyTreeLabel { font-size: 13px !important; white-space: normal; text-align: center; word-break: keep-all; padding: 0 !important; }
 .ph-fit { position: fixed; z-index: 12; right: calc(10px + var(--sar)); top: calc(var(--ph-top) + var(--sat) + 102px); width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.94); font-size: 18px; }
-.ph-cam { position: fixed; z-index: 22; right: calc(12px + var(--sar)); bottom: calc(var(--ph-tabs) + var(--ph-run) + var(--sab) + 10px); min-height: 42px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+.ph-cam { display: none; position: fixed; z-index: 14; right: calc(10px + var(--sar)); top: calc(var(--ph-top) + var(--sat) + 58px); min-height: 42px; padding: 0 10px; }
+:root:has(.cam-box) .ph-cam { display: inline-flex; }
 
 /* 결과 그림이 화면보다 넓으면 줄이거나 옆으로 민다 */
 [data-pane] .tab-body { overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 90px; }
