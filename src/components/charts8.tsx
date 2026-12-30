@@ -1,4 +1,5 @@
 /** 9단원 프로젝트: 문제 정의 카드, 정밀도·재현율, 회귀 오차, 교차검증, 결과 표, 보고서, 데모 화면, 그림판·필터 */
+import { platform, saveTextFile } from '../platform';
 import { useEffect, useRef, useState } from 'react';
 import type { ResultState } from '../runner/runner';
 import { demoStore, drawStore, defaultDrawing, type DemoState, type PlanCard, type RecordRow, type Units9Result } from '../runner/units9';
@@ -107,10 +108,7 @@ export function ReportView({ r, code }: { r: ResultState & Units9Result; code?: 
   const rep = r.report!;
   const html = buildReport(r, code);
   const download = () => {
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `${rep.name.slice(0, 30) || '보고서'}.html`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveTextFile(`${rep.name.slice(0, 30) || '보고서'}.html`, html, 'text/html');
   };
   const pdf = () => {
     const w = window.open('', '_blank');
@@ -124,7 +122,7 @@ export function ReportView({ r, code }: { r: ResultState & Units9Result; code?: 
       <p className="small">문제 정의 카드, 평가, 결과 표, 안내 문구, 블록 코드를 한 파일로 묶었어요.</p>
       <div className="row-gap">
         <button className={`btn small ${rep.format === 'html' ? 'primary' : ''}`} onClick={download}>HTML 내려받기</button>
-        <button className={`btn small ${rep.format === 'pdf' ? 'primary' : ''}`} onClick={pdf}>PDF로 저장 (인쇄 창)</button>
+        {!platform.noPrint && <button className={`btn small ${rep.format === 'pdf' ? 'primary' : ''}`} onClick={pdf}>PDF로 저장 (인쇄 창)</button>}
       </div>
       <iframe className="report-preview" title="보고서 미리 보기" srcDoc={html} />
     </div>

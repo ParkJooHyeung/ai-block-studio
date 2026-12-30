@@ -3,6 +3,7 @@
  * 지금은 LocalProjectStore(기기의 localStorage)이고, 나중에 계정/서버 저장이 생기면
  * 같은 인터페이스로 RemoteProjectStore 를 만들어 setStore() 로 바꾸면 된다.
  */
+import { saveTextFile } from '../platform';
 
 export interface SavedProject {
   /** 저장 형식 버전 */
@@ -104,12 +105,7 @@ export function setStore(s: ProjectStore) { store = s; }
 
 /** 작품 파일 내보내기 (.mlblocks.json) */
 export function downloadProject(p: SavedProject) {
-  const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${p.activityId}-작품-${p.updatedAt.slice(0, 10)}.mlblocks.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  saveTextFile(`${p.activityId}-작품-${p.updatedAt.slice(0, 10)}.mlblocks.json`, JSON.stringify(p, null, 2), 'application/json');
 }
 
 export function parseProjectFile(text: string): SavedProject {

@@ -29,6 +29,8 @@ npm run build      # dist/ (정적 파일, 아무 웹 서버에나 올리면 됨
 | `engine/` | ml-engine 소스 복사본 (`/mnt/project-files/ml-engine/src`) |
 | `public/content/high/datasets/` | 예제 데이터 (콘텐츠 담당) |
 | `public/models/mobilenet_v2_1.0_224/` | MobileNet v2 모델 파일 (오프라인 전이학습용, 14MB) |
+| `mobile/` | 스마트폰 앱 (안드로이드·아이폰). 같은 활동과 엔진을 쓰고 화면만 휴대폰용 → [mobile/README.md](mobile/README.md) |
+| `src/platform.ts` | 웹과 앱에서 다른 부분(파일 저장, 읽어 주기, 작업대 옵션)의 연결점 |
 | `public/blockly-media/`, `public/sw.js` | 오프라인용 Blockly 그림, 서비스 워커(PWA) |
 
 ## 연결 규칙

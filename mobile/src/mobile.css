@@ -1,0 +1,149 @@
+/* 스마트폰 앱 화면. 웹사이트의 styles.css 위에 얹는다 */
+:root {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --ph-top: 48px; --ph-run: 52px; --ph-tabs: 56px;
+  -webkit-text-size-adjust: 100%;
+}
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, .code, .llm-out { -webkit-user-select: text; user-select: text; }
+/* 16px 보다 작으면 아이폰이 입력할 때 화면을 확대한다 */
+input:not([type=checkbox]):not([type=range]), select, textarea { font-size: 16px; }
+
+/* ---------- 목록 화면 ---------- */
+.home { padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(32px + var(--sab)) calc(16px + var(--sal)); }
+.home-head h1 { font-size: 22px; }
+.level-choose { padding-top: calc(28px + var(--sat)); }
+.level-choose h1 { font-size: 24px; }
+.level-cards { gap: 12px; margin: 18px 0 12px; }
+.level-card { padding: 18px 16px; }
+.head-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.m-units, .elem-home .m-units, .m-banners { grid-template-columns: minmax(0, 1fr); }
+.pb-list, .tl-ready, .pairs { grid-template-columns: minmax(0, 1fr); }
+.pb-list a { flex-wrap: wrap; min-height: 48px; }
+.pb-list b { flex-basis: 60%; }
+.pb-filters select { max-width: 62vw; min-height: 40px; }
+a.back { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+
+/* ---------- 활동 화면: 안내 · 블록 · 결과를 한 장씩 ---------- */
+[data-pane] body { overflow: hidden; }
+[data-pane] .activity { position: fixed; inset: 0; display: block; padding: 0; }
+[data-pane] .toolbar {
+  position: absolute; top: 0; left: 0; right: 0; height: calc(var(--ph-top) + var(--sat)); z-index: 20;
+  padding: var(--sat) calc(52px + var(--sar)) 0 calc(4px + var(--sal)); gap: 4px; flex-wrap: nowrap;
+}
+[data-pane] .toolbar .title { min-width: 0; flex: 1; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-pane] .toolbar .back { justify-content: center; }
+.ph-more { position: fixed; z-index: 41; top: var(--sat); right: calc(4px + var(--sar)); width: 44px; height: var(--ph-top); border: 0; background: none; font-size: 24px; font-weight: 700; color: var(--ink); }
+
+/* 파일·교사 메뉴는 ⋯ 안으로 */
+[data-pane] .file-controls { display: none; }
+[data-pane][data-menu] .file-controls {
+  display: flex; flex-direction: column; align-items: stretch; position: fixed; z-index: 45; top: calc(var(--ph-top) + var(--sat)); right: calc(8px + var(--sar));
+  margin: 0; min-width: 210px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.18);
+}
+[data-pane] .file-controls .btn { min-height: 46px; font-size: 15px; border-color: transparent; }
+
+/* 실행 줄 */
+[data-pane] .run-controls {
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(var(--ph-tabs) + var(--sab)); height: var(--ph-run);
+  padding: 5px calc(8px + var(--sar)) 5px calc(8px + var(--sal)); gap: 6px; flex-wrap: nowrap; background: #fff; border-top: 1px solid var(--line);
+}
+[data-pane='guide'] .run-controls { display: none; }
+[data-pane] .run-controls .btn { flex: 1 1 0; justify-content: center; min-height: 42px; height: 42px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+[data-pane] .run-controls .btn.run { flex: 1.5 1 0; font-size: 16px; }
+[data-pane] .run-controls .status { position: absolute; left: 10px; bottom: 100%; margin-bottom: 6px; min-width: 0; padding: 2px 8px; border-radius: 8px; background: rgba(255,255,255,.92); }
+[data-pane] .run-controls .status:empty { display: none; }
+
+/* 아래 탭 */
+.ph-tabs {
+  position: fixed; z-index: 21; left: 0; right: 0; bottom: 0; height: calc(var(--ph-tabs) + var(--sab)); padding: 0 var(--sar) var(--sab) var(--sal);
+  display: flex; background: #fff; border-top: 1px solid var(--line);
+}
+.ph-tabs button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13px; font-weight: 700; color: var(--muted); border-top: 3px solid transparent; }
+.ph-tabs button span { font-size: 19px; line-height: 1.2; }
+.ph-tabs button.on { color: var(--accent); border-top-color: var(--accent); }
+
+/* 세 화면은 늘 제 크기로 두고 보이기만 바꾼다. 숨은 동안에도 작업대와 카메라가 그대로 살아 있다 */
+[data-pane] .workspace-row { position: absolute; inset: calc(var(--ph-top) + var(--sat)) var(--sar) calc(var(--ph-tabs) + var(--sab)) var(--sal); display: block; }
+[data-pane] .guide, [data-pane] .editor, [data-pane] .results {
+  position: absolute; inset: 0; width: auto !important; max-height: none; min-width: 0; min-height: 0; border: 0; visibility: hidden;
+}
+[data-pane] .editor, [data-pane] .results { bottom: var(--ph-run); }
+[data-pane='guide'] .guide, [data-pane='blocks'] .guide, [data-pane='blocks'] .editor, [data-pane='result'] .results { visibility: visible; }
+[data-pane] .guide { font-size: 16px; padding: 14px 16px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+[data-pane] .guide-head .link { display: none; }
+[data-pane] .steps-dots button { width: 38px; height: 38px; font-size: 14px; }
+[data-pane] .choice, [data-pane] .step-nav .btn { min-height: 46px; font-size: 15px; }
+[data-pane] .step-nav .btn { min-width: 96px; justify-content: center; }
+[data-pane] summary { min-height: 36px; display: list-item; padding-top: 6px; }
+[data-pane] .tabs { overflow-x: auto; }
+[data-pane] .tabs button { min-height: 44px; white-space: nowrap; }
+
+/* 블록 화면 위쪽에는 지금 단계의 할 일만 한 줄로 */
+[data-pane='blocks'] .editor { top: 92px; }
+[data-pane] .editor { top: 92px; }
+[data-pane='blocks'] .guide { bottom: auto; height: 92px; padding: 6px 10px; overflow: hidden; border-bottom: 1px solid var(--line); z-index: 5; }
+[data-pane='blocks'] .guide > :not(.step) { display: none; }
+[data-pane='blocks'] .step { position: relative; border: 0; padding: 0; height: 100%; }
+[data-pane='blocks'] .step > * { display: none; }
+[data-pane='blocks'] .step > .kind + p, [data-pane='blocks'] .step > .step-picture + p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; font-size: 14px; line-height: 1.4; }
+[data-pane='blocks'] .step .read-btn { display: none; }
+[data-pane='blocks'] .step > .assemble-next { display: flex; align-items: center; gap: 8px; position: absolute; left: 0; right: 92px; bottom: 0; height: 36px; margin: 0; }
+[data-pane='blocks'] .assemble-next .btn { min-height: 34px !important; padding: 0 10px !important; font-size: 0 !important; flex: none; }
+[data-pane='blocks'] .assemble-next .btn::before { content: '💡 다음 블록'; font-size: 13px; }
+[data-pane='blocks'] .assemble-next p { margin: 0; font-size: 12px; line-height: 1.25; max-height: 2.5em; overflow: hidden; }
+[data-pane='blocks'] .step > .step-nav { display: block; position: absolute; right: 0; bottom: 0; margin: 0; }
+[data-pane='blocks'] .step-nav .btn { min-width: 84px; min-height: 34px; padding: 0 10px; font-size: 13px; }
+[data-pane='blocks'] .step-nav .btn.ghost { display: none; }
+
+/* 블록 꾸러미: 왼쪽에 좁게 (활동 글이 '왼쪽 묶음'이라고 부른다) */
+[data-pane] .blocklyToolbox, [data-pane] .blocklyToolboxDiv { padding: 0 !important; width: 58px; }
+[data-pane] .blocklyToolboxCategory, [data-pane] .blocklyTreeRow {
+  height: 50px !important; line-height: 1.15 !important; padding: 0 2px 0 4px !important; margin: 0 !important; display: flex; align-items: center; justify-content: center;
+}
+[data-pane] .blocklyToolboxCategoryIcon, [data-pane] .blocklyTreeIcon { display: none !important; }
+[data-pane] .blocklyToolboxCategoryLabel, [data-pane] .blocklyTreeLabel { font-size: 13px !important; white-space: normal; text-align: center; word-break: keep-all; padding: 0 !important; }
+.ph-fit { position: fixed; z-index: 12; right: calc(10px + var(--sar)); top: calc(var(--ph-top) + var(--sat) + 102px); width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.94); font-size: 18px; }
+.ph-cam { position: fixed; z-index: 22; right: calc(12px + var(--sar)); bottom: calc(var(--ph-tabs) + var(--ph-run) + var(--sab) + 10px); min-height: 42px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+
+/* 결과 그림이 화면보다 넓으면 줄이거나 옆으로 민다 */
+[data-pane] .tab-body { overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 90px; }
+[data-pane] .tab-body figure { max-width: 100%; overflow-x: auto; }
+[data-pane] .big-chip, [data-pane] .basket .btn { min-height: 46px; }
+[data-pane] .basket .btn, .draw-pad { touch-action: none; }
+.demo-card { padding: 22px 18px; }
+.demo-inputs label { grid-template-columns: 92px 1fr 56px; }
+
+/* 캐릭터는 작게, 블록과 실행 줄을 가리지 않게 */
+[data-pane] .char-dock { right: calc(6px + var(--sar)); bottom: calc(var(--ph-tabs) + var(--ph-run) + var(--sab) + 6px); z-index: 15; }
+[data-pane='guide'] .char-dock { display: none; }
+/* 블록 화면에서는 오른쪽 아래 휴지통을 피해 왼쪽에 선다 */
+[data-pane='blocks'] .char-dock { right: auto; left: calc(62px + var(--sal)); flex-direction: row-reverse; }
+[data-pane='blocks'] .char-bubble::after { right: auto; left: -10px; border-left-color: transparent; border-right-color: #4d88d9; }
+[data-pane='blocks'] .char-menu { right: auto; left: -54px; }
+[data-pane='blocks'] .run-controls .status { left: auto; right: 10px; }
+[data-pane] .char-dock .robot { width: 64px !important; height: auto !important; }
+[data-pane] .char-dock.lv-elementary .robot { width: 84px !important; }
+[data-pane] .char-dock .char-bubble { max-width: 190px; font-size: 13px; padding: 6px 10px; margin-bottom: 26px; }
+[data-pane] .char-dock.lv-elementary .char-bubble { max-width: 220px; font-size: 15px; }
+.char-menu { max-width: calc(100vw - 20px); max-height: 60vh; overflow: auto; }
+
+[data-pane] .toast { bottom: calc(var(--ph-tabs) + var(--ph-run) + var(--sab) + 14px); width: max-content; max-width: 92vw; font-size: 14px; }
+.modal { max-height: 80vh; overflow: auto; }
+.teacher-panel { top: calc(var(--ph-top) + var(--sat)); bottom: calc(var(--ph-tabs) + var(--sab)); width: 100vw; }
+
+/* 가로로 눕혔을 때: 세로 공간을 아낀다 */
+@media (orientation: landscape) and (max-height: 480px) {
+  :root { --ph-top: 40px; --ph-run: 46px; --ph-tabs: 40px; }
+  .ph-tabs button { flex-direction: row; gap: 6px; }
+  [data-pane='blocks'] .guide { height: 44px; }
+  [data-pane] .editor, [data-pane='blocks'] .editor { top: 44px; }
+  [data-pane='blocks'] .step > .kind + p, [data-pane='blocks'] .step > .step-picture + p { padding-right: 260px; font-size: 13px; line-height: 1.2; }
+  [data-pane='blocks'] .step > .assemble-next { left: auto; right: 92px; }
+  [data-pane='blocks'] .assemble-next p { display: none; }
+  .ph-fit { top: calc(var(--ph-top) + var(--sat) + 52px); }
+}

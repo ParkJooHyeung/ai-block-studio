@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getLevel } from '../level';
+import { platform } from '../platform';
 import { charEmit } from '../character/bus';
 import * as Blockly from 'blockly/core';
 import { lastRejectReason, makeTheme, makeToolbox, registerBlocks } from '../blocks/register';
@@ -35,12 +36,14 @@ export function BlockEditor({ toolbox, initial, onReady, onChange, onToast }: Pr
       move: { scrollbars: true, drag: true, wheel: false },
       sounds: false,
       media: `${import.meta.env.BASE_URL}blockly-media/`,
+      ...platform.editorOptions,
     });
     try {
       Blockly.serialization.workspaces.load(initial as Record<string, unknown>, ws);
     } catch (e) {
       console.warn('작업대를 불러오지 못했어요', e);
     }
+    platform.onEditorReady?.(ws);
     onReady(ws);
 
     // ▶ 실행하면 블록에 붙지 않은 블록은 흐리게(비활성) 표시해 실행되지 않는다는 것을 보여 준다
