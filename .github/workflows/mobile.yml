@@ -24,8 +24,8 @@ jobs:
       - run: npm i --no-save --prefix /tmp/pw playwright@1.63.0 && /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
       - name: 휴대폰 크기 화면에서 실행
         working-directory: mobile
-        env: { NODE_PATH: /tmp/pw/node_modules }
-        run: node test/touch.mjs && node test/phone.mjs E1,E2,M3,H2,H9,T11
+        env: { NODE_PATH: /tmp/pw/node_modules, RUN_TIMEOUT: 480 } # T7 은 그래픽 장치 없는 서버에서 3분 넘게 걸린다
+        run: node test/touch.mjs && node test/phone.mjs E1,E2,M3,H2,H9,T7
 
   android:
     runs-on: ubuntu-latest
