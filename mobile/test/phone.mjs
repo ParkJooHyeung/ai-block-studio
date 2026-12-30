@@ -25,6 +25,7 @@ if (shots) await mkdir(resolve(here, '../shots'), { recursive: true });
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, locale: 'ko-KR' });
 const page = await ctx.newPage();
+await page.addInitScript(() => { globalThis.__autoPrefs = true; }); // T25: 학습자가 고르는 단계를 자동으로
 let errors = [];
 page.on('pageerror', (e) => errors.push(`pageerror ${e.message}`));
 page.on('response', (r) => { if (r.status() === 404) errors.push(`404 ${r.url().replace(base, '')}`); });
@@ -62,7 +63,7 @@ for (const id of ids) {
   await page.tap('.ph-tabs button:nth-child(2)');
   const t0 = Date.now();
   await page.tap('.btn.run');
-  await page.waitForFunction(() => /끝|오류|중단/.test(document.querySelector('.status')?.textContent ?? ''), null, { timeout: 180000 }).catch(() => issues.push('시간 초과'));
+  await page.waitForFunction(() => /끝|오류|중단/.test(document.querySelector('.status')?.textContent ?? ''), null, { timeout: Number(process.env.RUN_TIMEOUT ?? 180) * 1000 }).catch(() => issues.push('시간 초과'));
   const st = await page.evaluate(() => [document.querySelector('.status')?.textContent, document.documentElement.dataset.pane, document.querySelector('.toast')?.textContent]);
   if (!st[0]?.includes('끝')) issues.push(`실행: ${st[0]} ${st[2] ?? ''}`); else if (st[1] !== 'result') issues.push(`탭 ${st[1]}`);
   await page.waitForTimeout(250);
