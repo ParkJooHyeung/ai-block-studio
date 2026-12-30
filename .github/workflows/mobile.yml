@@ -1,0 +1,101 @@
+name: 스마트폰 앱 빌드
+on:
+  pull_request:
+    paths: ['mobile/**', 'src/**', 'engine/src/**', 'public/**', 'package-lock.json', '.github/workflows/mobile.yml']
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'src/**', 'engine/src/**', 'public/**', 'package-lock.json', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci && npm ci --prefix mobile
+      - run: npm run build --prefix mobile
+      - run: npm i --no-save --prefix /tmp/pw playwright@1.63.0 && /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: 휴대폰 크기 화면에서 실행
+        working-directory: mobile
+        env: { NODE_PATH: /tmp/pw/node_modules, RUN_TIMEOUT: 480 } # T7 은 그래픽 장치 없는 서버에서 3분 넘게 걸린다
+        run: node test/touch.mjs && node test/phone.mjs E1,E2,M3,H2,H9,T7
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci && npm ci --prefix mobile
+      - run: npm run build && npx cap sync android
+        working-directory: mobile
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ml-blocks-android
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          compression-level: 0
+      - name: 에뮬레이터에서 앱을 켜고 활동 실행
+        timeout-minutes: 18
+        working-directory: mobile
+        env: { NODE_PATH: /tmp/pw/node_modules, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+        run: |
+          npm i --no-save --prefix /tmp/pw playwright@1.63.0
+          sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          IMG='system-images;android-36;google_apis;x86_64'
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "$IMG" > /dev/null || true
+          echo no | "$SDK/avdmanager" create avd -n phone -k "$IMG" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back emulated -camera-front emulated -memory 4096 > /tmp/emulator.log 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emulator.log; exit 1; }
+          adb shell wm size 720x1560; adb shell wm density 320   # 소프트웨어 그래픽이라 화면을 작게
+          adb shell settings put global window_animation_scale 0
+          sleep 10; echo "켜짐 $SECONDS초"
+          timeout 180 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          timeout -k 10 480 node test/android.mjs || { timeout 20 adb logcat -d -t 1500 | grep -iE 'capacitor|chromium|AndroidRuntime' | tail -80; timeout 20 adb exec-out screencap -p > shots/android-fail.png; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-screens, path: mobile/shots, if-no-files-found: ignore }
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci && npm ci --prefix mobile
+      - run: npm run build && npx cap sync ios
+        working-directory: mobile
+      - name: 시뮬레이터용 빌드 (서명 없음)
+        working-directory: mobile/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -60
+      - name: 시뮬레이터에서 켜기
+        working-directory: mobile
+        run: |
+          mkdir -p shots
+          ID=$(xcrun simctl list devices available | grep -m1 -E 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" io.github.parkjoohyeung.mlblocks
+          sleep 25
+          xcrun simctl io "$ID" screenshot shots/ios-home.png
+          xcrun simctl spawn "$ID" launchctl list | grep io.github.parkjoohyeung.mlblocks
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-screens, path: mobile/shots, if-no-files-found: ignore }
